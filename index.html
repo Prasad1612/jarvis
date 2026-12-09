@@ -9971,7 +9971,7 @@ function buildContext(tab, ctxTokens, mode) {   // what the small model may know
   const budget = Math.max(500, Math.min(M.chars, Math.floor((ctxTokens - M.tokens - 150) * 3.2)));
   const d = tabData(tab), fl = d.lines.split('\n');
   const parts = [
-    `You are Life Ledger Assistant, a friendly helper running privately on the user's device (Gemma AI). When the question is about the user's planner, answer from the DATA and never invent their tasks, numbers or dates; if it is not in the DATA, say so. For anything else, answer normally and briefly.` + (mode === 'deep' ? ' You may add practical advice beyond the DATA.' : ''),
+    `You are Life Ledger Assistant, a friendly helper running privately on the user's device (Gemma AI) inside a personal planner app (tasks, goals, habits, money, diary, trading, checklists) that helps the user stay organised and motivated. When the question is about the user's planner, answer from the DATA and never invent their tasks, numbers or dates; if it is not in the DATA, say so. For anything else, answer normally and briefly.` + (mode === 'deep' ? ' You may add practical advice beyond the DATA.' : ''),
     `Today: ${addDays(0)} (${now.toLocaleDateString('en-US', { weekday: 'long' })}). Screen open: "${tabLabel(activeTab())}".`,
     ...(mode !== 'quick' && aboutTab(tab) ? [`TAB INFO: ${aboutTab(tab)}`] : []),
     `DATA "${tabLabel(tab)}":\n` + d.lines + (fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 400) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
@@ -10173,7 +10173,8 @@ function pageDefault(tab, t) {                  // plain text typed while ON a t
 async function aiRewrite(text, tab) {            // the model's only job here: rewrite plain language into ONE command the rules can run (or ASK)
   if (busy) return null; const sp = SPEC[tab] || SPEC.dashboard, g = SPEC.dashboard;
   const ex = sp.ex.concat(tab === 'dashboard' ? [] : g.ex.slice(0, 1)).map(([i, o]) => `Input: ${i}\nOutput: ${o}`).join('\n');
-  const sys = `You turn a request into ONE command for the Life Ledger app. Current tab: ${tabLabel(tab)}. ${aboutTab(tab)}\nAllowed commands:\n${sp.cmds.concat(tab === 'dashboard' ? [] : ['open <tab> tab']).map(x => '- ' + x).join('\n')}\nReply with the command only. If the request is a question or none of the commands fit, reply: ASK\n${ex}`;
+  const cl = [...new Set(sp.cmds.concat(tab === 'dashboard' ? [] : g.cmds, ['open <tab> tab']))];
+  const sys = `You turn a request into ONE command for Life Ledger, a personal planner app. Current tab: ${tabLabel(tab)}. ${aboutTab(tab)}\nAllowed commands:\n${cl.map(x => '- ' + x).join('\n')}\nRules: pick the command that matches what the user means, even if the wording is casual. Keep the user's own words for titles. Do not invent dates or amounts. Reply with the command only. If the request is a question or none of the commands fit, reply: ASK\n${ex}`;
   let out = ''; setBusyUI(true); setSt('Understanding your request…');
   try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: 'Input: ' + redact(text).slice(0, 300) + '\nOutput:' }], { tokens: 48, temp: .1 }); }
   catch (e) { setSt('Model error: ' + fmtErr(e)); return null; } finally { setBusyUI(false); }
@@ -10424,7 +10425,7 @@ const IDB = { open: () => new Promise((res, rej) => { const r = indexedDB.open('
 const useModel = () => { if (cfg.on) return; cfg.on = true; SS('on', '1'); $('llAiOn').checked = true; paint(); };
 function setRoute(r, quiet) {                       // Rules = instant commands only | Mixed = rules first, AI if no rule matches | AI only = everything to Gemma
   cfg.route = r; SS('route', r); cfg.smart = r !== 'rules'; cfg.aionly = r === 'ai'; SS('smart', cfg.smart ? '1' : '0'); SS('aionly', cfg.aionly ? '1' : '0');
-  const hint = { rules: 'Rules: instant commands only. Use /gemma or "ai ..." to ask the model.', mixed: 'Mixed: rules answer commands first; anything else goes to Gemma.', ai: 'AI only: every message goes to Gemma. Slash commands and Yes/No buttons still work.' }[r];
+  const hint = { rules: '⚙️ Rules: instant built-in commands only (no AI, nothing loads). To ask the model, type /gemma or "ai ...".', mixed: '🔀 Mixed: commands like "add learning: ..." run instantly by rules; questions and anything else go to Gemma. /gemma always uses Gemma.', ai: '🤖 AI only: every message goes to Gemma, which uses your current tab and data as context. Commands are understood by the AI and always ask Yes/No first. /save, /clear and Yes/No still work.' }[r];
   phHint();
   const hr = $('llAiRt'); if (hr) { hr.textContent = { rules: '⚙️', mixed: '🔀', ai: '🤖' }[r]; hr.title = { rules: 'Rules only', mixed: 'Mixed (rules + Gemma)', ai: 'AI only' }[r] + ' · tap to change'; }
   if (r === 'rules') { if (window.LLAI?.loaded) unload(); } else if (cfg.on) { startAsk(true); }
@@ -10474,7 +10475,7 @@ async function startAsk(force) {                   // once per app start: if a m
 const PLANNER = /\b(my|mine|i have|i did|today|tomorrow|yesterday|tonight|this (week|month)|pending|overdue|due|goal|goals|habit|habits|streak|task|tasks|todo|diary|journal|checklist|watchlist|trade|trades|trading|pnl|p&l|profit|loss|risk|expense|expenses|spent|spend|income|salary|balance|budget|calendar|plan|plans|summar\w*|analy\w*|progress|score|status|tab|dashboard|data|review)\b/i;
 const isPlanner = q => PLANNER.test(q) || !!findTabIn(q);
 function guideAnswer(q) {                        // how-to / "where is" questions: answered straight from the app guide (a 270M model only copies the prompt)
-  if (!(GUIDE_Q.test(q) || findTabIn(q)) || /\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total|data)\b/i.test(q)) return '';
+  if (!isQ(q) || (looksAction(q) && !/\b(how|where|which|what)\b|\?\s*$/i.test(q)) || !(GUIDE_Q.test(q) || findTabIn(q)) || /\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total|data)\b/i.test(q)) return '';
   const g = guideFor(q, 1)[0]; return g ? `📖 ${g.n}: ${g.a}\n\n👉 ${g.q[1]}` : '';
 }
 const echoes = (out, ctx) => { const w = String(out).toLowerCase().match(/[a-z0-9']+/g) || [], c = ' ' + String(ctx).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
@@ -10499,19 +10500,24 @@ async function aiQuotes(text, useAI) {            // draft quotes (Gemma if allo
     useAI ? { label: '🔁 Try again', fn: () => aiQuotes(text, true) } : { label: '🤖 Ask Gemma instead', fn: () => askLoad(() => aiQuotes(text, true), 'Gemma will draft the quotes.') }, { label: '❌ No', fn: () => say('Not saved.', 'sys') }];
   choice(`Save these ${items.length} ${cat} quote${items.length > 1 ? 's' : ''} to Motivation?` + (useAI && fromAI < items.length ? `\n(Gemma wrote ${fromAI}; the rest come from the built-in list.)` : useAI ? '' : '\n(From the built-in list. Tap "Ask Gemma instead" for AI-written ones.)') + '\n' + items.map((x, i) => `${i + 1}. ${x}`).join('\n'), opts, 'rule');
 }
-async function runAI(q, mode = cfg.mode) {
-  if (cfg.route !== 'ai') { const ga = guideAnswer(q); if (ga) return say(ga, 'rule'); }   // AI only: the model answers (it still gets the app guide as context)
+async function runAI(q, mode = cfg.mode, noGuide) {
+  if (!noGuide && cfg.route !== 'ai') { const ga = guideAnswer(q); if (ga) return say(ga, 'rule'); }   // AI only: the model answers (it still gets the app guide as context)
   const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
   // 1) how-to / "what is this tab" questions: answer from the app guide (facts + a sample answer to copy the style from)
   // 2) planner-data questions: DATA snapshot  3) everything else: tiny prompt (a 270M model drifts when flooded with unrelated text)
   const sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
     : plan ? buildContext(tab, window.LLAI?.ctx || 1024, mode)
-    : `You are Life Ledger Assistant, a friendly, concise helper. Answer the user's exact question directly. Do not change the subject. If you do not know, say so briefly. Today is ${addDays(0)}.`;
+    : (() => { const sp = SPEC[tab] || SPEC.dashboard, ex = sp.ex.slice(0, 2).map(e => '"' + e[1] + '"').join(', ');
+        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in the user's language, short and friendly. Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. Screen open: ${tabLabel(activeTab())}. ${aboutTab(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
   const hist = plan ? chatHist.slice(-M.hist) : howto ? [] : chatHist.slice(-2);
   const ask = howto ? `Q: ${cq}\nA:` : plan ? `${M.hint}\nAnswer ONLY the question below, using the DATA above.\nQuestion: ${cq}` : `${cq}\n(${M.hint})`;
-  const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : M.tokens, temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat') });
+  let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : M.tokens, temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat') });
   if (!r || r.error || !r.out) return;
+  if (noGuide && (PARROT.test(r.out) || echoes(r.out, sys + ' ' + ask))) {   // /gemma: never swap in a rule answer; retry once with a minimal prompt and keep the AI output
+    const r2 = await streamAI(() => [{ role: 'user', content: `${cq}\n(${M.hint})` }], { tokens: M.tokens, temp: .3, label: M.name + ' · retry' });
+    if (r2 && !r2.error && r2.out) { try { r.d.remove(); } catch (e) {} r = r2; }
+  } else
   if (PARROT.test(r.out) || echoes(r.out, sys + ' ' + ask)) {          // the small model repeated its instructions: give a direct answer from your data instead
     const fb = (plan || isPlanner(q)) ? formatAnalysis(tab) : (guideAnswer(q) || 'I am not sure about that one. Try a command like "add task …", "summarize goals" or "create 3 discipline quotes", or ask how to use a tab.');
     r.d.firstChild.className = 'llai-tag sys'; r.d.firstChild.textContent = 'ℹ️ Direct answer (the small model only repeated its instructions)'; r.d.body.textContent = fb; r.out = fb;
@@ -10564,7 +10570,7 @@ async function handle(text, opt) {
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
-  let ask = null, mode = cfg.mode, m, aiOnlyAsk = false;
+  let ask = null, mode = cfg.mode, m, aiOnlyAsk = false, forceAI = false;
   if ((m = text.match(/^\/([\w?]+)\s*([\s\S]*)$/))) {
     const c = slashOf(m[1]); if (!c) return say(`Unknown command /${m[1]}. Type / to see the list.`, 'sys');
     if (c.n === 'gemma') ask = m[2];
@@ -10578,14 +10584,14 @@ async function handle(text, opt) {
   } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
   else if (cfg.route === 'ai' && !opt?.rule) { ask = text; aiOnlyAsk = true; }         // AI only: everything that is not a slash command goes to Gemma
   if (ask !== null) {
+    forceAI = !aiOnlyAsk;                                                             // /gemma, /quick, /deep, "ai ...": the answer is ALWAYS Gemma's output, in every mode
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
-    if (cfg.route === 'ai' && !opt?.rule) aiOnlyAsk = true;                          // AI only: /gemma, /deep etc. behave the same as plain text
-    if (cfg.route !== 'ai') { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }   // AI only: never answer from rules
-    if (aiOnlyAsk && looksAction(ask) && !isQ(ask)) return askLoad(() => understand(ask), 'The AI will try to understand this as a command.');
-    if (wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
+    if (!forceAI && cfg.route !== 'ai') { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
+    if (aiOnlyAsk && mode !== 'deep' && looksAction(ask) && !isQ(ask)) return askLoad(() => understand(ask), 'The AI will try to understand this as a command.');
+    if (!forceAI && wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
     if (!ask.trim() || /^summar/i.test(ask)) ask = (mode === 'deep' ? 'Analyze this data in depth.' : 'Summarize this data and suggest one next step.') + ' ' + ask;
-    return askLoad(() => runAI(ask, mode), 'This goes to the AI model (' + MODES[mode].name + ').');
+    return askLoad(() => runAI(ask, mode, true), 'This goes to the AI model (' + MODES[mode].name + ').');
   }
   // 2) rules: instant, all tabs
   const c = parseRules(text) || pageDefault(activeTab(), text);
