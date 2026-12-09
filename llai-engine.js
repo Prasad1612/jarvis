@@ -25,6 +25,7 @@ const ls = { get: k => { try { return localStorage.getItem('llai_' + k); } catch
              set: (k, v) => { try { localStorage.setItem('llai_' + k, v); } catch {} },
              del: k => { try { localStorage.removeItem('llai_' + k); } catch {} } };
 const H = { status: () => {}, progress: () => {} };
+const DIRECT = {};   // picked files that could not be copied into app storage: loaded straight from the file instead
 const S = { id: null, h: null, ctx: 1024, loading: null, busy: false, epoch: 0, net: null, gen: null };
 
 /* ───────────── helpers ───────────── */
@@ -51,14 +52,16 @@ function order(c) {
 }
 
 /* ───────────── model storage: OPFS, falls back to Cache Storage ───────────── */
-async function stored(name) {
+async function stored(name, allowDirect) {
+  if (allowDirect && DIRECT[name]) return DIRECT[name];
   try { const r = await navigator.storage.getDirectory(); const f = await (await r.getFileHandle(name)).getFile(); if (f.size > 1048576) return f; } catch {}
   try { const m = await (await caches.open(CACHE)).match('/' + name); if (m) { const b = await m.blob(); if (b.size > 1048576) return b; } } catch {}
   return null;
 }
 async function store(name, stream, total, prog) {
-  try { await navigator.storage?.persist?.(); } catch (e) {}
-  let got = 0; const rd = stream.getReader();
+  try { navigator.storage?.persist?.().catch?.(() => {}); } catch (e) {}   // fire-and-forget: awaiting it can hang forever (permission prompt) and froze imports at 0 MB
+  let got = 0; const rd0 = stream.getReader();
+  const rd = { read: () => new Promise((res, rej) => { const t = setTimeout(() => rej(new Error('Saving stalled (no data for 30 s)')), 30000); rd0.read().then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); }); }) };
   let fh = null; try { fh = await (await navigator.storage.getDirectory()).getFileHandle(name, { create: true }); } catch {}
   if (fh && typeof fh.createWritable === 'function') {
     const w = await fh.createWritable();
@@ -71,7 +74,8 @@ async function store(name, stream, total, prog) {
   const counted = new ReadableStream({ async pull(c) { const { done, value } = await rd.read(); if (done) { c.close(); return; } got += value.byteLength; prog && prog(got, total); c.enqueue(value); } });
   await (await caches.open(CACHE)).put('/' + name, new Response(counted));
 }
-const progress = (got, total) => { H.progress(total ? got / total * 100 : 30); H.status('Downloading ' + (got / 1048576).toFixed(0) + (total ? ' / ' + (total / 1048576).toFixed(0) : '') + ' MB…'); };
+const progressWith = verb => (got, total) => { H.progress(total ? got / total * 100 : 30); H.status(verb + ' ' + (got / 1048576).toFixed(0) + (total ? ' / ' + (total / 1048576).toFixed(0) : '') + ' MB…'); };
+const progress = progressWith('Downloading');
 async function download(url, name, token) {
   H.status('Connecting…');
   S.net = new AbortController();
@@ -166,9 +170,9 @@ async function unload() {            // also cancels a running download, load or
 const alive = epoch => { if (epoch !== S.epoch) throw new Error('Cancelled'); };
 async function start(id, opt, explicit, epoch) {
   const m = MODELS[id]; H.status('Preparing ' + m.label + '…');
-  let src = await stored(m.file);
+  let src = await stored(m.file, true);
   if (!src) {
-    try { await download((explicit && opt.url) || m.url, m.file, opt.token); src = await stored(m.file); if (!src) throw new Error('Could not save the model (storage full or private window?)'); }
+    try { await download((explicit && opt.url) || m.url, m.file, opt.token); src = await stored(m.file, true); if (!src) throw new Error('Could not save the model (storage full or private window?)'); }
     catch (e) { e.network = true; throw e; }              // not the engine's fault: do not flag it as bad
   }
   alive(epoch);
@@ -214,10 +218,19 @@ async function generate(messages, o = {}) {
 }
 async function importFile(file) {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
+  if (/embed/i.test(file.name)) throw new Error('"' + file.name + '" is an EmbeddingGemma (embedding / decision) model. It scores options but cannot chat, so it cannot be the assistant model. Pick a Gemma 3 270M chat file instead (.gguf works on every device).');
   let id = Object.keys(MODELS).find(k => MODELS[k].ext === ext);
   if (ext === 'litertlm') id = /270m/i.test(file.name) ? 'lrt' : 'e2b';
   if (!id) throw new Error('Unsupported file type .' + ext + ' (use .gguf, .task or .litertlm)');
-  H.status('Saving ' + file.name + '…'); await store(MODELS[id].file, file.stream(), file.size, progress); H.progress(0);
+  const m = MODELS[id]; delete DIRECT[m.file];
+  H.status('Saving ' + file.name + ' to app storage…');
+  try { await store(m.file, file.stream(), file.size, progressWith('Saving')); }
+  catch (e) {                                   // quota / stalled / no OPFS: do not fail, load straight from the picked file for this session
+    try { const r = await navigator.storage.getDirectory(); await r.removeEntry(m.file); } catch {}
+    try { await (await caches.open(CACHE)).delete('/' + m.file); } catch {}
+    DIRECT[m.file] = file; H.status('Could not keep a copy (' + fmtErr(e) + '). Using the file directly for this session…');
+  }
+  H.progress(0);
   return id;
 }
 async function saved(choice = 'auto') {      // is a model already stored on this device? (never loads or downloads)

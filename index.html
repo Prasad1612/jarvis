@@ -9906,7 +9906,11 @@ function tabData(tab) {
     if (rem.length) pos.push(`${rem.length} mindset rules active`); else neg.push('Add psychology rules to stay disciplined');
   } else if (tab === 'settings') {
     lines.push('Settings page is private and is never shared with the assistant.');
-  } else if (tab === 'log' || tab === 'motivation') {
+  } else if (tab === 'motivation') {
+    const mq = DB.get('motivationQuotes'), byc = {}; mq.forEach(x => { const k = x.category || 'other'; byc[k] = (byc[k] || 0) + 1; });
+    lines.push(`Motivation: ${mq.length} saved quote(s)` + (mq.length ? ' (' + Object.entries(byc).map(([k, v]) => k + ' ' + v).join(', ') + ')' : '') + '.');
+    mq.slice(-8).forEach(x => lines.push(`- "${x.text}"${x.author ? ' - ' + x.author : ''} [${x.category || 'other'}]`));
+  } else if (tab === 'log') {
     lines.push(`${tab} page: ` + pageText(tab, 500));
   } else {
     // dashboard / overview
@@ -9945,7 +9949,7 @@ const GUIDE = [
  { t: 'trading', n: 'Trading', k: 'trading risk command center strategy capital settings rules per trade', a: 'Trading Command Center. + Add Strategy, and Save Settings keeps your risk settings.', q: ['where do I set my risk', 'Open Trading, enter your risk settings and tap Save Settings.'] },
  { t: 'journal', n: 'Trade Journal', k: 'journal trade trades log pnl profit loss live paper entry exit', a: 'Trade Journal & Log. + Log Trade records a trade; filters All, Live and Paper.', q: ['how do I log a trade', 'Open Trade Journal, tap + Log Trade, fill the details and save.'] },
  { t: 'money', n: 'Money', k: 'money expense expenses income salary budget spend spent balance month', a: 'Money Tracker. + Income and + Expense add entries; This Month and All Time change the view.', q: ['how do I add an expense', 'Open Money and tap + Expense. Enter amount and category.'] },
- { t: 'motivation', n: 'Motivation', k: 'motivation quote quotes inspire', a: 'Motivation Quotes. + Add Quote saves a quote; filter by category such as Discipline or Risk.', q: ['how do I save a quote', 'Open Motivation, tap + Add Quote and save.'] },
+ { t: 'motivation', n: 'Motivation', k: 'motivation quote quotes inspire', a: 'Motivation Quotes. + Add Quote saves a quote; filter by category such as Discipline or Risk. Ask me: "create 3 self-control quotes" or "add quote: protect capital first".', q: ['how do I save a quote', 'Open Motivation, tap + Add Quote and save.'] },
  { t: 'learning', n: 'Learning', k: 'learning learn lesson journal study', a: 'Learning Journal. + Add Entry records what you learned.', q: ['where do I note lessons', 'Open Learning and tap + Add Entry.'] },
  { t: 'calendar', n: 'Calendar', k: 'calendar month date events prev next today', a: 'Calendar by month. Prev, Today and Next move around; tap a date to see its items.', q: ['how do I see another month', 'Open Calendar and tap Prev or Next.'] },
  { t: 'strengths', n: 'Strengths', k: 'strengths weaknesses swot radar bar line skill', a: 'Strengths & Weaknesses. + Add Entry; view as Radar, Bar or Line chart.', q: ['how do I see my strengths as a chart', 'Open Strengths and choose Radar, Bar or Line.'] },
@@ -10089,6 +10093,24 @@ Object.assign(TOOLS, {
   reopen_task: { w: 1, find: a => { a.item = pick(DB.get('tasks').filter(x => x.done), a.query, 'title'); return a.item ? '' : `I couldn't find a finished task like "${a.query}".`; }, say: a => `Re-open task "${a.item.title}"`, run: a => { write('tasks', () => DB.update('tasks', a.item.id, { done: false })); return 'Re-opened: ' + a.item.title; } },
 });
 
+const QBANK = {
+  discipline: ['Self-control is choosing what matters most over what feels good right now.', 'Small promises kept to yourself build unshakable discipline.', 'Pause before you act. The urge passes, the result stays.', 'Discipline is a habit you repeat on the days motivation leaves.', 'Say no to the impulse today, say yes to your goal tomorrow.', 'Every time you wait, you grow stronger than the urge.'],
+  risk: ['Protect your capital first. Profits come second.', 'A small loss taken on time is a win for your discipline.', 'Never risk more on a trade than you can calmly accept losing.', 'Survive today so you can trade tomorrow.', 'The stop-loss is the price of staying in the game.'],
+  trading: ['Trade the plan, not the feeling.', 'No setup, no trade. Waiting is also a position.', 'Let the market come to your levels.', 'Consistency beats one lucky big win.', 'Review every trade. The journal is your best teacher.'],
+  psychology: ['Fear and greed shout, a plan speaks quietly. Follow the plan.', 'Calm mind, clear charts.', 'Revenge trading never repays a loss. Walk away and reset.', 'Your emotions are information, not instructions.', 'Accept the outcome, review the process, move on.'],
+  mindset: ['Progress, not perfection.', 'You become what you repeat every day.', 'Focus on what you control and let the rest go.', 'Learn something from every result, good or bad.', 'Slow and steady still arrives.'],
+  life: ['Protect your time like you protect your money.', 'Health is the first investment. Everything else compounds on it.', 'Be present today. It is the only day you can change.', 'Spend time with people who grow with you.', 'Gratitude turns enough into plenty.'],
+  motivation: ['Start now and adjust as you go.', 'One focused hour beats a day of excuses.', 'Your future self is watching what you do today.', 'Dreams need a daily schedule.', 'Begin where you are, use what you have.']
+};
+const qCat = x => /self.?control|disciplin|habit|consisten|willpower|urge/.test(x) ? 'discipline' : /\brisk|stop.?loss|capital|drawdown/.test(x) ? 'risk' : /trad|market|stock|option|profit|setup/.test(x) ? 'trading' : /patien|calm|emotion|fear|greed|psycholog|revenge/.test(x) ? 'psychology' : /\blife|family|health|time|gratitude/.test(x) ? 'life' : /motivat|goal|dream|success|inspir/.test(x) ? 'motivation' : 'mindset';
+Object.assign(TOOLS, {
+  add_quotes: { w: 1, say: a => `Save ${a.items.length} quote${a.items.length > 1 ? 's' : ''} to Motivation (${a.category})`, run: a => {
+    write('motivationQuotes', () => a.items.forEach(t => DB.push('motivationQuotes', { id: DB.id(), text: t, author: a.author || '', category: a.category, createdAt: new Date().toISOString() })));
+    try { renderMotivationPage(); updateMotivationQuote(); } catch (e) {}
+    return `Saved ${a.items.length} quote${a.items.length > 1 ? 's' : ''} to the Motivation tab (${a.category}).`; } },
+  add_quote: { w: 1, say: a => `Save quote "${a.text}" to Motivation (${a.category})`, run: a => TOOLS.add_quotes.run({ items: [a.text], author: a.author, category: a.category }) },
+});
+
 /* ---------- rule parser: instant, no model ---------- */
 function mods(s) {
   let date = addDays(0), time = '', pr = 'medium', m;
@@ -10136,6 +10158,9 @@ function parseRules(raw) {
   }
   // other tabs: notes, learning, watchlist, checklists (these come before the generic "add ..." task rule)
   if ((m = t.match(/^(?:add|new|write|save|create|make)\s+(?:a\s+)?(?:sticky\s+)?note\s*[:,-]?\s+(.+)$/i)) || (m = t.match(/^note\s*[:,]\s*(.+)$/i))) return cmd('add_note', { text: m[1] });
+  if ((m = t.match(/^(?:add|new|save|write)\s+(?:a\s+)?(?:motivation(?:al)?\s+|trading\s+)?quote\s*[:,-]\s*(.+)$/i)) || (m = t.match(/^(?:add|new|save)\s+(?:a\s+)?(?:motivation(?:al)?\s+)?quote\s+(?!about\b|on\b|for\b|of\b)(.+)$/i))) {
+    const by = m[1].match(/^(.*?)\s+(?:by|-|—)\s+([A-Za-z][A-Za-z .]{1,28})$/); return cmd('add_quote', { text: (by ? by[1] : m[1]).replace(/^["“]|["”]$/g, '').trim(), author: by ? by[2].trim() : '', category: qCat(l) }); }
+  if (/\bquotes?\b/.test(l) && /\b(create|make|generate|write|give|add|need|want|get|draft|suggest)\b/.test(l) && !/\b(delete|remove|show|list|open)\b/.test(l)) return cmd('ai_quotes', { text: t });
   if ((m = t.match(/^(?:add|log|save|new)\s+(?:a\s+)?(?:learning|lesson)\s*[:,-]?\s+(.+)$/i))) return cmd('add_learning', { title: m[1] });
   if ((m = t.match(/^(?:add|put)\s+([A-Za-z][\w&-]{1,15})\s+(?:to|in|into)\s+(?:my\s+|the\s+)?watch\s?list(?:\s+(?:because|for|reason|as)\s+(.+))?$/i)) || (m = t.match(/^add\s+watch\s?list\s+([A-Za-z][\w&-]{1,15})(?:\s+(.+))?$/i)) || (m = t.match(/^watch\s+([A-Za-z][\w&-]{1,15})(?:\s+(?:because|for)\s+(.+))?$/i)))
     return cmd('add_watch', { symbol: m[1].toUpperCase(), reason: m[2] || '' });
@@ -10165,6 +10190,7 @@ const HELP = `COMMANDS (instant, ⚙️ rule-based):
 • spent 250 on lunch · earned 5000 salary
 • diary good day · note: buy milk · add learning: gap fill rules · add RELIANCE to watchlist because breakout
 • create checklist Morning: wake up, walk, plan · tick checklist item walk
+• add quote: protect capital first · create 3 self-control quotes (saved to Motivation)
 • open money tab · undo
 
 AI (🤖 on-device Gemma): type /gemma your question (/g autocompletes). Modes: /quick /normal /deep.
@@ -10234,7 +10260,7 @@ async function streamAI(build, o = {}) {         // live AI bubble with timer; r
 }
 
 /* ---------- speech out / handle input ---------- */
-let pending = null, rec = null, listening = false, silent = 0, loadOK = false, asked = false, stopped = false, lastQ = '', lastItem = null;
+let lastReq = '', pending = null, rec = null, listening = false, silent = 0, loadOK = false, asked = false, stopped = false, lastQ = '', lastItem = null;
 function speak(t) {
   const next = () => { if (listening && cfg.hands) setTimeout(listen, 250); };
   if (!cfg.speak || !window.speechSynthesis) return next();
@@ -10353,7 +10379,34 @@ async function startAsk(force) {                   // once per app start: if a m
 }
 const PLANNER = /\b(my|mine|i have|i did|today|tomorrow|yesterday|tonight|this (week|month)|pending|overdue|due|goal|goals|habit|habits|streak|task|tasks|todo|diary|journal|checklist|watchlist|trade|trades|trading|pnl|p&l|profit|loss|risk|expense|expenses|spent|spend|income|salary|balance|budget|calendar|plan|plans|summar\w*|analy\w*|progress|score|status|tab|dashboard|data|review)\b/i;
 const isPlanner = q => PLANNER.test(q) || !!findTabIn(q);
+function guideAnswer(q) {                        // how-to / "where is" questions: answered straight from the app guide (a 270M model only copies the prompt)
+  if (!(GUIDE_Q.test(q) || findTabIn(q)) || /\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total|data)\b/i.test(q)) return '';
+  const g = guideFor(q, 1)[0]; return g ? `📖 ${g.n}: ${g.a}\n\n👉 ${g.q[1]}` : '';
+}
+const echoes = (out, ctx) => { const w = String(out).toLowerCase().match(/[a-z0-9']+/g) || [], c = ' ' + String(ctx).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  if (w.length < 8) return false; let hit = 0, tot = 0; for (let i = 0; i + 4 <= w.length; i++) { tot++; if (c.includes(' ' + w.slice(i, i + 4).join(' ') + ' ')) hit++; } return tot > 0 && hit / tot > 0.55; };
+const PARROT = /^\s*(APP GUIDE|DATA\b|ALL TABS|You are Life Ledger|Question:|Q:\s)/i;
+async function aiQuotes(text, useAI) {            // draft quotes (Gemma if allowed, built-in bank tops up or replaces), you confirm, then rules save them to Motivation
+  const l = text.toLowerCase(), n = Math.min(10, Math.max(1, +((l.match(/\b(\d{1,2})\b/) || [])[1]) || 3)), cat = qCat(l);
+  const topic = text.replace(/\b(please|create|make|generate|write|give|add|need|want|get|draft|suggest|me|a|an|the|new|some|in|to|for|on|of|about|and|motivation|motivational|tab|page|quotes?|items?)\b/gi, ' ').replace(/\b\d{1,2}\b/g, ' ').replace(/[.:,]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const have = new Set(DB.get('motivationQuotes').map(x => String(x.text).toLowerCase())), example = 'discipline is choosing what you want most over what you want now';
+  let items = [];
+  if (useAI) {
+    const r = await streamAI(() => [{ role: 'user', content: `Write ${n} short original motivational quotes about ${topic || cat}.\nOne quote per line, each starting with "- ". Maximum 15 words each. No author, no numbering.\nExample:\n- Discipline is choosing what you want most over what you want now.` }], { tokens: 50 + n * 34, temp: .6, label: 'Quote draft' });
+    if (!r || r.error) return;
+    items = (r.out || '').split('\n').filter(x => /^\s*(?:[-*•]|\d+[.)])\s+/.test(x)).map(x => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').replace(/^["“]|["”]$/g, '').trim())
+      .filter(x => x.length >= 12 && x.length <= 140 && x.toLowerCase().replace(/[^a-z ]/g, '') !== example && !have.has(x.toLowerCase()));
+  }
+  items = [...new Set(items)].slice(0, n); const fromAI = items.length;
+  const bank = (QBANK[cat] || QBANK.mindset).concat(...Object.values(QBANK)).filter(x => !have.has(x.toLowerCase()) && !items.includes(x));
+  for (const x of bank) { if (items.length >= n) break; if (!items.includes(x)) items.push(x); }
+  if (!items.length) return say('You already have all the quotes I can suggest. Try a different topic.', 'sys');
+  const opts = [{ label: '✅ Save to Motivation', fn: () => say(attempt(() => TOOLS.add_quotes.run({ items, category: cat }))) },
+    useAI ? { label: '🔁 Try again', fn: () => aiQuotes(text, true) } : { label: '🤖 Ask Gemma instead', fn: () => askLoad(() => aiQuotes(text, true), 'Gemma will draft the quotes.') }, { label: '❌ No', fn: () => say('Not saved.', 'sys') }];
+  choice(`Save these ${items.length} ${cat} quote${items.length > 1 ? 's' : ''} to Motivation?` + (useAI && fromAI < items.length ? `\n(Gemma wrote ${fromAI}; the rest come from the built-in list.)` : useAI ? '' : '\n(From the built-in list. Tap "Ask Gemma instead" for AI-written ones.)') + '\n' + items.map((x, i) => `${i + 1}. ${x}`).join('\n'), opts, 'rule');
+}
 async function runAI(q, mode = cfg.mode) {
+  const ga = guideAnswer(q); if (ga) return say(ga, 'rule');
   const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
   // 1) how-to / "what is this tab" questions: answer from the app guide (facts + a sample answer to copy the style from)
@@ -10365,6 +10418,10 @@ async function runAI(q, mode = cfg.mode) {
   const ask = howto ? `Q: ${cq}\nA:` : plan ? `${M.hint}\nAnswer ONLY the question below, using the DATA above.\nQuestion: ${cq}` : `${cq}\n(${M.hint})`;
   const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : M.tokens, temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat') });
   if (!r || r.error || !r.out) return;
+  if (PARROT.test(r.out) || echoes(r.out, sys + ' ' + ask)) {          // the small model repeated its instructions: give a direct answer from your data instead
+    const fb = (plan || isPlanner(q)) ? formatAnalysis(tab) : (guideAnswer(q) || 'I am not sure about that one. Try a command like "add task …", "summarize goals" or "create 3 discipline quotes", or ask how to use a tab.');
+    r.d.firstChild.className = 'llai-tag sys'; r.d.firstChild.textContent = 'ℹ️ Direct answer (the small model only repeated its instructions)'; r.d.body.textContent = fb; r.out = fb;
+  }
   chatHist = [...chatHist, { role: 'user', content: cq }, { role: 'assistant', content: r.out.slice(0, 300) }].slice(-4);
   speak(r.out.slice(0, 400));
   if (r.out.length > 200 || mode === 'deep') attachActions(r.d, r.out, { q, tab, mode, src: 'ai' });
@@ -10406,9 +10463,11 @@ function setMode(m) { cfg.mode = m; SS('mode', m); document.querySelectorAll('#l
 async function handle(text, opt) {
   text = text.trim(); if (!text) return; $('llAiSug') && ($('llAiSug').style.display = 'none');
   if (!cfg.on) { cfg.on = true; SS('on', '1'); $('llAiOn').checked = true; paint(); }
-  bubble(text, 'me'); const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
+  if (!opt?.again) bubble(text, 'me'); const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
   if (/^(stop|quiet|stop listening)$/.test(l)) { expire(); stopVoice(); if (busy) stopAI(); return void bubble('Stopped.', 'ai', 'sys'); }
   if (pending) { if (YES.test(l)) return pending.settle(0); if (NO.test(l)) return pending.settle(pending.n - 1); expire(); }
+  if (!opt?.again && YES.test(l) && lastReq) return handle(lastReq, { again: true });          // "do it" with nothing waiting: run my last request
+  if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
   let ask = null, mode = cfg.mode, m;
@@ -10427,6 +10486,7 @@ async function handle(text, opt) {
   if (ask !== null) {
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
+    { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
     if (wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
     if (!ask.trim() || /^summar/i.test(ask)) ask = (mode === 'deep' ? 'Analyze this data in depth.' : 'Summarize this data and suggest one next step.') + ' ' + ask;
     return askLoad(() => runAI(ask, mode), 'This goes to the AI model (' + MODES[mode].name + ').');
@@ -10435,8 +10495,10 @@ async function handle(text, opt) {
   const c = parseRules(text);
   if (c?.tool === 'help') return say(HELP);
   if (!(c && TOOLS[c.tool]?.w) && SECRET_ASK.test(text)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
+  if (c?.tool === 'ai_quotes') return aiQuotes(c.args.text, !!(window.NativeLLM || window.LLAI?.loaded || loadOK));
   if (c?.tool === 'ai_checklist') { return askLoad(() => aiChecklist(c.args.text), 'AI will draft the checklist.'); }
   if (!c) {                                         // 3) no rule matched: fall back to the AI if it is on
+    { const ga = guideAnswer(text); if (ga) return say(ga, 'rule'); }
     if (cfg.route === 'rules') return say('I did not understand that as a command. Type "help", or switch to Mixed / use /gemma to ask the AI.', 'sys');
     return askLoad(() => runAI(text, cfg.mode), 'No rule matched, so this goes to the AI model (' + MODES[cfg.mode].name + ').');
   }
