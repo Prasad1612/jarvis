@@ -10500,7 +10500,7 @@ async function aiQuotes(text, useAI) {            // draft quotes (Gemma if allo
   choice(`Save these ${items.length} ${cat} quote${items.length > 1 ? 's' : ''} to Motivation?` + (useAI && fromAI < items.length ? `\n(Gemma wrote ${fromAI}; the rest come from the built-in list.)` : useAI ? '' : '\n(From the built-in list. Tap "Ask Gemma instead" for AI-written ones.)') + '\n' + items.map((x, i) => `${i + 1}. ${x}`).join('\n'), opts, 'rule');
 }
 async function runAI(q, mode = cfg.mode) {
-  const ga = guideAnswer(q); if (ga) return say(ga, 'rule');
+  if (cfg.route !== 'ai') { const ga = guideAnswer(q); if (ga) return say(ga, 'rule'); }   // AI only: the model answers (it still gets the app guide as context)
   const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
   // 1) how-to / "what is this tab" questions: answer from the app guide (facts + a sample answer to copy the style from)
@@ -10580,7 +10580,8 @@ async function handle(text, opt) {
   if (ask !== null) {
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
-    { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
+    if (cfg.route === 'ai' && !opt?.rule) aiOnlyAsk = true;                          // AI only: /gemma, /deep etc. behave the same as plain text
+    if (cfg.route !== 'ai') { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }   // AI only: never answer from rules
     if (aiOnlyAsk && looksAction(ask) && !isQ(ask)) return askLoad(() => understand(ask), 'The AI will try to understand this as a command.');
     if (wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
     if (!ask.trim() || /^summar/i.test(ask)) ask = (mode === 'deep' ? 'Analyze this data in depth.' : 'Summarize this data and suggest one next step.') + ' ' + ask;
