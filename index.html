@@ -9973,6 +9973,7 @@ function buildContext(tab, ctxTokens, mode) {   // what the small model may know
   const parts = [
     `You are Life Ledger Assistant, a friendly helper running privately on the user's device (Gemma AI). When the question is about the user's planner, answer from the DATA and never invent their tasks, numbers or dates; if it is not in the DATA, say so. For anything else, answer normally and briefly.` + (mode === 'deep' ? ' You may add practical advice beyond the DATA.' : ''),
     `Today: ${addDays(0)} (${now.toLocaleDateString('en-US', { weekday: 'long' })}). Screen open: "${tabLabel(activeTab())}".`,
+    ...(mode !== 'quick' && aboutTab(tab) ? [`TAB INFO: ${aboutTab(tab)}`] : []),
     `DATA "${tabLabel(tab)}":\n` + d.lines + (fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 400) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
   ];
   if (M.map) parts.push((() => { const seen = new Set(), out = []; for (const k in TABS) { if (k === 'settings' || k === 'log' || k === 'motivation') continue; const ln = tabData(k).lines.split('\n')[0].slice(0, 140); if (seen.has(ln)) continue; seen.add(ln); out.push(`${tabLabel(k)}: ${ln}`); } return 'ALL TABS (summary):\n' + out.join('\n'); })());
@@ -10003,11 +10004,14 @@ function undo() {
 const periodNow = h => h < 12 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'night';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+const WDN = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+const nextWd = i => { let d = (i - new Date().getDay() + 7) % 7; if (!d) d = 7; return addDays(d); };
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 function dateOf(s) {                                   // returns YYYY-MM-DD, or '' when not understood
   s = s.toLowerCase().trim().replace(/(\d)(st|nd|rd|th)\b/g, '$1').replace(/\bof\s+/g, ''); let m;
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   if (s === 'today') return addDays(0); if (s === 'tomorrow') return addDays(1); if (s === 'day after tomorrow') return addDays(2); if (s === 'next week') return addDays(7);
+  if ((m = s.match(/^(?:on\s+|next\s+|this\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/))) return nextWd(WDN.indexOf(m[1]));
   if ((m = s.match(/^(?:in\s+)?(\d+)\s+(day|week|month)s?$/))) { const d = new Date(), n = +m[1]; m[2] === 'month' ? d.setMonth(d.getMonth() + n) : d.setDate(d.getDate() + n * (m[2] === 'week' ? 7 : 1)); return ymd(d); }
   const a = s.match(/^(\d{1,2})\s+([a-z]{3,})\s*(\d{4})?$/), b = s.match(/^([a-z]{3,})\s+(\d{1,2}),?\s*(\d{4})?$/);
   const day = a ? +a[1] : b ? +b[2] : 0, mon = MONTHS.indexOf((a ? a[2] : b ? b[1] : '').slice(0, 3)); let yr = +((a || b || [])[3] || 0);
@@ -10104,12 +10108,94 @@ const QBANK = {
 };
 const qCat = x => /self.?control|disciplin|habit|consisten|willpower|urge/.test(x) ? 'discipline' : /\brisk|stop.?loss|capital|drawdown/.test(x) ? 'risk' : /trad|market|stock|option|profit|setup/.test(x) ? 'trading' : /patien|calm|emotion|fear|greed|psycholog|revenge/.test(x) ? 'psychology' : /\blife|family|health|time|gratitude/.test(x) ? 'life' : /motivat|goal|dream|success|inspir/.test(x) ? 'motivation' : 'mindset';
 Object.assign(TOOLS, {
+  edit_habit: { w: 1, find: findHabit, say: a => `Change habit "${a.item.name}": ${a.label}`, run: a => { write('habits', () => DB.update('habits', a.item.id, a.change)); return 'Habit updated: ' + a.label; } },
   add_quotes: { w: 1, say: a => `Save ${a.items.length} quote${a.items.length > 1 ? 's' : ''} to Motivation (${a.category})`, run: a => {
     write('motivationQuotes', () => a.items.forEach(t => DB.push('motivationQuotes', { id: DB.id(), text: t, author: a.author || '', category: a.category, createdAt: new Date().toISOString() })));
     try { renderMotivationPage(); updateMotivationQuote(); } catch (e) {}
     return `Saved ${a.items.length} quote${a.items.length > 1 ? 's' : ''} to the Motivation tab (${a.category}).`; } },
   add_quote: { w: 1, say: a => `Save quote "${a.text}" to Motivation (${a.category})`, run: a => TOOLS.add_quotes.run({ items: [a.text], author: a.author, category: a.category }) },
 });
+
+/* ---------- tab knowledge: what each tab is, its fields, the commands it understands, examples (used by the model AND by page-aware rules) ---------- */
+const SPEC = {
+  dashboard: { about: 'Dashboard: overview of today (tasks, goals, habits, money, alerts). It has no forms, but commands work from here for any tab.', fields: '',
+    cmds: ['add task <title> [date] [at time]', 'add goal <title> by <date>', 'add habit <name>', 'spent <amount> on <item>', 'note: <text>'],
+    ex: [['remind me to pay rent on 5 jan', 'add task pay rent on 5 jan'], ['lunch was 250', 'spent 250 on lunch'], ['i want to learn guitar this year', 'add goal learn guitar by 31 December']] },
+  daily: { about: 'Daily Plans: your tasks. Tasks can be added, finished, re-opened, moved, renamed or deleted.', fields: 'Task = title, date (default today), time (optional), priority high/medium/low (default medium).',
+    cmds: ['add task <title> [date] [at time] [high priority]', 'complete task <name>', 'move task <name> to <date>', 'rename task <old> to <new>', 'set task <name> priority high', 'delete task <name>'],
+    ex: [['remind me to call mom tomorrow evening', 'add task call mom tomorrow at 6 pm'], ['finish the report by friday its urgent', 'add task finish the report friday high priority'], ['i finished the gym task', 'complete task gym'], ['push gym to monday', 'move task gym to monday']] },
+  goals: { about: 'Goals: long-term targets with progress 0-100% and milestones.', fields: 'Goal = title, deadline (optional), progress %, status active/completed.',
+    cmds: ['add goal <title> by <date>', 'set goal <title> to <N>%', 'complete goal <title>', 'set goal <title> deadline <date>', 'delete goal <title>'],
+    ex: [['i want to read 12 books this year', 'add goal read 12 books by 31 December'], ['my reading goal is half done', 'set goal read to 50%'], ['finished my fitness goal', 'complete goal fitness']] },
+  habits: { about: 'Habits: daily routines. Tick a habit each day to build a streak.', fields: 'Habit = name; ticked once per day.',
+    cmds: ['add habit <name>', 'tick habit <name>', 'rename habit <old> to <new>', 'delete habit <name>'],
+    ex: [['i want to meditate every day', 'add habit meditate'], ['did my walk today', 'tick habit walk'], ['change walk habit to evening walk', 'rename habit walk to evening walk']] },
+  money: { about: 'Money Tracker: income and expenses with categories and budgets.', fields: 'Entry = type expense/income, amount, description, category (automatic), date today.',
+    cmds: ['spent <amount> on <item>', 'earned <amount> <source>', 'how much did I spend on <category> this month'],
+    ex: [['paid 250 for lunch', 'spent 250 on lunch'], ['got my salary 50000', 'earned 50000 salary'], ['petrol cost me 500', 'spent 500 on petrol'], ['what did i spend on food', 'how much did I spend on food this month']] },
+  stickynotes: { about: 'Notes: colourful sticky notes for quick reminders.', fields: 'Note = text.', cmds: ['note: <text>'],
+    ex: [['remember to buy milk', 'note: buy milk'], ['jot down wifi password is on the fridge', 'note: wifi password is on the fridge']] },
+  learning: { about: 'Learning journal: short lessons you learned.', fields: 'Learning = title, tags, date today.', cmds: ['add learning: <lesson>'],
+    ex: [['today i learned that gap ups need volume', 'add learning: gap ups need volume'], ['lesson: never average a loser', 'add learning: never average a loser']] },
+  diary: { about: 'Diary: one page per day with Morning, Afternoon, Evening and Night sections.', fields: 'Line = text, added to the current part of the day.', cmds: ['diary <text>'],
+    ex: [['today was a great day', 'diary today was a great day'], ['write in my diary that i felt calm', 'diary i felt calm']] },
+  watchlist: { about: 'Watchlist: stocks to watch today, each with a reason and a bullish/bearish strength.', fields: 'Stock = symbol, reason, date today.', cmds: ['add <SYMBOL> to watchlist because <reason>'],
+    ex: [['watch reliance for breakout', 'add RELIANCE to watchlist because breakout'], ['put tcs in my watchlist', 'add TCS to watchlist']] },
+  checklists: { about: 'Checklists: day, trading and analysis checklists with tick boxes.', fields: 'Checklist = title, kind day/trading/analysis, items.',
+    cmds: ['create checklist <title>: <item>, <item>', 'tick checklist item <text>', 'create 10 intraday trading checklist'],
+    ex: [['morning routine wake up walk plan', 'create checklist Morning: wake up, walk, plan'], ['i did the walk item', 'tick checklist item walk'], ['i need a 8 point options trading checklist', 'create 8 options trading checklist']] },
+  motivation: { about: 'Motivation: your quotes and mantras (categories psychology, trading, mindset, risk, motivation, discipline, life) shown on the dashboard.', fields: 'Quote = text, author (optional), category.',
+    cmds: ['add quote: <text> by <author>', 'create <N> <topic> quotes'],
+    ex: [['i need 2 quotes about patience', 'create 2 patience quotes'], ['save this: calm mind wins', 'add quote: calm mind wins'], ['give me 3 risk management quotes', 'create 3 risk quotes']] }
+};
+const aboutTab = tab => { const sp = SPEC[tab], g = GUIDE.find(x => x.t === tab); return sp ? sp.about + (sp.fields ? ' ' + sp.fields : '') : g ? g.n + ': ' + g.a : ''; };
+const isQ = x => /\?\s*$/.test(x) || /^(how|what|whats|what's|why|when|where|who|which|can|could|should|would|is|are|do|does|did|will|tell|explain|show|list|summar\w*|analy\w*|open|go|help|undo|give me (a|an|one|some) (tip|idea|advice))\b/i.test(x.trim());
+const looksAction = x => /\b(add|create|make|new|set|remind|schedule|log|save|record|note|write|track|start|plan|put|insert|mark|complete|finish|finished|done|delete|remove|rename|change|move|push|update|tick|spent|paid|earned|got|bought|buy|watch|i want to|i need to|need to|have to|must|remember)\b/i.test(x);
+function pageDefault(tab, t) {                  // plain text typed while ON a tab: read it as "add this to this tab" (always asks first)
+  t = t.trim(); if (!SPEC[tab] || tab === 'dashboard' || tab === 'checklists' || isQ(t) || t.length < 2 || t.split(/\s+/).length > 30) return null; let m;
+  const note = '📄 You are on the ' + tabLabel(tab).replace(/\b\w/g, c => c.toUpperCase()) + ' tab, so I read this as a new entry.';
+  const c = (() => { switch (tab) {
+    case 'daily': { const o = mods(t); return o.s ? cmd('add_task', { title: o.s, date: o.date, time: o.time, priority: o.pr }) : null; }
+    case 'goals': { const by = t.match(/^(.*?)\s+by\s+(.+)$/i), d = by ? dateOf(by[2]) : ''; return cmd('add_goal', { title: d ? by[1] : t, deadline: d }); }
+    case 'habits': return cmd('add_habit', { title: t });
+    case 'stickynotes': return cmd('add_note', { text: t });
+    case 'learning': return cmd('add_learning', { title: t });
+    case 'diary': return cmd('add_diary', { text: t });
+    case 'motivation': return cmd('add_quote', { text: t.replace(/^["“]|["”]$/g, ''), author: '', category: qCat(t.toLowerCase()) });
+    case 'money': {
+      const a = t.match(/^(?:rs\.?|₹)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:rs|rupees|₹)?\s+(.+)$/i), b = t.match(/^(.+?)\s+(?:rs\.?|₹)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:rs|rupees|₹)?$/i);
+      const amt = a ? a[1] : b ? b[2] : '', desc = a ? a[2] : b ? b[1] : ''; if (!amt) return null;
+      return cmd('add_money', { type: /salary|income|earned|received|bonus|refund/i.test(desc) ? 'income' : 'expense', amount: +amt.replace(/,/g, ''), desc }); }
+    case 'watchlist': { m = t.match(/^([A-Za-z][\w&-]{1,15})(?:\s+(?:because|for|-|:)?\s*(.+))?$/); return m && !/\s/.test(m[1]) ? cmd('add_watch', { symbol: m[1].toUpperCase(), reason: m[2] || '' }) : null; }
+  } return null; })();
+  return c ? { ...c, force: true, note } : null;
+}
+async function aiRewrite(text, tab) {            // the model's only job here: rewrite plain language into ONE command the rules can run (or ASK)
+  if (busy) return null; const sp = SPEC[tab] || SPEC.dashboard, g = SPEC.dashboard;
+  const ex = sp.ex.concat(tab === 'dashboard' ? [] : g.ex.slice(0, 1)).map(([i, o]) => `Input: ${i}\nOutput: ${o}`).join('\n');
+  const sys = `You turn a request into ONE command for the Life Ledger app. Current tab: ${tabLabel(tab)}. ${aboutTab(tab)}\nAllowed commands:\n${sp.cmds.concat(tab === 'dashboard' ? [] : ['open <tab> tab']).map(x => '- ' + x).join('\n')}\nReply with the command only. If the request is a question or none of the commands fit, reply: ASK\n${ex}`;
+  let out = ''; setBusyUI(true); setSt('Understanding your request…');
+  try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: 'Input: ' + redact(text).slice(0, 300) + '\nOutput:' }], { tokens: 48, temp: .1 }); }
+  catch (e) { setSt('Model error: ' + fmtErr(e)); return null; } finally { setBusyUI(false); }
+  let line = String(out).split('\n').map(x => x.trim()).find(Boolean) || ''; line = line.replace(/^output:\s*/i, '').replace(/^[`"'“]+|[`"'”]+$/g, '').split(/\s+Input:/i)[0].trim();
+  setSt('Ready'); if (!line || /^ASK\b/i.test(line)) return null;
+  const c = parseRules(line); return c && !/^(help|greet|who|thanks|undo)$/.test(c.tool) ? { c, line } : null;
+}
+async function understand(text) {
+  const tab = findTabIn(text) || activeTab(), r = await aiRewrite(text, tab);
+  if (!r) return runAI(text, cfg.mode, true);                                  // not a command: answer normally
+  bubble('🧭 Understood as: ' + r.line, 'ai', 'sys');
+  return runCmd({ ...r.c, force: true });                                     // AI-made commands always ask before changing anything
+}
+function runCmd(c) {
+  if (c.tool === 'ai_quotes') return aiQuotes(c.args.text, !!(window.NativeLLM || window.LLAI?.loaded || loadOK));
+  if (c.tool === 'ai_checklist') return askLoad(() => aiChecklist(c.args.text), 'AI will draft the checklist.');
+  const T = TOOLS[c.tool]; if (!T) return say('I could not do that.', 'sys');
+  const missing = T.find?.(c.args); if (missing) return say(missing);
+  if (T.w && (cfg.confirm || T.danger || c.force)) return choice((c.note ? c.note + '\n' : '') + (T.danger ? '⚠️ ' : '') + T.say(c.args) + '?',
+    [{ label: '✅ Yes, do it', fn: () => say(attempt(() => T.run(c.args))) }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }], 'rule', !!T.danger);
+  say(attempt(() => T.run(c.args)), 'rule', T.w ? null : { q: lastQ, tab: c.args?.tab || activeTab(), src: 'rule' });
+}
 
 /* ---------- rule parser: instant, no model ---------- */
 function mods(s) {
@@ -10118,6 +10204,8 @@ function mods(s) {
   else if (/\btomorrow\b/i.test(s)) { date = addDays(1); s = s.replace(/\btomorrow\b/i, ''); }
   else if (/\btoday\b/i.test(s)) s = s.replace(/\btoday\b/i, '');
   if ((m = s.match(/\bin (\d+) days?\b/i))) { date = addDays(+m[1]); s = s.replace(m[0], ''); }
+  if ((m = s.match(/\b(?:on\s+|next\s+|this\s+)?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i))) { date = nextWd(WDN.indexOf(m[1].toLowerCase())); s = s.replace(m[0], ''); }
+  if ((m = s.match(/\b(?:on|by|due)\s+(\d{1,2}(?:st|nd|rd|th)?\s+(?:of\s+)?[a-z]{3,9}(?:\s+\d{4})?|[a-z]{3,9}\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s*\d{4})?)(?![a-z0-9])/i)) && dateOf(m[1])) { date = dateOf(m[1]); s = s.replace(m[0], ''); }
   if ((m = s.match(/\b(\d{4}-\d{2}-\d{2})\b/))) { date = m[1]; s = s.replace(m[0], ''); }
   if ((m = s.match(/\bat (\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)?(?![a-z0-9])/i))) { let h = +m[1]; const ap = (m[3] || '').toLowerCase()[0]; if (ap === 'p' && h < 12) h += 12; if (ap === 'a' && h === 12) h = 0;
     if (h < 24) { time = String(h).padStart(2, '0') + ':' + (m[2] || '00'); s = s.replace(m[0], ''); } }
@@ -10146,6 +10234,10 @@ function parseRules(raw) {
     const o = mods(m[2]), date = o.s ? dateOf(o.s) : o.date;
     if (date) { const change = { date, ...(o.time ? { time: o.time, period: periodNow(+o.time.slice(0, 2)) } : {}) }; return cmd('edit_task', { query: m[1], change, label: `move to ${date}${o.time ? ' ' + o.time : ''}` }); }
   }
+  if ((m = t.match(/^(?:set|change|update)\s+(?:the\s+)?task\s+(.+?)\s+(priority|time)\s+(?:to\s+|at\s+|as\s+)?(.+)$/i))) {
+    if (m[2].toLowerCase() === 'priority') { const pr = (m[3].toLowerCase().match(/^(high|medium|low)\b/) || [])[1]; if (pr) return cmd('edit_task', { query: m[1], change: { priority: pr }, label: 'priority ' + pr }); }
+    else { const o = mods('at ' + m[3]); if (o.time) return cmd('edit_task', { query: m[1], change: { time: o.time, period: periodNow(+o.time.slice(0, 2)) }, label: 'time ' + o.time }); } }
+  if ((m = t.match(/^(?:rename|change)\s+habit\s+(.+?)\s+to\s+(.+)$/i))) return cmd('edit_habit', { query: m[1], change: { name: m[2] }, label: `rename to "${m[2]}"` });
   if ((m = t.match(/^(?:set|change|update)\s+(?:the\s+)?goal\s+(.+?)\s+(deadline|priority|why)\s+(?:to\s+|as\s+)?(.+)$/i))) {
     const field = m[2].toLowerCase(), v = field === 'deadline' ? dateOf(m[3]) : field === 'priority' ? (m[3].toLowerCase().match(/^(high|medium|low)$/) || [])[1] : m[3];
     return v ? cmd('edit_goal', { query: m[1], change: { [field]: v }, label: `${field} = ${v}` }) : cmd('help');
@@ -10191,6 +10283,8 @@ const HELP = `COMMANDS (instant, ⚙️ rule-based):
 • diary good day · note: buy milk · add learning: gap fill rules · add RELIANCE to watchlist because breakout
 • create checklist Morning: wake up, walk, plan · tick checklist item walk
 • add quote: protect capital first · create 3 self-control quotes (saved to Motivation)
+• set task X priority high · rename habit X to Y · "call mom friday" while on Daily Plans adds a task (each tab understands plain text typed on it)
+• plain sentences like "remind me to pay rent on 5 jan": the AI rewrites them into a command and asks before saving
 • open money tab · undo
 
 AI (🤖 on-device Gemma): type /gemma your question (/g autocompletes). Modes: /quick /normal /deep.
@@ -10470,7 +10564,7 @@ async function handle(text, opt) {
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
-  let ask = null, mode = cfg.mode, m;
+  let ask = null, mode = cfg.mode, m, aiOnlyAsk = false;
   if ((m = text.match(/^\/([\w?]+)\s*([\s\S]*)$/))) {
     const c = slashOf(m[1]); if (!c) return say(`Unknown command /${m[1]}. Type / to see the list.`, 'sys');
     if (c.n === 'gemma') ask = m[2];
@@ -10482,17 +10576,18 @@ async function handle(text, opt) {
     else if (c.n === 'clear') return $('llAiClrBtn').click();
     else return say(HELP);
   } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
-  else if (cfg.route === 'ai' && !opt?.rule) ask = text;         // AI only: everything that is not a slash command goes to Gemma
+  else if (cfg.route === 'ai' && !opt?.rule) { ask = text; aiOnlyAsk = true; }         // AI only: everything that is not a slash command goes to Gemma
   if (ask !== null) {
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
     { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
+    if (aiOnlyAsk && looksAction(ask) && !isQ(ask)) return askLoad(() => understand(ask), 'The AI will try to understand this as a command.');
     if (wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
     if (!ask.trim() || /^summar/i.test(ask)) ask = (mode === 'deep' ? 'Analyze this data in depth.' : 'Summarize this data and suggest one next step.') + ' ' + ask;
     return askLoad(() => runAI(ask, mode), 'This goes to the AI model (' + MODES[mode].name + ').');
   }
   // 2) rules: instant, all tabs
-  const c = parseRules(text);
+  const c = parseRules(text) || pageDefault(activeTab(), text);
   if (c?.tool === 'help') return say(HELP);
   if (!(c && TOOLS[c.tool]?.w) && SECRET_ASK.test(text)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
   if (c?.tool === 'ai_quotes') return aiQuotes(c.args.text, !!(window.NativeLLM || window.LLAI?.loaded || loadOK));
@@ -10500,13 +10595,10 @@ async function handle(text, opt) {
   if (!c) {                                         // 3) no rule matched: fall back to the AI if it is on
     { const ga = guideAnswer(text); if (ga) return say(ga, 'rule'); }
     if (cfg.route === 'rules') return say('I did not understand that as a command. Type "help", or switch to Mixed / use /gemma to ask the AI.', 'sys');
+    if (looksAction(text) && !isQ(text)) return askLoad(() => understand(text), 'No rule matched, so the AI will try to understand it as a command.');
     return askLoad(() => runAI(text, cfg.mode), 'No rule matched, so this goes to the AI model (' + MODES[cfg.mode].name + ').');
   }
-  const T = TOOLS[c.tool], missing = T.find?.(c.args);
-  if (missing) return say(missing);
-  if (T.w && (cfg.confirm || T.danger)) return choice((T.danger ? '⚠️ ' : '') + T.say(c.args) + '?',
-    [{ label: '✅ Yes, do it', fn: () => say(attempt(() => T.run(c.args))) }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }], 'rule', !!T.danger);
-  say(attempt(() => T.run(c.args)), 'rule', T.w ? null : { q: lastQ, tab: c.args?.tab || activeTab(), src: 'rule' });
+  return runCmd(c);
 }
 
 /* ---------- voice in ---------- */

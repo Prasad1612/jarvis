@@ -71,49 +71,156 @@ Asking Gemma explicitly never changes your chosen mode.
 
 **Slash commands:** `/gemma` (`/g`, `/ai`), `/quick`, `/normal`, `/deep`, `/save`, `/saved`, `/download`, `/stop`, `/clear`, `/help`.
 
-**What it can do by rules (no model):** add / complete / delete tasks, goals, habits, money entries, notes and checklists across tabs, open tabs, and summarize any tab. Changes ask you to confirm first (switchable) and can be undone. The model never edits your data.
+**What it can do by rules (no model):** add / complete / delete tasks, goals, habits, money entries, notes, learning, quotes, watchlist stocks and checklists, open tabs, and summarize any tab. Changes ask you to confirm first (switchable) and can be undone. The model never edits your data on its own: when Gemma understands a sentence, it only rewrites it into a command, shows it to you ("🧭 Understood as: …") and always asks before saving.
 
-**Example questions**
+**How it understands you (in this order)**
+1. `/slash` commands, and `/gemma …` or `ai …` (always the model)
+2. **Rules**: exact commands, instant, listed below
+3. **Page-aware text**: plain text typed while you are *on* a tab is read as a new entry for that tab (Daily Plans, Goals, Habits, Notes, Learning, Diary, Motivation, Money, Watchlist). It always asks first. Questions ("how…", "what…", "?") are never treated as entries
+4. **App guide**: "how do I…" and "where is…" questions are answered instantly from the guide, with no model
+5. **Gemma rewrite**: a plain sentence such as `please remind me to pay rent on 5 jan` is rewritten into one command (needs the model loaded; short sentences work best)
+6. **Gemma answer**: everything else is a normal answer from your data or general chat. If the small model only repeats its instructions, the app shows a direct answer from your data instead
 
-⚙️ *Rules (instant, no model; changes ask you to confirm):*
+---
 
-| Type this | What happens |
-|---|---|
-| `add task call mom tomorrow at 6 pm` | Adds a task |
-| `complete task call mom` · `reopen task …` · `delete task …` | Updates that task |
-| `move task call mom to 12 Dec` | Changes its date |
-| `tomorrow plan` · `overdue` | Lists tomorrow's tasks / overdue tasks |
-| `add goal read 12 books by 31 December` · `set goal read to 40%` | Adds a goal / sets progress |
-| `add habit walk` · `tick habit walk` | Adds a habit / ticks it for today |
-| `spent 250 on lunch` · `earned 5000 salary` | Adds an expense / income |
-| `how much did I spend on food this month` | Money total from your data |
-| `diary good day` · `note: buy milk` | Adds a diary line / sticky note |
-| `add learning: gap fill rules` | Adds a learning entry |
-| `add RELIANCE to watchlist because breakout` | Adds a stock with a reason |
-| `create checklist Morning: wake up, walk, plan` · `tick checklist item walk` | Makes a checklist / ticks an item |
-| `summarize this tab` · `summarize goals` · `open money tab` | Instant summary / opens a tab |
-| `undo` · `help` | Undoes the last change / lists commands |
+## 🗣️ Chat examples for every tab
 
-🤖 *AI (Gemma; in Mixed, anything the rules do not match; in AI only, everything; or start with `/gemma`):*
+Type these in the 🤖 chat box. ⚙️ **Rules** work instantly with no model. 🤖 **AI** needs the Gemma model loaded. Dates understand `today`, `tomorrow`, `friday`, `next monday`, `12 Dec`, `on 5 jan`, `in 3 days`, `2026-12-31`.
 
-| Type this | Answer comes from |
-|---|---|
-| `how do I add an expense?` | App guide (Money tab) |
-| `where do I see my streaks?` | App guide |
-| `what is Mixed mode?` | App guide |
-| `/gemma summarize my pending tasks` | Your planner data |
-| `/deep how am I doing overall?` | Your data, long structured analysis |
-| `/quick what should I focus on today?` | Your data, one or two sentences |
-| `/gemma give me one productivity tip` | General chat |
-| `create 10 intraday trading checklist` | AI drafts items, you confirm before saving |
+### ⚡ Dashboard
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `hi` · `summarize dashboard` | Greeting with today's score / overview summary |
+| ⚙️ | `today plan` · `tomorrow plan` · `overdue` | Lists tasks for that day / overdue tasks |
+| ⚙️ | `open money tab` · `undo` | Opens a tab / undoes the last change |
+| 🤖 | `/gemma how am I doing overall?` | Answer from your own data |
+| 🤖 | `/deep how am I doing overall?` | Long structured analysis |
+| 🤖 | `/quick what should I focus on today?` | One or two sentences |
 
-Tip: use rules to *change* things (they are exact) and Gemma to *explain, summarize or advise*. A small model can be wrong, so check numbers against the tab.
+### 📋 Daily Plans
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `add task call mom tomorrow at 6 pm` | Adds a task |
+| ⚙️ | `add task finish report friday high priority` | Adds a high-priority task for the coming Friday |
+| ⚙️ | `complete task call mom` · `reopen task call mom` | Marks done / re-opens |
+| ⚙️ | `move task call mom to 12 Dec` | Changes the date |
+| ⚙️ | `rename task call mom to call dad` | Renames |
+| ⚙️ | `set task call mom priority high` · `set task call mom time 7 pm` | Changes priority / time |
+| ⚙️ | `delete task call mom` | Deletes (undo available) |
+| ⚙️ | `summarize daily plans` | Today / tomorrow / overdue summary |
+| 📄 | *(on this tab)* `call mom friday at 7 pm urgent` | Read as a new task, asks first |
+| 🤖 | `please remind me to call mom tomorrow evening` | Rewritten to `add task call mom tomorrow at 6 pm`, asks first |
+| 🤖 | `/gemma what is pending today?` | Answer from your tasks |
+
+### 🎯 Goals
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `add goal read 12 books by 31 December` | Adds a goal with a deadline |
+| ⚙️ | `set goal read to 40%` · `complete goal fitness` | Sets progress / completes |
+| ⚙️ | `set goal read deadline 15 Jan` | Changes the deadline |
+| ⚙️ | `rename goal read to read more` · `delete goal read` | Renames / deletes |
+| ⚙️ | `summarize goals` | Progress summary |
+| 📄 | *(on this tab)* `learn guitar by 31 dec` | Read as a new goal, asks first |
+| 🤖 | `i want to read 12 books this year` | Rewritten to an `add goal …` command, asks first |
+| 🤖 | `/gemma which goal is behind?` | Answer from your goals |
+
+### 🔥 Habits
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `add habit walk` · `tick habit walk` | Adds / ticks for today |
+| ⚙️ | `rename habit walk to evening walk` · `delete habit walk` | Renames / deletes |
+| ⚙️ | `summarize habits` | Streaks and today's ticks |
+| 📄 | *(on this tab)* `meditate` | Read as a new habit, asks first |
+| 🤖 | `i did my walk today` | Rewritten to `tick habit walk`, asks first |
+| 🤖 | `where do I see my streaks?` | App guide |
+
+### 📔 Diary
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `diary good day` · `write in diary: felt calm today` | Adds a line to the current part of today's page (morning / afternoon / evening / night) |
+| ⚙️ | `summarize diary` | Diary summary |
+| 📄 | *(on this tab)* `today was a great day` | Read as a diary line, asks first |
+| 🤖 | `how do I write my diary?` | App guide |
+
+### 💰 Money
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `spent 250 on lunch` · `earned 5000 salary` | Adds an expense / income |
+| ⚙️ | `how much did I spend on food this month` | Total from your data |
+| ⚙️ | `how much did I earn this month` · `summarize money` | Income total / money summary |
+| 📄 | *(on this tab)* `250 lunch` · `salary 50000` | Read as an expense / income, asks first |
+| 🤖 | `petrol cost me 500` | Rewritten to `spent 500 on petrol`, asks first |
+| 🤖 | `how do I add an expense?` | App guide |
+
+### 📝 Notes
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `note: buy milk` · `add sticky note: call plumber` | Adds a sticky note |
+| ⚙️ | `summarize notes` | Notes summary |
+| 📄 | *(on this tab)* `buy milk` | Read as a new note, asks first |
+| 🤖 | `remember to buy milk` | Rewritten to `note: buy milk`, asks first |
+
+### 🧠 Learning
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `add learning: gap fill rules` | Adds a learning entry |
+| ⚙️ | `summarize learning` | Learning summary |
+| 📄 | *(on this tab)* `never average a loser` | Read as a new learning, asks first |
+| 🤖 | `today i learned that gap ups need volume` | Rewritten to `add learning: …`, asks first |
+
+### ⭐ Watchlist
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `add RELIANCE to watchlist because breakout` | Adds a stock with a reason |
+| ⚙️ | `watch TCS` | Adds a stock |
+| ⚙️ | `summarize watchlist` | Today's watchlist summary |
+| 📄 | *(on this tab)* `reliance breakout` | Read as a new stock, asks first |
+| 🤖 | `watch reliance for breakout` | Rewritten to the command above, asks first |
+
+### ✅ Checklists
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `create checklist Morning: wake up, walk, plan` | Makes a checklist from your items |
+| ⚙️ | `tick checklist item walk` | Ticks an open item |
+| ⚙️ | `summarize checklists` | Checklist summary |
+| 🤖 | `create 10 intraday trading checklist` | Gemma drafts the items, you confirm before saving |
+| 🤖 | `i need a 8 point options trading checklist` | Same, after a rewrite |
+
+### ✨ Motivation
+| | Type this | What happens |
+|---|---|---|
+| ⚙️ | `add quote: calm mind wins by Me` | Saves one quote (author optional, category guessed) |
+| ⚙️ | `create 3 discipline quotes` | Shows 3 quotes from the built-in list and asks before saving. Tap **🤖 Ask Gemma instead** for AI-written ones |
+| 📄 | *(on this tab)* `Calm mind wins` | Read as a new quote, asks first |
+| 🤖 | `/gemma how many quotes do I have?` | Answer from your saved quotes |
+
+### Tabs you can open, summarize and ask about
+These tabs have no "add" chat command yet. Create entries with the tab's own buttons; the chat can still open them, summarize them and answer questions.
+
+| Tab | ⚙️ Rules | 🤖 AI / guide |
+|---|---|---|
+| 🗺️ Market Plan | `open market plan tab` · `summarize market plan` | `how do I make a plan before market?` |
+| 🧭 Trading Styles | `open trading styles tab` · `summarize trading styles` | `where do I save a strategy?` |
+| 🎓 Market Knowledge | `open market knowledge tab` · `summarize market knowledge` | `how do I revise what I saved?` |
+| 📈 Trading | `open trading tab` · `summarize trading` | `where do I set my risk?` |
+| 📓 Trade Journal | `open trade journal tab` · `summarize trade journal` | `how do I log a trade?` · `/gemma how is my win rate?` |
+| 🧘 Psychology | `open psychology tab` | `where are my trading rules?` |
+| 📊 Analytics | `open analytics tab` · `summarize analytics` | `how do I see my last 30 days?` |
+| 💪 Strengths | `open strengths tab` · `summarize strengths` | `how do I see my strengths as a chart?` |
+| 📅 Calendar | `open calendar tab` · `summarize calendar` | `how do I see another month?` |
+| 🧾 Log | `open log tab` · `summarize log` | `where is my activity history?` |
+| ⚙️ Settings | `open settings tab` | `how do I back up my data?` |
+| 🤖 Assistant | `help` | `what is Mixed mode?` |
+
+Tip: use rules to *change* things (they are exact) and Gemma to *explain, summarize or advise*. A small model can be wrong, so check numbers against the tab. Secrets (sync token, Web App URL, Hugging Face token) are never read or shown.
 
 **Smarter small-model answers (Gemma 3 270M)**
-- A built-in **app guide** describes every tab, its buttons and settings, with sample answers. "How do I…" and "where is…" questions are answered from the matching guide entries
+- Each tab has a built-in description (what it is, its fields, the commands it understands, examples). It is used both by the page-aware rules and in the instructions given to Gemma
+- A built-in **app guide** answers "How do I…" and "where is…" questions instantly, without the model
 - Questions about your planner (tasks, money, trades…) get a compact snapshot of your own data, with the question last
 - General chat gets a short prompt and low randomness, so replies stay on topic
-- The bubble tag shows the source: guide, data or chat
+- If the model only repeats its instructions, a direct answer from your data or the guide is shown instead
+- The bubble tag shows the source: rule, guide, data or chat
 
 **Model file (Gemma 3 270M)**
 - Download once (~280 MB) or **load a local file** (`.gguf`, `.task` or `.litertlm`) from *Settings & Model Status*
