@@ -9946,6 +9946,7 @@ const GUIDE = [
  { t: 'checklists', n: 'Checklists', k: 'checklist checklists copy previous items', a: 'Checklists. + New Checklist creates one; Copy from previous reuses yesterday\'s items.', q: ['how do I reuse a checklist', 'Open Checklists and tap Copy from previous.'] },
  { t: 'styles', n: 'Trading Styles', k: 'styles style strategy strategies setup', a: 'Trading Styles. + New Strategy saves a strategy.', q: ['where do I save a strategy', 'Open Trading Styles and tap + New Strategy.'] },
  { t: 'knowledge', n: 'Market Knowledge', k: 'knowledge notes recall learn market concept', a: 'Market Knowledge. + Detailed Note saves a note; Recall quizzes you on saved notes.', q: ['how do I revise what I saved', 'Open Market Knowledge and tap Recall.'] },
+ { t: 'market', n: 'Market', k: 'market tab sub tabs checklists watchlist styles knowledge group', a: 'Market groups four sub-tabs: Checklists, Watchlist, Trading Styles and Market Knowledge. The tab opens the last one you used.', q: ['what is in the market tab', 'Open Market, then pick Checklists, Watchlist, Trading Styles or Market Knowledge.'] },
  { t: 'trading', n: 'Trading', k: 'trading risk command center strategy capital settings rules per trade', a: 'Trading Command Center. + Add Strategy, and Save Settings keeps your risk settings.', q: ['where do I set my risk', 'Open Trading, enter your risk settings and tap Save Settings.'] },
  { t: 'journal', n: 'Trade Journal', k: 'journal trade trades log pnl profit loss live paper entry exit', a: 'Trade Journal & Log. + Log Trade records a trade; filters All, Live and Paper.', q: ['how do I log a trade', 'Open Trade Journal, tap + Log Trade, fill the details and save.'] },
  { t: 'money', n: 'Money', k: 'money expense expenses income salary budget spend spent balance month', a: 'Money Tracker. + Income and + Expense add entries; This Month and All Time change the view.', q: ['how do I add an expense', 'Open Money and tap + Expense. Enter amount and category.'] },
@@ -9956,8 +9957,205 @@ const GUIDE = [
  { t: 'stickynotes', n: 'Notes', k: 'note notes sticky quick memo', a: 'Sticky Notes. + New Note adds a quick note.', q: ['how do I make a quick note', 'Open Notes and tap + New Note.'] },
  { t: 'log', n: 'Log', k: 'log activity history changes audit filters', a: 'Activity Log lists what changed in the app. Use Filters to narrow it.', q: ['where is my activity history', 'Open the Log tab. Use Filters to narrow it.'] },
  { t: 'settings', n: 'Settings', k: 'settings backup back restore data import export wipe sync google sheet theme dark light profile connect', a: 'Settings: theme (Dark/Light), Save Profile, Import Backup, Google Sheet sync (Save & Connect, Sync Now, Disconnect) and Wipe All Data. I never read or show the sync secret.', q: ['how do I back up my data', 'Tap ⬇️ Backup in the top bar, or open Settings. Import Backup restores a file.'] },
- { t: 'assistant', n: 'Assistant', k: 'assistant gemma ai model mode rules mixed quick normal deep slash command voice mic load model file', a: 'Assistant modes: ⚙️ Rules = commands only, 🔀 Mixed = rules then Gemma, 🤖 AI only = always Gemma (tap the icon beside 🎤 to change). Quick/Normal/Deep set answer length. /gemma, /deep, /save, /clear are commands. The Gemma model file is remembered; the app only asks Load now / Not now.', q: ['what is the mixed mode', 'Mixed tries the instant rules first and sends anything else to Gemma.'] }
+ { t: 'assistant', n: 'Assistant', k: 'assistant gemma ai model mode rules mixed quick normal deep slash command voice mic load model file', a: 'Assistant modes: ⚙️ Rules = commands only, 🔀 Mixed = rules then Gemma, 🤖 AI only = always Gemma (tap the icon beside 🎤 to change). Quick/Normal/Deep set answer length. /gemma, /deep, /save, /clear are commands. Ask trading-mentor questions (risk, rules, mistakes, discipline) and I answer as a mentor. The Gemma model file is remembered; the app only asks Load now / Not now.', q: ['what is the mixed mode', 'Mixed tries the instant rules first and sends anything else to Gemma.'] }
 ];
+const APPMAP = {
+"dashboard": {
+"w": "Home overview: today's tasks, goals, habits, money and alerts; ‹ › change the day.",
+"c": "No form here. View All or Manage on a card opens that tab; Calendar opens the calendar. Or type a command: add task call mom at 6 pm, spent 250 on lunch.",
+"e": "Open the card's tab (Manage) and edit the item there.",
+"x": "Copy items in their own tab.",
+"d": "Delete items in their own tab."
+},
+"analytics": {
+"w": "Charts of trading results (equity curve, win rate, P&L) built from Trade Journal entries. Range: 7 Days, 30 Days, 52 Weeks, All; filter Live or Paper.",
+"c": "Nothing to create: log trades in Trade Journal and the charts update.",
+"e": "Edit the trade in Trade Journal.",
+"x": "Duplicate a trade in Trade Journal.",
+"d": "Delete the trade in Trade Journal.",
+"g": "Read win rate together with average R:R, check which setups, days and emotions lose most, then fix ONE leak at a time."
+},
+"goals": {
+"w": "Long-term targets with progress % and milestones.",
+"c": "+ Add Goal. Fill: Goal Title* (e.g. Achieve 60% win rate in 90 days), Why this goal, Category (Trading, Financial, Health, Learning, Personal), Status (Active, Completed, Paused), Target Date, Target Value (e.g. 60%), Current Progress %, Priority (High, Medium, Low), Action Steps / Milestones (+ Add, 📁 Group, 📅 Auto-fill dates).",
+"e": "Tap ✏️ on the goal to change any field, or update progress with a note.",
+"x": "📋 Duplicate goal copies it.",
+"d": "🗑 on the goal. Filters: category and status.",
+"g": "Make goals measurable with a date, split into small milestones, and review progress weekly."
+},
+"habits": {
+"w": "Daily routines; tick each day to build a streak.",
+"c": "+ Add Habit. Fill: Habit Name* (e.g. Morning Workout, Chart Review), Category (Health, Trading, Learning, Mindset, Personal), Target Days / Week, Reminder Time, Notes (why it matters).",
+"e": "Tap ✏️ on the habit and save.",
+"x": "No copy button; add a similar habit.",
+"d": "🗑 on the habit.",
+"g": "Start with 1 to 3 small habits and protect the streak."
+},
+"daily": {
+"w": "Daily Plans & Tasks.",
+"c": "+ Add Task. Fill: Title*, Description, Category (Personal, Trading, Learning, Health), Priority (High, Medium, Low), Date, Time, Repeat (No repeat, Daily, Weekdays Mon-Fri, Weekly, Monthly, Yearly, Custom days), Time of Day (Any time, Morning, Afternoon, Evening, Night).",
+"e": "Tap ✏️ on the task; tick it to mark done.",
+"x": "No copy button: set Repeat for recurring tasks.",
+"d": "🗑 on the task, or select several and use Mark Done / 🗑 Delete Selected (✅ Select All, ⬜ Unselect All). Filters: date, status, type.",
+"g": "Plan the top 3 tasks first, give each a time, and keep trading tasks before market open."
+},
+"diary": {
+"w": "One diary page per day (Morning, Afternoon, Evening, Night); the left page shows the day before.",
+"c": "No add form: tap 📍 Today and write; it saves automatically. Tools: 📅 Calendar & Search, 🎨 Customize, ⬇ Export.",
+"e": "Go to the day (◀ Previous day or Calendar & Search) and edit the text.",
+"x": "No copy button.",
+"d": "Clear the text on that day's page.",
+"g": "Write what happened, what you felt, and one lesson."
+},
+"psychology": {
+"w": "Trading Psychology & Rules: personal rules and reminders you must follow.",
+"c": "+ Add Rule. Fill: Rule / Reminder* (e.g. Never move your stop loss to loss), Category (Risk Management, Money Management, Psychology, Trading Rule).",
+"e": "Tap ✏️ on the rule.",
+"x": "No copy button.",
+"d": "🗑 on the rule.",
+"g": "Keep rules short, measurable and about behaviour you control: risk per trade, max trades, no revenge trade, no moving stop loss."
+},
+"marketplan": {
+"w": "Market Pre-Plan & Analysis: your plan before the day and review after it.",
+"c": "+ New Plan. Before market: Date*, Market Bias (Bullish, Bearish, Neutral/Sideways), Key Levels (support/resistance/pivots), If-bullish plan, If-bearish plan, If-neutral plan, News & Events to Watch, Max Trades Today. After market: What Actually Happened, Did I Follow My Plan? (Not yet, Yes, Partially, No), Lessons & Takeaways, Day's P&L, Emotion rating (1 to 5 stars).",
+"e": "Tap ✏️ on the plan (fill the after-market part at the end of the day).",
+"x": "📋 Duplicate plan copies it to a new day.",
+"d": "🗑 on the plan. Filter: Last 7 Entries, All Plans, Today, This Week, This Month.",
+"g": "Write if-then plans with levels before the open, then grade yourself on following the plan, not on P&L."
+},
+"checklists": {
+"w": "Market > ✅ Checklists: Day, Trading and Market Analysis checklists.",
+"c": "+ New Checklist. Fill: Title* (e.g. Morning routine, Pre-trade check), Type (Day Checklist, Trading Checklist, Market Analysis), Repeats (Daily, Weekly, Monthly, Yearly), For date/period, Auto-create for every next period, then items (optional time) one by one or paste one per line like 09:15|Opening range check.",
+"e": "Tap ✏️ on the checklist; tick items as you finish.",
+"x": "⟲ Copy from previous reuses last period's checklists; 📋 duplicates one checklist.",
+"d": "🗑 on the checklist.",
+"g": "Keep a short pre-trade checklist and do not take a trade until every box is ticked."
+},
+"watchlist": {
+"w": "Market > ⭐ Watchlist: stocks to watch with a reason and an evening review.",
+"c": "+ Add Stock (quick: search F&O stock + reason, then + Add) or the full form: Stock*, Date, Why added (reason), Strength slider (Bearish, Neutral, Bullish), Evening review (How did it move? Did my reason work?), Outcome (Not reviewed, Worked as expected, Partly worked, Did not work), Day move %. Save & Add Another keeps the form open.",
+"e": "Tap ✏️ on the stock; fill the evening review later.",
+"x": "📋 Copy to today.",
+"d": "🗑 on the stock. Filters: bias, review status, date, sort, search.",
+"g": "Always write the reason; the evening review shows whether your reasons actually work."
+},
+"styles": {
+"w": "Market > 🧭 Trading Styles: your playbook of strategies.",
+"c": "+ New Strategy. Fill: Trading style (Intraday, Swing, Long-term Investing), Market condition (Bullish, Bearish, Sideways, Any), Status (Testing, Active, Paused, Retired), Instrument (Stocks Cash, Futures, Options Buyer, Options Writer), Option side (CE, PE, both), Strategy name*, Plan, Entry rules, Exit / stop-loss rules, Risk & position size, Timeframe / holding period, Rating, Confidence 1 to 10, Notes.",
+"e": "Tap ✏️ on the strategy.",
+"x": "📋 Copy duplicates a strategy.",
+"d": "🗑 on the strategy.",
+"g": "Define entry, exit, stop and size in writing; keep a strategy Testing until it has enough trades."
+},
+"knowledge": {
+"w": "Market > 🎓 Market Knowledge: notes, ideas and lessons with spaced recall.",
+"c": "Quick add (type + one-line topic) or + Detailed Note. Fill: Date, Type (Learned today, Idea, Need to think, Institution thinking, Algo / System, Mistake lesson, Plan / Rule), Importance (1 to 5 stars), Topic*, Details, How can I improve / what to do next, Tags, Status (New, Revisit, Mastered). 🎲 Recall quizzes you on saved notes.",
+"e": "Tap ✏️ on the note.",
+"x": "📋 Copy duplicates a note.",
+"d": "🗑 on the note. Filters: type, status, date, search.",
+"g": "Always write the next action; turn every Mistake lesson into one rule."
+},
+"market": {
+"w": "🏛️ Market groups four sub-tabs: ✅ Checklists, ⭐ Watchlist, 🧭 Trading Styles and 🎓 Market Knowledge. The tab opens the last sub-tab you used.",
+"c": "Pick the sub-tab first, then use its + button.",
+"e": "Edit inside the sub-tab.",
+"x": "Copy inside the sub-tab.",
+"d": "Delete inside the sub-tab."
+},
+"trading": {
+"w": "Trading Command Center: Live or Paper mode, risk settings, strategies with rule checklists and a position calculator.",
+"c": "Risk settings (💾 Save Settings): Capital (e.g. 500000), Risk per trade %, Max daily loss %, Max trades per day, R:R target (e.g. 1:2), Trading style. Calculator: Entry price, Stop loss, Target. + Add Strategy: Strategy Name*, Type (Intraday, Swing, Long Term), Status (Active, Testing, Paused), Setup / Entry rules, Exit rules (SL / Target), Win Rate %, Avg R:R, Notes, and rule checklist items (+ Add Rule).",
+"e": "Tap ✏️ on a strategy; change risk settings and press 💾 Save Settings.",
+"x": "📋 Duplicate strategy.",
+"d": "🗑 on a strategy.",
+"g": "Risk 0.5 to 1% per trade, set a max daily loss and max trades, and trade only setups with a written rule checklist."
+},
+"journal": {
+"w": "Trade Journal & Log: every trade with setup, result, review and emotions.",
+"c": "+ Log Trade (🔴 Live Trade or 📝 Paper Trade). Fill: Ongoing Trade checkbox, Symbol*, Date, Direction (Long Buy / Short Sell), Strategy Used, Entry Price, Exit Price, Quantity / Lots, Stop Loss, Target, Result (Win, Loss, Breakeven, Ongoing), Setup / Reason for Entry, Post-Trade Review / Lessons, Emotions / Psychology Notes. If you pick a strategy, its rule checklist can appear first (All Clear — Log Trade).",
+"e": "Tap ✏️ on the trade; close an ongoing trade by adding Exit Price and Result.",
+"x": "📋 Duplicate trade.",
+"d": "🗑 on the trade. Filters: All, Live, Paper, result, period, symbol.",
+"g": "Log every trade with the reason before entry and a review after; tag emotions to find leaks (FOMO, revenge, early exit)."
+},
+"money": {
+"w": "Money Tracker: income and expenses with categories.",
+"c": "+ Income or + Expense. Fill: Description*, Amount*, Date, Category (Salary, Trading P&L, Freelance, Food, Rent, Transport, Bills / Utilities, Investment, Education, Health, Other), Payment Mode (UPI, Cash, Bank Transfer, Card, Other), Notes.",
+"e": "Tap ✏️ on the entry.",
+"x": "Duplicate the entry with 📋 for repeated payments.",
+"d": "🗑 on the entry. Views: This Month, All Time; filters type, category, period.",
+"g": "Track every rupee for 30 days, separate trading P&L from living costs, and set a monthly limit per category."
+},
+"motivation": {
+"w": "Motivation Quotes and trading rules.",
+"c": "+ Add Quote. Fill: Quote / Rule*, Author / Source, Category (Psychology, Trading Rule, Mindset, Risk Management, Motivation, Discipline, Life). You can also ask me: create 3 discipline quotes, or add quote: protect capital first.",
+"e": "Tap ✏️ on the quote.",
+"x": "No copy button.",
+"d": "🗑 on the quote. Filter by category."
+},
+"learning": {
+"w": "Learning Journal: what you learned and where.",
+"c": "+ Add Entry. Fill: Title* (what did you learn?), Detailed Notes, Category (Market & Trading, Strategy, Trading Psychology, Personal Development, Other), Source (book, video, experience), Tags (comma separated). Filter by category.",
+"e": "Tap ✏️ on the entry.",
+"x": "No copy button.",
+"d": "🗑 on the entry.",
+"g": "Write one takeaway and one action for every lesson."
+},
+"calendar": {
+"w": "Month calendar of tasks, trades and money. ‹ Prev, Today, Next › move around; 💰 Heatmap colours days by P&L; tap a date to see its items.",
+"c": "No form: add items in their own tabs (Daily Plans, Trade Journal, Money).",
+"e": "Open the item's own tab to edit.",
+"x": "Copy in the item's own tab.",
+"d": "Delete in the item's own tab."
+},
+"strengths": {
+"w": "Strengths & Weaknesses (SWOT-style) with Radar, Bar and Line charts.",
+"c": "+ Add Entry. Fill: Title* (e.g. Risk Management, Patience), Type (Strength, Weakness), Category (Trading, Mindset, Discipline, Technical, Emotional, Social, Financial, Health, Other), Self-Rating 1 to 10, Status (Active, Improving, Mastered), Description / Evidence, Action Plan.",
+"e": "Tap ✏️ on the entry.",
+"x": "No copy button.",
+"d": "🗑 on the entry. Filters: type, category, status.",
+"g": "Be honest: for each weakness write one small action and re-rate monthly."
+},
+"stickynotes": {
+"w": "Sticky Notes for quick memos.",
+"c": "+ New Note, type the text and it is saved as a sticky note.",
+"e": "Tap the note text to edit it.",
+"x": "No copy button.",
+"d": "🗑 on the note."
+},
+"log": {
+"w": "Activity Log: a history of changes in the app. Search, show 50 / 100 / 150 (or custom) and use Filters.",
+"c": "Read-only: nothing to create.",
+"e": "Not editable.",
+"x": "Not applicable.",
+"d": "Not applicable."
+},
+"settings": {
+"w": "Settings: theme, profile, backup and Google Sheet sync.",
+"c": "Profile: Your Name, Currency Symbol, 💾 Save Profile. Theme: Dark or Light. Backup: ⬇️ Export (choose sections / year), ⬆️ Import. Sync: Web App URL, Secret token, Save & Connect, Sync Now, Disconnect. I never read or show the secret token.",
+"e": "Change the field and save.",
+"x": "Use Export Backup.",
+"d": "⚠️ Wipe All Data erases everything: export a backup first."
+}
+};  // per-tab knowledge: w = what it is, c = create + fields (* = required), e = edit, x = copy, d = delete, g = mentor tip
+const uiAsk = q => /\b(tab|button|screen|field|fields|form|where|log|add|create|new|edit|delete|remove|copy|duplicate|open|filter|save|export|import|backup|option|options|fill|data|enter)\b/i.test(q);
+const MENTOR_Q = /\b(mentor|coach|trade|trades|trading|trader|stop ?loss|risk|r:r|setup|breakout|entry|exit|position size|fomo|revenge|overtrad\w*|discipline|win rate|drawdown|psychology|emotion\w*|nifty|banknifty|options?|intraday|swing)\b/i;
+const conceptAsk = q => MENTOR_Q.test(q) && !uiAsk(q);                       // "how to avoid revenge trading" = mentor question, not an app-guide question
+const MENTOR = 'ROLE: act as a calm, disciplined trading mentor. Process over profit: risk per trade, following written rules, journaling, emotions. Use the user\'s own rules and numbers from the data when present. Give 2 or 3 concrete next steps and at most one question. Never promise profit and never say which stock to buy or sell. Educational only, not financial advice.';
+function appDetail(t, q) {                          // the part of the tab knowledge that matches what was asked: create / edit / copy / delete / explain / mentor
+  const m = APPMAP[t]; if (!m) return ''; q = String(q || '').toLowerCase(); const out = [];
+  const iE = /\b(edit|change|update|modify|rename|fix)\b/.test(q), iX = /\b(copy|duplicate|clone|reuse|repeat)\b/.test(q), iD = /\b(delete|remove|trash|erase)\b/.test(q),
+    iG = /\b(mentor|coach|improve|better|advice|tips?|review|guide)\b/.test(q), iW = /\b(explain|what is|what does|meaning|about)\b/.test(q),
+    iC = /\b(add|create|new|make|fill|fields?|options?|available|form|enter|log|record|input|data)\b/.test(q) || !(iE || iX || iD || iG || iW);
+  if (iW && m.w) out.push('About: ' + m.w);
+  if (iC) out.push('Create: ' + m.c);
+  if (iE && m.e) out.push('Edit: ' + m.e);
+  if (iX) out.push('Copy: ' + (m.x || 'no copy button here.'));
+  if (iD && m.d) out.push('Delete: ' + m.d);
+  if (iG && m.g) out.push('Mentor tip: ' + m.g);
+  return out.join(' ').slice(0, 760);
+}
+const tabBrief = tab => { const m = APPMAP[tab]; return m ? (m.w + ' Create: ' + m.c).slice(0, 460) : aboutTab(tab); };
 const GSTOP = new Set('the a an is are to of in on for my me i do how what where which can you it and or with this that when does tab app'.split(' '));
 const gtok = s => (String(s).toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !GSTOP.has(w));
 function guideFor(q, max = 2) {                           // keyword scoring (no model needed): top matching guide entries, or []
@@ -9973,7 +10171,7 @@ function buildContext(tab, ctxTokens, mode) {   // what the small model may know
   const parts = [
     `You are Life Ledger Assistant, a friendly helper running privately on the user's device (Gemma AI) inside a personal planner app (tasks, goals, habits, money, diary, trading, checklists) that helps the user stay organised and motivated. When the question is about the user's planner, answer from the DATA and never invent their tasks, numbers or dates; if it is not in the DATA, say so. For anything else, answer normally and briefly.` + (mode === 'deep' ? ' You may add practical advice beyond the DATA.' : ''),
     `Today: ${addDays(0)} (${now.toLocaleDateString('en-US', { weekday: 'long' })}). Screen open: "${tabLabel(activeTab())}".`,
-    ...(mode !== 'quick' && aboutTab(tab) ? [`TAB INFO: ${aboutTab(tab)}`] : []),
+    ...(mode !== 'quick' && tabBrief(tab) ? [`TAB INFO: ${tabBrief(tab)}`] : []),
     `DATA "${tabLabel(tab)}":\n` + d.lines + (fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 400) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
   ];
   if (M.map) parts.push((() => { const seen = new Set(), out = []; for (const k in TABS) { if (k === 'settings' || k === 'log' || k === 'motivation') continue; const ln = tabData(k).lines.split('\n')[0].slice(0, 140); if (seen.has(ln)) continue; seen.add(ln); out.push(`${tabLabel(k)}: ${ln}`); } return 'ALL TABS (summary):\n' + out.join('\n'); })());
@@ -10475,8 +10673,8 @@ async function startAsk(force) {                   // once per app start: if a m
 const PLANNER = /\b(my|mine|i have|i did|today|tomorrow|yesterday|tonight|this (week|month)|pending|overdue|due|goal|goals|habit|habits|streak|task|tasks|todo|diary|journal|checklist|watchlist|trade|trades|trading|pnl|p&l|profit|loss|risk|expense|expenses|spent|spend|income|salary|balance|budget|calendar|plan|plans|summar\w*|analy\w*|progress|score|status|tab|dashboard|data|review)\b/i;
 const isPlanner = q => PLANNER.test(q) || !!findTabIn(q);
 function guideAnswer(q) {                        // how-to / "where is" questions: answered straight from the app guide (a 270M model only copies the prompt)
-  if (!isQ(q) || (looksAction(q) && !/\b(how|where|which|what)\b|\?\s*$/i.test(q)) || !(GUIDE_Q.test(q) || findTabIn(q)) || /\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total|data)\b/i.test(q)) return '';
-  const g = guideFor(q, 1)[0]; return g ? `📖 ${g.n}: ${g.a}\n\n👉 ${g.q[1]}` : '';
+  if (conceptAsk(q) || !isQ(q) || (looksAction(q) && !/\b(how|where|which|what)\b|\?\s*$/i.test(q)) || !(GUIDE_Q.test(q) || findTabIn(q)) || /\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total|data)\b/i.test(q)) return '';
+  const g = guideFor(q, 1)[0]; if (!g) return ''; const dt = appDetail(g.t, q); return `📖 ${g.n}: ${g.a}${dt ? '\n\n' + dt : ''}\n\n👉 ${g.q[1]}`;
 }
 const echoes = (out, ctx) => { const w = String(out).toLowerCase().match(/[a-z0-9']+/g) || [], c = ' ' + String(ctx).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
   if (w.length < 8) return false; let hit = 0, tot = 0; for (let i = 0; i + 4 <= w.length; i++) { tot++; if (c.includes(' ' + w.slice(i, i + 4).join(' ') + ' ')) hit++; } return tot > 0 && hit / tot > 0.55; };
@@ -10503,13 +10701,15 @@ async function aiQuotes(text, useAI) {            // draft quotes (Gemma if allo
 async function runAI(q, mode = cfg.mode, noGuide) {
   if (!noGuide && cfg.route !== 'ai') { const ga = guideAnswer(q); if (ga) return say(ga, 'rule'); }   // AI only: the model answers (it still gets the app guide as context)
   const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
-  const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
+  const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !conceptAsk(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
   // 1) how-to / "what is this tab" questions: answer from the app guide (facts + a sample answer to copy the style from)
   // 2) planner-data questions: DATA snapshot  3) everything else: tiny prompt (a 270M model drifts when flooded with unrelated text)
-  const sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
+  let sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a} ${appDetail(x.t, q)}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
     : plan ? buildContext(tab, window.LLAI?.ctx || 1024, mode)
     : (() => { const sp = SPEC[tab] || SPEC.dashboard, ex = sp.ex.slice(0, 2).map(e => '"' + e[1] + '"').join(', ');
-        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in the user's language, short and friendly. Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. Screen open: ${tabLabel(activeTab())}. ${aboutTab(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
+        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in the user's language, short and friendly. Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. Screen open: ${tabLabel(activeTab())}. ${tabBrief(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
+  const mentor = !howto && (MENTOR_Q.test(q) || /\b(mentor|coach)\b/i.test(q));
+  if (mentor) { sys += '\n' + MENTOR; if (!plan) { try { sys += '\nUser trading data:\n' + (tabData('journal').lines + '\n' + tabData('trading').lines).slice(0, 420); } catch (e) {} } }
   const hist = plan ? chatHist.slice(-M.hist) : howto ? [] : chatHist.slice(-2);
   const ask = howto ? `Q: ${cq}\nA:` : plan ? `${M.hint}\nAnswer ONLY the question below, using the DATA above.\nQuestion: ${cq}` : `${cq}\n(${M.hint})`;
   let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : M.tokens, temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat') });
