@@ -1471,6 +1471,136 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 #llAi.side .llai-set,#llAi.full .llai-set{max-height:none}
 @media (min-width:900px){body.llai-side{margin-right:440px}}
 .llai-h button.llai-mn#llAiView{font-size:15px}
+
+/* ── Mobile card layouts: Money, Trade Journal, Trading strategies, Market Plan ── */
+@media (max-width:768px){
+  .money-header,.trade-header{display:none !important}
+  .row-acts{display:flex !important;gap:6px;justify-content:flex-end;align-items:center}
+  .row-acts .btn{margin:0 !important}
+
+  /* Money: line 1 = description + amount, line 2 = date, category, actions */
+  .money-row{grid-template-columns:auto 1fr auto;grid-template-areas:"desc desc amt" "date cat act";gap:6px 10px;padding:12px;align-items:center}
+  .money-row>:nth-child(1){grid-area:date;font-size:11px;color:var(--text3);white-space:nowrap}
+  .money-row>:nth-child(2){grid-area:desc;font-size:14px;min-width:0;overflow-wrap:anywhere}
+  .money-row>:nth-child(3){grid-area:cat;font-size:11px;color:var(--text3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .money-row>:nth-child(4){grid-area:amt;font-size:15px;white-space:nowrap;text-align:right}
+  .money-row>:nth-child(5){grid-area:act;justify-self:end}
+
+  /* Trade journal: line 1 = symbol, direction, P&L; line 2 = strategy + actions */
+  .trade-row{grid-template-columns:1fr auto auto;gap:8px 12px;padding:12px;align-items:center}
+  .trade-row>:nth-child(1){grid-column:1;grid-row:1;min-width:0}
+  .trade-row>:nth-child(2){grid-column:2;grid-row:1}
+  .trade-row>:nth-child(7){grid-column:3;grid-row:1;text-align:right;white-space:nowrap;font-size:14px}
+  .trade-row>:nth-child(6){grid-column:1;grid-row:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .trade-row>:nth-child(8){grid-column:2 / 4;grid-row:2;justify-self:end}
+
+  /* Trading strategies: title on top, one tidy action row */
+  .strategy-header{flex-direction:column;align-items:stretch !important;gap:10px}
+  .strategy-acts{display:flex !important;flex-wrap:wrap !important;gap:6px;width:100%;justify-content:flex-end}
+  .strategy-acts .btn{white-space:nowrap}
+
+  /* Market plan: full-width title, then Edit/Analyze (wide) + Copy + delete in one row */
+  .mp-head{flex-direction:column;align-items:stretch !important;gap:10px}
+  .mp-acts{display:flex !important;flex-wrap:wrap;gap:6px;width:100%;justify-content:flex-end}
+  .mp-acts .btn{white-space:nowrap}
+  .mp-title{min-width:0;overflow-wrap:anywhere}
+  .card .grid-3{grid-template-columns:1fr !important}
+}
+
+/* agent activity + plan cards in the AI chat */
+.llai-agent{align-self:flex-start;max-width:92%;border:1px solid var(--border);border-radius:12px;background:var(--bg2);font-size:12px;overflow:hidden;white-space:normal}
+.llai-agent>summary{cursor:pointer;padding:7px 11px;display:flex;align-items:center;gap:8px;list-style:none;color:var(--text2);font-weight:600;user-select:none}
+.llai-agent>summary::-webkit-details-marker{display:none}
+.llai-agent .dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#a855f7;animation:llaipulse 1s infinite}
+.llai-agent .dot.ok{animation:none;background:none;width:auto;height:auto;color:var(--green);font-size:12px}
+.llai-agent .st{display:flex;gap:8px;padding:6px 11px;border-top:1px solid var(--border);align-items:flex-start}
+.llai-agent .st .ic{flex:0 0 16px;text-align:center}
+.llai-agent .st.ok .ic{color:var(--green)}.llai-agent .st.bad .ic{color:var(--red)}.llai-agent .st.run .ic{animation:llaipulse 1s infinite}
+.llai-agent .st b{display:block;color:var(--text);font-weight:600}
+.llai-agent .st pre{margin:3px 0 0;white-space:pre-wrap;word-break:break-word;font:inherit;color:var(--text2);max-height:120px;overflow:auto}
+.llai-agent .st pre:empty{display:none}
+.llai-plan{border-color:rgba(168,85,247,.5)!important;min-width:72%}.llai-plan>div:last-child{white-space:normal}
+.llai-plan .ph{font-weight:700;font-size:14px;margin-bottom:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;white-space:normal}
+.llai-plan .bd{font-size:10px;padding:1px 8px;border-radius:999px;background:rgba(245,158,11,.18);color:#f59e0b;font-weight:700}
+.llai-plan .r{display:grid;grid-template-columns:18px 84px 1fr;gap:6px;padding:4px 0;border-top:1px dashed var(--border);font-size:12.5px;white-space:normal}
+.llai-plan .r b{color:var(--text2);font-weight:600}.llai-plan .r em{font-style:normal;color:var(--text);word-break:break-word}
+.llai-plan .r.warn em{color:#f59e0b}.llai-plan .r.need em{color:var(--text3)}
+.llai-plan .pf{margin-top:6px;font-size:11px;color:var(--text3);white-space:normal}
+/* ===== Chat v2: AI-agent look ===== */
+#llAi{border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.35);overflow:hidden;width:min(400px,calc(100vw - 20px));max-height:78vh}
+.llai-h{padding:11px 12px;gap:10px;background:linear-gradient(135deg,rgba(124,92,255,.18),rgba(59,130,246,.10));border-bottom:1px solid var(--border)}
+.llai-av{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:0 0 auto;background:linear-gradient(135deg,#8b5cf6,#3b82f6);box-shadow:0 4px 14px rgba(99,102,241,.45)}
+.llai-ht{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}.llai-ht b{flex:none;font-size:14px}
+.llai-ht small{font-size:10.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.llai-st{margin:8px 12px 0;padding:4px 10px 4px 22px;border-radius:999px;background:var(--bg3);border:1px solid var(--border);align-self:flex-start;max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;font-size:10.5px}
+.llai-st:before{content:"";position:absolute;left:9px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+.llai-bar{margin:6px 12px 0}
+.llai-modes{margin:8px 12px 4px;padding:3px;gap:2px;background:var(--bg3);border:1px solid var(--border);border-radius:12px}
+.llai-modes button{border:none;background:transparent;border-radius:9px;padding:6px 2px;font-weight:600}
+.llai-modes button.on{background:var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.llai-q,.llai-chips{flex-wrap:nowrap!important;overflow-x:auto!important;justify-content:flex-start!important;scrollbar-width:none;padding:2px 12px 6px!important;gap:6px}
+.llai-q::-webkit-scrollbar,.llai-chips::-webkit-scrollbar{display:none}
+.llai-q button,.llai-chips button{flex:0 0 auto;white-space:nowrap;border-radius:999px!important;padding:0 11px!important;height:28px;font-size:11.5px!important}
+.llai-log{padding:12px;gap:10px;background:radial-gradient(900px 260px at 50% -8%,rgba(124,92,255,.08),transparent)}
+.llai-m{border-radius:16px;padding:10px 13px;max-width:92%;font-size:13.5px;line-height:1.5;animation:llaiin .18s ease-out}
+@keyframes llaiin{from{opacity:0;transform:translateY(6px)}}
+.llai-m.me{background:linear-gradient(135deg,#6366f1,#3b82f6);border-bottom-right-radius:5px;box-shadow:0 3px 12px rgba(59,130,246,.28)}
+.llai-m.ai{background:var(--bg3);border-bottom-left-radius:5px}
+.llai-tag{font-size:9.5px;opacity:.9}
+.llai-m .rt{white-space:normal}.llai-m .rt .h{font-weight:700;margin:8px 0 2px}.llai-m .rt .h:first-child{margin-top:0}.llai-m .rt .sp{height:6px}
+.llai-m .rt ul,.llai-m .rt ol{margin:4px 0 4px 18px;padding:0}.llai-m .rt li{margin:2px 0}
+.llai-m .rt code{background:var(--bg4);padding:1px 5px;border-radius:5px;font-family:var(--mono);font-size:12px}
+.llai-agent,.llai-plan{border-radius:14px!important}
+.llai-btns button{border-radius:999px;padding:7px 14px}
+.llai-tools{padding:0 12px 4px;gap:6px;display:flex;flex-wrap:wrap}.llai-tools button{border-radius:999px;font-size:11px;padding:3px 10px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer}
+.llai-in{padding:8px 10px 10px;gap:6px;background:var(--bg2);border-top:1px solid var(--border)}
+.llai-in textarea{border-radius:20px;padding:10px 15px;background:var(--bg3)}
+.llai-in button{border-radius:50%;min-width:38px;width:38px;padding:0}
+#llAiGo{background:linear-gradient(135deg,#8b5cf6,#3b82f6);border:none;box-shadow:0 4px 12px rgba(99,102,241,.4)}#llAiGo.stop{background:var(--red)}
+.llai-welcome{margin:auto 0;text-align:center;padding:4px 2px}
+.llai-welcome .wav{width:54px;height:54px;margin:0 auto 8px;border-radius:18px;display:grid;place-items:center;font-size:26px;background:linear-gradient(135deg,#8b5cf6,#3b82f6);box-shadow:0 8px 24px rgba(99,102,241,.45)}
+.llai-welcome h3{margin:0 0 4px;font-size:16px}.llai-welcome p{margin:0 auto 12px;font-size:12px;color:var(--text2);max-width:310px;line-height:1.45}
+.llai-welcome .wg{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
+.llai-welcome .wc{display:flex;flex-direction:column;gap:2px;background:var(--bg3);border:1px solid var(--border);border-radius:14px;padding:10px;cursor:pointer;color:var(--text);font:inherit;transition:.15s}
+.llai-welcome .wc:hover{border-color:var(--accent);transform:translateY(-1px)}.llai-welcome .wc .i{font-size:18px}.llai-welcome .wc b{font-size:12.5px}.llai-welcome .wc small{font-size:10.5px;color:var(--text2)}
+.llai-welcome .wf{margin-top:10px;font-size:10.5px;color:var(--text3)}.llai-welcome code{background:var(--bg4);padding:1px 5px;border-radius:5px;font-family:var(--mono)}
+
+/* ===== Chat v3: neat layout + MCP panel ===== */
+.llai-sr{display:flex;align-items:center;gap:10px;padding:8px 12px 0}
+.llai-sr .llai-st{margin:0;flex:1;min-width:0;align-self:auto}
+.llai-sr .llai-ctx{flex:0 0 auto;width:112px;padding:0}
+.llai-mr{display:flex;align-items:center;gap:8px;padding:8px 12px 4px}
+.llai-mr .llai-modes{margin:0;flex:1;min-width:0}
+.llai-modes button{height:32px;padding:0 4px;font-size:12px;white-space:nowrap}
+#llAiMcpBtn{flex:0 0 auto;height:38px;padding:0 12px;border-radius:12px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap;background:linear-gradient(135deg,rgba(139,92,246,.28),rgba(59,130,246,.22));border:1px solid rgba(139,92,246,.55)}
+#llAiMcpBtn.off{background:var(--bg3);border-color:var(--border);color:var(--text2)}
+.llai-dock{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding:6px 12px 8px;align-items:center;scrollbar-width:none}.llai-dock::-webkit-scrollbar{display:none}
+.llai-dock button{flex:0 0 auto;height:30px;padding:0 12px;font-size:12px;border-radius:999px;white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+.llai-dock .dv{flex:0 0 1px;align-self:stretch;margin:5px 2px;background:var(--border)}
+.llai-in{align-items:flex-end}.llai-in textarea{min-height:40px}.llai-in button{width:40px;min-width:40px;height:40px;font-size:17px;display:grid;place-items:center}
+.llai-welcome .wk{background:linear-gradient(135deg,rgba(124,92,255,.14),rgba(59,130,246,.08));border:1px solid var(--border);border-radius:16px;padding:12px;text-align:left;margin-bottom:10px}
+.wkh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.wkh b{font-size:13px}
+.wkb{background:none;border:none;color:var(--accent);font-size:12px;font-weight:700;cursor:pointer;padding:0}
+.wkt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wkt div{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:8px 6px;text-align:center}
+.wkt em{display:block;font-style:normal;font-size:16px;font-weight:800;font-family:var(--mono)}.wkt em.pos{color:var(--green)}.wkt em.neg{color:var(--red)}.wkt small{font-size:10px;color:var(--text2)}
+.wkf{margin-top:8px;font-size:12px;color:var(--text2);line-height:1.4}
+.wcap{width:100%;display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid rgba(139,92,246,.45);border-radius:14px;padding:10px 12px;margin-bottom:10px;color:var(--text);cursor:pointer;font:inherit;text-align:left}
+.wcap .ct{font-weight:700;font-size:12.5px;white-space:nowrap}.wcap .cs{flex:1;min-width:0;font-size:12px;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wcap .cm{font-size:11px;color:var(--accent);font-weight:700;white-space:nowrap}
+.llai-mcp{position:absolute;inset:0;z-index:30;background:var(--bg2);display:none;flex-direction:column}.llai-mcp.show{display:flex}
+.llai-mcp .mh{display:flex;align-items:center;justify-content:space-between;padding:12px;border-bottom:1px solid var(--border);background:linear-gradient(135deg,rgba(124,92,255,.18),rgba(59,130,246,.10))}.llai-mcp .mh b{font-size:14px}
+.llai-mcp .mx{width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;font-size:14px}
+.llai-mcp .mb{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.mlead{font-size:12px;color:var(--text2);line-height:1.5}
+.mrow,.mt{background:var(--bg3);border:1px solid var(--border);border-radius:14px}.mrow{display:flex;align-items:center;gap:10px;padding:10px 12px}.mrow.master{border-color:rgba(139,92,246,.5)}
+.mi{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;cursor:pointer}.mi b{font-size:13px;word-break:break-word}.mi small{font-size:11px;color:var(--text2);line-height:1.35}
+.mpre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.mpre button{height:34px;border-radius:10px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
+.mh2{display:flex;flex-direction:column;margin-top:6px}.mh2 b{font-size:13px}.mh2 span{font-size:11px;color:var(--text3)}
+.mt{overflow:hidden}.mt.off{opacity:.6}.mtop{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.mdet{display:none;padding:0 12px 10px;border-top:1px dashed var(--border);font-size:11.5px;color:var(--text2)}.mt.open .mdet{display:block}.mk{margin-top:6px;line-height:1.4;word-break:break-word}
+.mbt{display:flex;gap:6px;margin-top:8px}.mbt button{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--bg4);color:var(--text);font-size:11.5px;cursor:pointer}
+.mout{display:none;margin:8px 0 0;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:10px;white-space:pre-wrap;font:11px/1.4 var(--mono);max-height:160px;overflow:auto;color:var(--text2)}
+.mtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mtb{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;cursor:pointer}.mtb input{accent-color:var(--accent)}
+.mnote{margin:6px 0 10px;font-size:11px;color:var(--text3);line-height:1.5}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -2508,7 +2638,7 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
   </div>
 
   <!-- Table header -->
-  <div style="display:grid;grid-template-columns:1.2fr 1.8fr 1.2fr 1.2fr 1.4fr;gap:8px;padding:8px 12px;background:var(--bg4);border-radius:8px 8px 0 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--text3);margin-bottom:4px;">
+  <div class="money-header" style="display:grid;grid-template-columns:1.2fr 1.8fr 1.2fr 1.2fr 1.4fr;gap:8px;padding:8px 12px;background:var(--bg4);border-radius:8px 8px 0 0;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:var(--text3);margin-bottom:4px;">
     <span>Date</span><span>Description</span><span>Category</span><span>Amount</span><span>Action</span>
   </div>
   <div id="moneyList"></div>
@@ -4104,7 +4234,7 @@ function renderMoney() {
         <div style="font-weight:600;">${escHtml(t.desc)}</div>
         <div style="text-transform:capitalize;">${t.category}</div>
         <div style="font-family:var(--mono); font-weight:700; color:${t.type === 'income' ? 'var(--green)' : 'var(--red)'};">${t.type === 'income' ? '+' : '-'}${cur}${parseFloat(t.amount).toLocaleString('en-IN')}</div>
-        <div>
+        <div class="row-acts">
           <button class="btn btn-ghost btn-sm" onclick="openDuplicateMoney('${t.id}')" title="Duplicate" style="padding:2px 6px; margin-right:4px;">📋</button>
           <button class="btn btn-ghost btn-sm" onclick="openEditMoney('${t.id}')" style="padding:2px 6px; margin-right:4px;">✏️</button>
           <button class="btn btn-danger btn-sm" onclick="deleteMoney('${t.id}')" style="padding:2px 6px;">✕</button>
@@ -4401,12 +4531,12 @@ function renderMarketPlans() {
   const followedLabels = { yes: '✅ Yes', partial: '⚠️ Partially', no: '❌ No' };
   container.innerHTML = filtered.map(p => `
     <div class="card" style="margin-bottom:12px; border-left: 4px solid ${p.bias === 'bullish' ? 'var(--green)' : p.bias === 'bearish' ? 'var(--red)' : 'var(--yellow)'};">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-        <div>
+      <div class="mp-head" style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div class="mp-title">
           <div style="font-weight:700; font-size:15px; color:var(--text);">${p.date} — ${biasLabels[p.bias]}</div>
           ${p.levels ? `<div style="font-size:12px; color:var(--text2); margin-top:6px;"><b>Levels:</b> ${escHtml(p.levels)}</div>` : ''}
         </div>
-        <div style="display:flex; gap:6px;">
+        <div class="mp-acts" style="display:flex; gap:6px;">
           <button class="btn btn-primary btn-sm" onclick="openEditMarketPlan('${p.id}')">✏️ Edit / Analyze</button>
           <button class="btn btn-ghost btn-sm" onclick="openDuplicateMarketPlan('${p.id}')" title="Duplicate plan">📋 Copy</button>
           <button class="btn btn-danger btn-sm" onclick="deleteMarketPlan('${p.id}')">✕</button>
@@ -6078,7 +6208,7 @@ function renderTrading() {
               <span style="font-size:10px;color:${statusColors[s.status]||'var(--text3)'};">● ${s.status}</span>
             </div>
           </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <div class="strategy-acts" style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn btn-sm ${followed?'btn-green':'btn-ghost'}" onclick="toggleStrategyFollow('${s.id}')">${followed?'✓ Followed':'Mark Followed'}</button>
             <button class="btn btn-ghost btn-sm" onclick="openEditStrategy('${s.id}')">✏️</button>
             <button class="btn btn-ghost btn-sm" onclick="openDuplicateStrategy('${s.id}')" title="Duplicate strategy">📋</button>
@@ -6350,7 +6480,7 @@ function renderTradeJournal() {
         <div style="font-family:var(--mono);">${t.qty||'—'}</div>
         <div style="font-size:11px;color:var(--text3);">${escHtml(t.strategy||'—')}</div>
         <div style="font-family:var(--mono);font-weight:700;color:${pnlColor};">${t.pnl!==undefined?`${t.pnl>=0?'+':''}${cur}${Math.abs(t.pnl).toLocaleString('en-IN',{maximumFractionDigits:0})}`:'—'}</div>
-        <div style="display:flex;gap:4px;" onclick="event.stopPropagation()">
+        <div class="row-acts" style="display:flex;gap:4px;" onclick="event.stopPropagation()">
           <button class="btn btn-ghost btn-sm" onclick="openDuplicateTrade('${t.id}')" title="Duplicate trade">📋</button>
           <button class="btn btn-ghost btn-sm" onclick="openEditTrade('${t.id}')">✏️</button>
           <button class="btn btn-danger btn-sm" onclick="deleteTrade('${t.id}')">✕</button>
@@ -10442,7 +10572,7 @@ async function aiRewrite(text, tab) {            // the model's only job here: r
   return /^(add|create|new|log|edit|change|update|delete|remove|copy|duplicate)\b/i.test(line) && entOf(line, false) ? { agentLine: line, line } : null;
 }
 async function understand(text) {
-  if (await brainAct(text)) return;
+  if (await MCP.act(text)) return;
   const tab = findTabIn(text) || activeTab(), r = null;
   if (!r) return runAI(text, cfg.mode, true);                                  // not a command: answer normally
   bubble('🧭 Understood as: ' + r.line, 'ai', 'sys'); if (r.agentLine) { if (agent(r.line)) return; return say('I could not run that.', 'sys'); }
@@ -10731,7 +10861,10 @@ function humanizeAiJson(raw, label) {
   });
   return lines.join('\n') || t.slice(0, 800);
 }
-async function streamAI(build, o = {}) {         // live AI bubble with timer; returns { d, out, error }
+async function streamAI(build, o = {}) {         // wrapper: same as before, then the finished answer is shown as rich text (bold, lists, headings)
+  const r = await streamAI0(build, o); if (r && r.d && r.out && !o.hide && !r.error) rich(r.d.body, r.d.body.textContent); return r;
+}
+async function streamAI0(build, o = {}) {         // live AI bubble with timer; returns { d, out, error }
   if (busy) { say('Still answering. Tap ⏹ to stop it first.', 'sys'); return null; }
   const d = bubble('…', 'ai', 'ai'); d.firstChild.textContent = TAGS.ai + (o.label ? ' · ' + o.label : ''); if (o.hide) d.body.textContent = '✍️ Gemma is working on it…';
   const t0 = Date.now(); let first = false, cut = false, think = null, lastPaint = 0, lastLoop = 0, lastTh = 0; setBusyUI(true);
@@ -10779,12 +10912,12 @@ function speak(t) {
 }
 const TAGS = { rule: '⚙️ Rule-based', ai: '🤖 AI generated (Gemma)', sys: 'ℹ️ System' };
 const bubble = (t, who, src) => {
-  const b = $('llAiLog'), d = document.createElement('div'); d.className = 'llai-m ' + who;
+  const b = $('llAiLog'), d = document.createElement('div'); d.className = 'llai-m ' + who; b.querySelector('.llai-welcome')?.remove();
   if (who === 'ai') { const g = document.createElement('div'); g.className = 'llai-tag ' + (src || 'sys'); g.textContent = TAGS[src || 'sys']; d.appendChild(g); }
   const body = document.createElement('div'); body.textContent = t; d.appendChild(body); d.body = body;
   b.appendChild(d); while (b.childElementCount > 300) b.firstElementChild.remove(); b.scrollTop = b.scrollHeight; if (who === 'me') updCtx(); return d;
 };
-const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); speak(t); return d; };
+const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (src !== 'sys') rich(d.body, t); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); speak(t); return d; };
 
 /* ---------- keep long analyses: save in the app, download as .md, copy ---------- */
 const libGet = () => { try { return JSON.parse(LS('saved') || '[]'); } catch (e) { return []; } };
@@ -10921,6 +11054,9 @@ async function runAI(q, mode = cfg.mode, noGuide) {
   if (!noGuide && cfg.route !== 'ai') { const ga = guideAnswer(q); if (ga) return say(ga, 'rule'); }   // AI only: the model answers (it still gets the app guide as context)
   const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !conceptAsk(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
+  // MCP-lite gate: actions go to the checked plan flow; general questions get NO app context; data questions get tool results
+  { const K = mcpClassify(q); if (K.kind === 'action') { if (await MCP.act(q, K)) return; }
+    else if (!howto && (mode !== 'deep' || K.kind === 'general')) return MCP.ask(q, mode, K); }
   // 1) how-to / "what is this tab" questions: answer from the app guide (facts + a sample answer to copy the style from)
   // 2) planner-data questions: DATA snapshot  3) everything else: tiny prompt (a 270M model drifts when flooded with unrelated text)
   let sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a} ${appDetail(x.t, q)}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
@@ -11209,7 +11345,7 @@ async function gemmaAct(raw) {
     return startAdd(ek, text.replace(ACT_RX, '').trim());
   }
   if (/^(edit|change|update|modify|rename|set)$/.test(V) && ek) { const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').replace(/\s+/g, ' ').trim(); bubble('🧭 Gemma will work out which fields change. The app checks them before saving.', 'ai', 'sys'); return startEdit(ek, body, text); }
-  if (await brainAct(text)) return;
+  if (await MCP.act(text)) return;
   if (agent(text)) return;                                               // Gemma could not rephrase it: the app's own parser still tries
   say('I could not turn that into an action. Try: "/gemma create checklist for options trading", "/gemma log trade TCS long entry 1500 exit 1900 qty 10", "/gemma delete rule revenge".', 'sys');
 }
@@ -11584,7 +11720,7 @@ const tabCtx = (tab, max) => {
     if (typeof useGem === 'function' && useGem()) max = 1400;
     else {
       const id = window.LLAI?.activeId || cfg.eng2 || '';
-      max = (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) ? 1200 : 950;
+      max = (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) ? 1200 : ((window.LLAI?.ctx || 1024) <= 1536 ? 650 : 950);
     }
   }
   return pageAgentCtx(tab, max);
@@ -11932,11 +12068,232 @@ async function brainAct(raw) {
   bubble(brainSummary(v, tab), 'ai', 'ai'); return brainRun(v, text, tab);
 }
 
+/* ---------- MCP-LITE: the model asks, the app answers ----------
+   1) classify(): is the message GENERAL (no app data is sent at all), a QUESTION about your data, or an ACTION (create / edit / copy / delete / complete)?
+   2) The app runs "tools" (read-only: tabs, tab_info, schema, records, summary, week, how_to, facts) and gives the results to the model as plain text.
+      The model may reply "CALL tool {json}" to ask for more; the app answers and the model finishes the answer.
+   3) Actions: app sends schema + samples + existing items -> model returns fields -> app CHECKS them against your own words, asks the model again
+      for missing required fields, shows a plan (checked / ignored / still needed) -> YOU approve -> the normal form code saves it. */
+const MCP_AN = /\b(performance|progress|how am i|how'?s my|how is my|how are my|review|analy[sz]\w*|summar\w*|this week|last week|weekly|monthly|this month|score|streak|trend|improv\w*|report|what (?:should|do|can) i (?:change|do|fix|focus|improve)|need to change)\b/i;
+const MCP_ME = /\b(my|mine|me|i|i'm|i've|i was|i did)\b/i;
+const MCP_GENQ = /^(?:how (?:do|can|to|should) (?:i|we|you)|what is|what are|what's|why|who|define|meaning of|explain|tell me about)\b/i;
+const MCP_LIST = /\b(show|list|how many|how much|pending|overdue|done|open|total|latest|recent|do i have|did i)\b/i;
+const MCP_VERB = /\b(create|add|make|new|log|record|edit|change|update|modify|rename|set|delete|remove|erase|copy|duplicate|clone|mark|complete|finish|tick)\b/i;
+const MCP_QSTART = /^(?:how|what|why|where|which|when|who|is|are|does|do|should|can i|could i|tell|explain|show)\b/i;
+const MCP_MENTOR = /\b(mentor|coach|advice|guide me|solution|improve|tips?|act as)\b/i;
+function mcpClassify(raw) {
+  const q = String(raw || '').trim(), l = q.toLowerCase(), tab = findTabIn(q) || null, ek = entOf(q.replace(MCP_VERB, ' '), false) || null;
+  const verb = MCP_VERB.test(l) && !MCP_QSTART.test(l) && (ek || tab || /\b(it|that|this)\b/.test(l));
+  if (verb) return { kind: 'action', data: true, ek, tab };
+  const an = MCP_AN.test(l), me = MCP_ME.test(l), ment = MCP_MENTOR.test(l) || MENTOR_Q.test(l);
+  let data = false;
+  if ((tab || ek) && (me || MCP_LIST.test(l) || an)) data = true;
+  if (an && (me || /\b(week|month|today|performance|progress)\b/.test(l))) data = true;
+  if (MCP_GENQ.test(l) && !an && !/\b(my|mine)\b/.test(l)) data = false;           // "what is a stop loss", "how do I avoid FOMO" = general knowledge
+  const kind = ment ? 'mentor' : an ? 'analysis' : data ? 'read' : 'general';
+  return { kind, data, ek, tab };
+}
+/* live "agent activity" card: each step shows ⏳ then ✓ with the tool result inside (tap a step title bar to fold) */
+function agentCard(title) {
+  const b = $('llAiLog'), d = document.createElement('details'); d.className = 'llai-agent'; d.open = true; b.querySelector('.llai-welcome')?.remove();
+  const sm = document.createElement('summary'), dot = document.createElement('span'), ttl = document.createElement('span'); dot.className = 'dot'; ttl.textContent = title; sm.append(dot, ttl); d.appendChild(sm); b.appendChild(d); b.scrollTop = b.scrollHeight;
+  return {
+    title: t => { ttl.textContent = t; },
+    finish: t => { dot.className = 'dot ok'; dot.textContent = '✓'; if (t) ttl.textContent = t; d.open = false; },
+    step: label => { const r = document.createElement('div'), ic = document.createElement('span'), w = document.createElement('div'), bb = document.createElement('b'), pre = document.createElement('pre');
+      r.className = 'st run'; ic.className = 'ic'; ic.textContent = '⏳'; bb.textContent = label; w.append(bb, pre); r.append(ic, w); d.appendChild(r); b.scrollTop = b.scrollHeight;
+      return { ok: t => { r.className = 'st ok'; ic.textContent = '✓'; pre.textContent = String(t == null ? '' : t).slice(0, 600); }, fail: t => { r.className = 'st bad'; ic.textContent = '✗'; pre.textContent = String(t || ''); } }; }
+  };
+}
+const MCP = (() => {
+  const nTab = a => { a = String(a || '').toLowerCase().trim(); return TABS[a] ? a : findTabIn(a) || activeTab(); };
+  const nEnt = a => { a = String(a || '').toLowerCase().trim(); return ENT[a] ? a : entOf(a, false) || TAB_ENT[activeTab()] || 'task'; };
+  const sum = (a, f) => a.reduce((s, x) => s + (+f(x) || 0), 0);
+  /* ---- MCP settings (saved on this device): master switch, per-tool switches, per-tab sharing ---- */
+  const P = () => { try { return JSON.parse(LS('mcp') || '{}') || {}; } catch (e) { return {}; } };
+  const savePerm = p => SS('mcp', JSON.stringify(p));
+  const master = () => P().master !== false;
+  const toolOn = n => master() && (P().tools || {})[n] !== false;
+  const tabOk = t => (P().tabs || {})[t] !== false;
+  const gate = t => { if (!tabOk(t)) throw new Error('BLOCKED: the ' + tabLabel(t) + ' tab is not shared with the AI (🔧 MCP settings).'); };
+  const mk = (g, ic, d, a, rd, ex, def, run) => ({ g, ic, d, a, rd, ex, def, run });
+  const NOACT = () => 'Changes are never made directly: the AI proposes a plan card and you approve it.';
+  const T = {
+    tabs: mk('read', '🗂', 'List every tab of the app', '{}', 'tab names only', 'what tabs do you have?', {}, () => Object.keys(TABS).map(k => k + '=' + tabLabel(k)).join(', ')),
+    tab_info: mk('read', '📖', 'What a tab is, its fields, and how to create / edit / copy / delete there', '{"tab":"money"}', 'the built-in app guide (no personal data)', 'explain the Money tab', { tab: 'money' },
+      ({ tab }) => { const t = nTab(tab), m = APPMAP[t]; return `${tabLabel(t)} tab (${pagePath(t)})` + (m ? `. ${m.w} Create: ${m.c} Edit: ${m.e || '-'} Copy: ${m.x || '-'} Delete: ${m.d || '-'}` : '. ' + aboutTab(t)); }),
+    entities: mk('read', '🧩', 'Kinds of items (task, goal, trade…), their tab and how many are saved', '{}', 'item counts only', 'what kinds of items can I save?', {},
+      () => Object.keys(ENT).map(k => { const E = ENT[k]; let n = '?'; try { n = eGet(E).length; } catch (e) {} return `${k} (${E.n}) · ${tabLabel(E.tab)} tab · ${tabOk(E.tab) ? n + ' saved' : 'not shared'}`; }).join('\n')),
+    schema: mk('read', '📝', 'Form fields of one kind of item (* = required, list options) plus an example', '{"entity":"task"}', 'form definitions (no personal data)', 'what fields does a trade have?', { entity: 'trade' },
+      ({ entity }) => { const ek = nEnt(entity), S = SAMPLE[ek]; return schemaLine(ek) + (S ? `\nExample: "${S.say}" -> ${JSON.stringify(S.f)}` : ''); }),
+    records: mk('read', '📃', 'Your saved items of one kind, newest first (optional text filter)', '{"entity":"task","query":"pending"}', 'the items you saved in that tab', 'show my pending tasks', { entity: 'task', query: 'pending' },
+      ({ entity, query }) => { const ek = nEnt(entity), E = ENT[ek]; gate(E.tab); let rows = eGet(E); const q = String(query || '').trim(), tot = rows.length;
+        if (q) { const c = cands(E, q.replace(/\b(pending|open|all|recent|latest|show|list)\b/gi, ' ')); if (c.length) rows = c; }
+        if (/pending|open|not done/i.test(q) && rows.some(r => 'done' in r)) rows = rows.filter(r => !r.done);
+        return `${tot} ${E.n}(s) saved${q ? `, ${rows.length} match "${q}"` : ''}:\n` + (rows.slice(-8).reverse().map(r => '- ' + eLab(E, r).slice(0, 70)).join('\n') || '(none)'); }),
+    search: mk('read', '🔎', 'Find a word across all shared tabs', '{"q":"TCS"}', 'titles of items in shared tabs', 'find anything about TCS', { q: 'a' },
+      ({ q }) => { q = String(q || '').toLowerCase().trim(); if (!q) return 'Give a word to search for.'; const hits = [];
+        Object.keys(ENT).forEach(k => { const E = ENT[k]; if (!tabOk(E.tab)) return; let rows = []; try { rows = eGet(E); } catch (e) { return; } rows.forEach(r => { if ((eLab(E, r) + ' ' + (r[E.ti] || '')).toLowerCase().includes(q)) hits.push(`- [${E.n}] ${eLab(E, r).slice(0, 60)}`); }); });
+        return hits.length ? `${hits.length} match(es) for "${q}":\n` + hits.slice(0, 10).join('\n') : `Nothing found for "${q}".`; }),
+    summary: mk('read', '📊', 'Numbers and recent lines of one tab', '{"tab":"daily"}', 'that tab\'s data', 'summarize my money', { tab: 'daily' },
+      ({ tab }) => { const t = nTab(tab); gate(t); return tabLabel(t) + ':\n' + (tabData(t).lines || '(nothing yet)'); }),
+    week: mk('read', '🗓', 'Last 7 days vs the 7 before: tasks, money, trades, habits, goals + findings', '{}', 'tasks, money, trades, habits, goals (only shared tabs)', 'how is my weekly performance and what should I change?', {}, () => weekReview()),
+    trading_review: mk('read', '🎓', 'Mentor review of your trades, strategies and rules', '{}', 'Trade Journal + Trading tabs', 'review my trading like a mentor', {}, () => { gate('journal'); gate('trading'); return String(mentorReport('')).slice(0, 900); }),
+    how_to: mk('read', '🧭', 'How to do something in this app (exact tab and button names)', '{"q":"add a habit"}', 'the built-in app guide', 'how do I add a habit?', { q: 'add a habit' },
+      ({ q }) => { const g = guideFor(String(q || ''), 1)[0]; return g ? `[${g.n}] ${g.a} ${appDetail(g.t, q)}` : 'No guide entry found. Try tab_info.'; }),
+    facts: mk('read', '🧠', 'Things you asked me to remember', '{}', 'your "remember …" notes', 'what do you remember about me?', {}, () => (mem.facts || []).slice(-8).map(f => '- ' + (f.t || f)).join('\n') || '(nothing remembered)'),
+    open_tab: mk('nav', '🚪', 'Open a tab for you', '{"tab":"money"}', 'nothing (only changes the screen)', 'open the money tab', null, ({ tab }) => { const t = nTab(tab); switchTab(t); return 'Opened the ' + tabLabel(t) + ' tab.'; }),
+    propose_add: mk('act', '➕', 'Propose creating an item (plan card, you approve)', '', 'the form fields of that item', 'add task buy milk tomorrow 6 pm', null, NOACT),
+    propose_edit: mk('act', '✏️', 'Propose changing an item (plan card, you approve)', '', 'the item you name', 'change task gym time to 7 pm', null, NOACT),
+    propose_copy: mk('act', '📋', 'Propose duplicating an item (you approve)', '', 'the item you name', 'copy trade TCS', null, NOACT),
+    propose_delete: mk('act', '🗑️', 'Propose deleting an item (asks you first)', '', 'the item you name', 'delete habit reading', null, NOACT),
+    propose_complete: mk('act', '✅', 'Propose marking an item done (you approve)', '', 'the item you name', 'mark task gym done', null, NOACT)
+  };
+  function weekReview() {
+    const d1 = addDays(0), f1 = addDays(-6), d0 = addDays(-7), f0 = addDays(-13), inR = (d, a, b) => typeof d === 'string' && d.slice(0, 10) >= a && d.slice(0, 10) <= b;
+    const pct = (a, b) => b ? Math.round(a / b * 100) : null, L = [], F = [], last = { tasks: null, net: null, pnl: null, F };
+    if (tabOk('daily')) try { const ts = DB.get('tasks'), r = (a, b) => { const w = ts.filter(t => inR(t.date, a, b)); return { n: w.length, d: w.filter(t => t.done).length, open: w.filter(t => !t.done) }; };
+      const A = r(f1, d1), B = r(f0, d0), od = ts.filter(t => !t.done && t.date && t.date < d1).length, pa = pct(A.d, A.n), pb = pct(B.d, B.n); last.tasks = { pct: pa, d: A.d, n: A.n };
+      L.push(`Tasks: ${A.d}/${A.n} done (${pa == null ? 'n/a' : pa + '%'}); previous week ${pb == null ? 'n/a' : pb + '%'}; ${od} overdue.`);
+      if (!A.n) F.push('No tasks were planned this week: a planning gap.');
+      else { if (pa < 50) F.push(`Task completion is low (${pa}%).`); else if (pa >= 80) F.push(`Strong task completion (${pa}%).`);
+        if (pb != null && pa - pb >= 10) F.push(`Task completion improved by ${pa - pb} points.`); if (pb != null && pb - pa >= 10) F.push(`Task completion dropped by ${pb - pa} points.`); }
+      if (od >= 3) F.push(`${od} overdue tasks are piling up: finish or reschedule them.`);
+      const op = A.open.slice(0, 3).map(t => t.title); if (op.length) L.push('Still open: ' + op.join('; ')); } catch (e) {}
+    else L.push('Tasks: (Daily tab is not shared with the AI)');
+    if (tabOk('money')) try { const mm = (a, b) => { const m = DB.get('money').filter(x => inR(x.date, a, b)), ex = m.filter(x => x.type === 'expense'); return { inc: sum(m.filter(x => x.type === 'income'), x => x.amount), exp: sum(ex, x => x.amount), ex }; };
+      const A = mm(f1, d1), B = mm(f0, d0), cat = {}; A.ex.forEach(x => { const c = x.category || 'Other'; cat[c] = (cat[c] || 0) + (+x.amount || 0); }); last.net = Math.round(A.inc - A.exp);
+      const top = Object.entries(cat).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([c, v]) => `${c} ${Math.round(v)}`).join(', ');
+      L.push(`Money: income ${Math.round(A.inc)}, expense ${Math.round(A.exp)}, net ${Math.round(A.inc - A.exp)} (previous week expense ${Math.round(B.exp)})${top ? '. Top spend: ' + top : ''}.`);
+      if (A.exp > 0 && A.exp > A.inc) F.push(`Spent more than earned (expense ${Math.round(A.exp)} vs income ${Math.round(A.inc)}).`);
+      if (B.exp > 0 && (A.exp - B.exp) / B.exp >= .2) F.push(`Spending is up ${Math.round((A.exp - B.exp) / B.exp * 100)}% vs last week${top ? ' (mostly ' + top.split(',')[0] + ')' : ''}.`); } catch (e) {}
+    else L.push('Money: (Money tab is not shared with the AI)');
+    if (tabOk('journal')) try { const tt = (a, b) => { const t = DB.get('trades').filter(x => inR(x.date, a, b)), c = t.filter(x => x.result !== 'ongoing'); return { n: t.length, c: c.length, w: c.filter(x => x.pnl > 0).length, pnl: sum(c, x => x.pnl) }; };
+      const A = tt(f1, d1), B = tt(f0, d0); last.pnl = Math.round(A.pnl); L.push(`Trades: ${A.n} logged, ${A.c} closed, ${pct(A.w, A.c) ?? 'n/a'}% wins, net P&L ${A.pnl.toFixed(0)} (previous week ${B.pnl.toFixed(0)}).`);
+      if (A.c >= 3 && pct(A.w, A.c) < 40) F.push(`Win rate is low (${pct(A.w, A.c)}%): check entries against your strategy rules.`);
+      if (A.pnl < 0) F.push(`Net trading loss this week (${A.pnl.toFixed(0)}): review the losing trades.`);
+      if (A.n >= 10) F.push(`${A.n} trades in a week: check for overtrading.`); } catch (e) {}
+    else L.push('Trades: (Trade Journal tab is not shared with the AI)');
+    [['habits', 'habits'], ['goals', 'goals']].forEach(([t, tb]) => { if (!tabOk(tb)) return; try { const s = tabData(t).lines.split('\n').slice(0, 2).join(' | ').slice(0, 240); if (s) L.push(s); } catch (e) {} });
+    if (!F.length) F.push('No clear problem found in the data this week.');
+    weekReview.last = last;
+    return `LAST 7 DAYS (${f1} to ${d1}) vs PREVIOUS 7\nFINDINGS:\n` + F.map(x => '- ' + x).join('\n') + '\nNUMBERS:\n' + L.join('\n');
+  }
+  const run = (n, a) => { const t = T[n]; if (!t) return `Unknown tool "${n}". Tools: ${Object.keys(T).filter(k => T[k].g !== 'act').join(', ')}`; if (!toolOn(n)) return `TOOL OFF: "${n}" is turned off in 🔧 MCP settings.`;
+    try { return String(t.run(a || {})); } catch (e) { const m = String(e.message || e); return m.startsWith('BLOCKED') ? m : 'Tool error: ' + m; } };
+  const manifest = () => '🔧 MCP tools (tap 🔧 MCP to turn them on or off)\n' + Object.entries(T).map(([n, t]) => `${toolOn(n) ? '✅' : '⛔'} ${t.ic} ${n}: ${t.d}`).join('\n');
+  function starters(K, q) {
+    const l = q.toLowerCase(), out = [], tab = K.tab, weekish = /\b(week|month|performance|progress|improv\w*|change|how am i|how'?s my|how is my|review)\b/.test(l);
+    if (K.kind === 'mentor' || weekish || K.kind === 'analysis') out.push(['week', {}]);
+    if (tab) out.push(['summary', { tab }]);
+    if (K.ek && K.kind === 'read') out.push(['records', { entity: K.ek, query: q.replace(/\b(show|list|me|my|all|the|what|are|which|do|i|have)\b/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) }]);
+    if (!out.length) out.push(['summary', { tab: activeTab() }]);
+    return out.filter(([n]) => toolOn(n)).slice(0, 3);
+  }
+  const LBL = { tabs: 'List of tabs', tab_info: 'Tab guide', schema: 'Form fields', records: 'Saved items', summary: 'Tab summary', week: 'Last 7 days vs previous 7', how_to: 'App guide', facts: 'Remembered facts' };
+  const lbl = (n, a) => (LBL[n] || n) + (a && a.tab ? ' · ' + tabLabel(nTab(a.tab)) : a && a.entity ? ' · ' + nEnt(a.entity) : '');
+  const FORMAT = '\nFORMAT: line 1 = a one-line verdict. Then "Going well:" and "Fix this week:" using the FINDINGS. Then "Next steps:" with 3 short actions. Use only the numbers given.';
+  async function ask(q, mode, K) {
+    const M = MODES[mode] || MODES.normal, cq = redact(q).slice(0, 500), hist = histForAI(mode, false), t0 = Date.now();
+    const card = agentCard('Agent · reading your message'), s0 = card.step('Understand request');
+    s0.ok({ general: 'General question', read: 'Question about your saved data', analysis: 'Performance / review question', mentor: K.data ? 'Mentor request using your data' : 'Mentor request (general knowledge)' }[K.kind] + (K.data ? '' : '\n→ no tab or page data is sent to the AI, only your words'));
+    if (!K.data) {                                    // GENERAL question: the model gets NO page, tab or data context
+      card.finish('General question · no app data shared');
+      const sys = 'You are a friendly, knowledgeable assistant. Answer the question directly and briefly in English from your own knowledge. Use the recent chat for follow-ups. Today is ' + addDays(0) + '.' + (K.kind === 'mentor' ? '\n' + MENTOR : '');
+      const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }], { tokens: M.tokens, temp: Math.min(M.temp, .3), label: M.name + ' · general', think: cfg.think });
+      if (r && !r.error && r.out) { pushChat(cq, r.out); speak(r.out.slice(0, 400)); if (r.out.length > 200) attachActions(r.d, r.out, { q, tab: activeTab(), mode, src: 'ai' }); }
+      return;
+    }
+    const budget = Math.max(500, Math.min(1700, Math.floor(((window.LLAI?.ctx || 2048) - M.tokens - 360) * 3.2 * 0.6)));
+    const sts = starters(K, q); if (!sts.length) { card.finish('MCP tools are off or blocked → answering without your app data'); return ask(q, mode, { ...K, data: false }); }
+    const res = []; for (const [n, a] of sts) { const st = card.step('Reading ' + lbl(n, a)); const t = run(n, a); st.ok(t); res.push({ n, a, t }); }
+    card.title('Asking the AI model…');
+    const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
+    const sysFor = last => `You are Life Ledger Assistant. Answer using ONLY the TOOL RESULTS (the user's real data). Never invent data. Be short, concrete, friendly.${role}\n` +
+      (last ? 'Answer now.' : 'If you need other details, reply with exactly ONE line and nothing else: CALL <tool> {json}\nTools: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a).join(' | ')) +
+      `\nToday is ${addDays(0)}.\nTOOL RESULTS:\n` + res.map(x => `[${x.n}] ${x.t}`).join('\n').slice(0, budget);
+    const extra = []; let out = '', sys = '';
+    for (let round = 0; round < 3; round++) {
+      sys = sysFor(round === 2);
+      const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: M.tokens, temp: Math.min(M.temp, .3), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think && !round });
+      if (!r || r.error || !r.out) { card.finish('Stopped'); return; }
+      const m = round < 2 && /^\s*CALL\s+(\w+)\s*(\{[\s\S]*?\})?/i.exec(r.out);
+      if (m) {
+        const a = parseJSONLoose(m[2] || '') || {}, nm = m[1].toLowerCase(), st = card.step('AI asked for ' + lbl(nm, a)); r.d.remove();
+        const t = run(nm, a); st.ok(t); res.push({ n: nm, a, t });
+        extra.push({ role: 'assistant', content: `CALL ${nm} ${m[2] || '{}'}` }, { role: 'user', content: `RESULT of ${nm}:\n${t.slice(0, budget)}\nNow answer: ${cq}` }); continue;
+      }
+      out = r.out; card.finish(`Used ${res.length} tool${res.length > 1 ? 's' : ''} · ${Math.round((Date.now() - t0) / 1000)}s`);
+      if (PARROT.test(out) || echoes(out, sys) || out.trim().length < 40) {   // weak / repeated answer: keep the AI text and add the real findings below it
+        const w = document.createElement('div'); w.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px;color:var(--text2)';
+        w.innerHTML = '<b style="color:var(--yellow)">📊 From your data:</b><br>' + esc(res.map(x => x.t).join('\n').slice(0, 800)).replace(/\n/g, '<br>'); r.d.appendChild(w);
+      }
+      pushChat(cq, out); speak(out.slice(0, 400)); if (out.length > 200) attachActions(r.d, out, { q, tab: K.tab || activeTab(), mode, src: 'ai' }); return;
+    }
+  }
+  const exLines = ek => { const S = SAMPLE[ek], E = ENT[ek]; if (!S) return ''; return `Action: add\nItem: ${ek}\n` + Object.entries(S.f).map(([k, v]) => { const f = E.f.find(x => x.k === k); return cap1(f ? f.l : k) + ': ' + (Array.isArray(v) ? v.join(', ') : v); }).join('\n'); };
+  async function callModel(sys, user, js, tokens) {
+    let out = ''; setBusyUI(true); setSt('Understanding your request…');
+    try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(user).slice(0, 360) }], { tokens, temp: .1, json: js }); } catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setSt('Ready'); return out;
+  }
+  function planCard(title, rows, foot) {
+    const d = bubble('', 'ai', 'ai'); d.classList.add('llai-plan');
+    d.body.innerHTML = `<div class="ph">${esc(title)} <span class="bd">needs your approval</span></div>` + rows.map(r => `<div class="r ${r.c}"><span>${r.i}</span><b>${esc(r.k)}</b><em>${esc(r.v)}</em></div>`).join('') + `<div class="pf">${esc(foot)}</div>`; return d;
+  }
+  /* returns true when handled (plan shown / asked), false when the caller should treat it as a normal question */
+  async function act(raw, K0) {
+    const text = fuzzyFix(String(raw).replace(/[“”"]/g, '').trim()), K = K0 || mcpClassify(text), tab0 = K.tab || activeTab(), ek = K.ek || TAB_ENT[tab0];
+    if (busy) return false; if (!ek || !ENT[ek]) return brainAct(text);
+    const E = ENT[ek], A = /\b(copy|duplicate|clone)\b/i.test(text) ? 'copy' : /\b(delete|remove|erase)\b/i.test(text) ? 'delete' : /\b(mark|complete|finish|tick)\b/i.test(text) ? 'complete' : /\b(edit|change|update|modify|rename|set|move)\b/i.test(text) ? 'edit' : 'add', js = fmtMode() === 'json';
+    const vl0 = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[A];
+    if (!toolOn('propose_' + A)) { chips(`🔒 The AI is not allowed to ${vl0.toLowerCase()} items (tool propose_${A} is off). Turn it on in 🔧 MCP settings, or type the command yourself, for example "${A} ${E.n} …".`, [{ label: '🔧 Open MCP settings', fn: () => openMcp() }]); return true; }
+    const card = agentCard('Agent · planning your request'), t0 = Date.now();
+    card.step('Understand request').ok(`${vl0} ${E.n} · ${tabLabel(E.tab)} tab`);
+    const body = text.replace(MCP_VERB, ' ').replace(new RegExp('\\b(?:' + E.al + ')\\b', 'ig'), ' ').replace(/\b(please|pls|can you|could you|i want to|i need to|a|an|the|my)\b/ig, ' ').replace(/\s+/g, ' ').trim();
+    let pack = `ENTITY: ${schemaLine(ek)}\nREQUIRED: ${E.f.filter(f => f.req).map(f => f.k).join(', ') || 'none'}`;
+    if (A !== 'add') { let c = []; try { c = cands(E, body); } catch (e) {} const rows = (c.length ? c : eGet(E).slice(-8).reverse()).slice(0, 6); pack += `\nEXISTING ${E.n}s: ` + (rows.map(r => '"' + eLab(E, r).slice(0, 40) + '"').join(' | ') || 'none'); }
+    else if (SAMPLE[ek]) pack += `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n` + (js ? 'JSON: ' + JSON.stringify({ action: 'add', entity: ek, fields: SAMPLE[ek].f }) : exLines(ek));
+    card.step('Load form fields + example').ok(pack);
+    const sys = `You are the Life Ledger action planner. Today is ${addDays(0)}. ` + (js
+      ? `Reply with ONE JSON object only: {"action":"add|edit|delete|copy|complete","entity":"${ek}","target":"existing item name (not for add)","fields":{only the listed keys}}.`
+      : `Reply in plain lines: Action (add, edit, delete, copy or complete), Item: ${ek}, Target (existing item name, not for add), then "Label: value" lines using only these labels: ${E.f.map(f => f.l).join(', ')}.`)
+      + ` Use the user's own words for titles and names. Never invent dates, amounts or names: leave a field out if the user did not say it.\n${pack}`;
+    const parse = o => js ? (parseJSONLoose(o) || parseLines(o)) : (parseLines(String(o).split(/\n\s*User:/)[0]) || parseJSONLoose(o));
+    const s3 = card.step('Ask the AI to fill the fields'), out = await callModel(sys, 'User: ' + text + (js ? '\nJSON:' : '\nAction:'), js, js ? 170 : 110); s3.ok(String(out).trim() || '(no answer: using your own words only)');
+    let v = brainValidate(parse(out), text, E.tab);
+    if (!v || !v.ek || v.A === 'chat') v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] };   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
+    const E2 = ENT[v.ek];
+    if (v.A === 'add') {                                // system checks the required fields; asks the model once for what is missing
+      const miss = E2.f.filter(f => f.req && v.fields[f.k] === undefined);
+      if (miss.length) {
+        const s5 = card.step(`Missing ${miss.map(f => f.l).join(', ')}: asking the AI again`);
+        const ks = miss.map(f => f.k + (f.t === 'enum' ? ':' + f.o.join('|') : f.t === 'num' ? ':number' : f.t === 'date' ? ':date' : '')).join(', ');
+        const o2 = await callModel(`Re-read the user's message. ` + (js ? `Reply with ONE JSON object {"fields":{...}} holding ONLY these keys, and only if the user clearly said them: ${ks}. Otherwise {"fields":{}}.` : `Reply only with "Label: value" lines for these labels, and only if the user clearly said them: ${miss.map(f => f.l).join(', ')}.`), 'User: ' + text + (js ? '\nJSON:' : '\n'), js, 90);
+        const j2 = js ? (parseJSONLoose(o2) || {}) : (parseLines('Action: add\n' + o2) || {});
+        const v2 = brainValidate({ action: 'add', entity: v.ek, fields: j2.fields || {} }, text, E.tab);
+        if (v2) { Object.entries(v2.fields).forEach(([k, x]) => { if (v.fields[k] === undefined) v.fields[k] = x; }); v.dropped = (v.dropped || []).concat(v2.dropped || []); }
+        s5.ok(String(o2).trim() || '(nothing found)');
+      }
+    }
+    const rows = []; if (v.target) rows.push({ i: '🎯', c: 'ok', k: 'Item', v: v.target });
+    Object.entries(v.fields).forEach(([k, x]) => { const f = E2.f.find(y => y.k === k); rows.push({ i: '✔', c: 'ok', k: f.l, v: String(fmtV(f, x)) }); });
+    (v.dropped || []).forEach(k => rows.push({ i: '⚠', c: 'warn', k: String(k), v: 'not found in your message, ignored' }));
+    const still = v.A === 'add' ? E2.f.filter(f => f.req && v.fields[f.k] === undefined) : []; still.forEach(f => rows.push({ i: '❓', c: 'need', k: f.l, v: 'I will ask you' }));
+    card.step('Check against your message').ok(rows.map(r => `${r.i} ${r.k}: ${r.v}`).join('\n') || 'Nothing to check: I will ask you the details.');
+    card.finish(`Planned in ${Math.round((Date.now() - t0) / 1000)}s`);
+    const vl = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[v.A] || v.A;
+    planCard(`🧭 ${vl} ${E2.n}`, rows, `📍 ${pagePath(E2.tab)} · nothing is saved until you approve`);
+    return brainRun(v, text, E2.tab) || true;
+  }
+  const meta = () => Object.entries(T).map(([n, t]) => ({ n, ...t }));
+  return { ask, act, manifest, run, tools: T, meta, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
+})();
+
 /* ---------- slash commands + autocomplete ---------- */
 const SLASH = [
   { n: 'gemma', a: ['g', 'ai'], d: 'Ask Gemma: always an AI answer' }, { n: 'quick', a: ['q'], d: '⚡ short + fastest' }, { n: 'normal', a: ['n'], d: '⚖️ balanced' }, { n: 'deep', a: ['d'], d: '🔬 detailed analysis' },
   { n: 'save', a: [], d: 'save the last answer' }, { n: 'saved', a: [], d: 'open saved analyses' }, { n: 'download', a: ['dl'], d: 'download the last answer (.md)' },
-  { n: 'stop', a: [], d: 'stop the AI' }, { n: 'clear', a: [], d: 'clear chat' }, { n: 'think', a: ['t'], d: '🧠 thinking on / off' }, { n: 'view', a: ['side', 'full', 'float'], x: ['side', 'full', 'float'], d: '◨ panel: float / side / full' }, { n: 'help', a: ['?'], d: 'list commands' }];
+  { n: 'mcp', a: ['tools'], d: '🔧 MCP: choose which tools the AI may use' }, { n: 'stop', a: [], d: 'stop the AI' }, { n: 'clear', a: [], d: 'clear chat' }, { n: 'think', a: ['t'], d: '🧠 thinking on / off' }, { n: 'view', a: ['side', 'full', 'float'], x: ['side', 'full', 'float'], d: '◨ panel: float / side / full' }, { n: 'help', a: ['?'], d: 'list commands' }];
 const slashOf = w => { w = w.toLowerCase(); return SLASH.find(c => c.n === w || c.a.includes(w)); };
 function slashComplete() {
   const inp = $('llAiTxt'), v = inp.value; if (!/^\/\w*$/.test(v) || v === '/') return false;
@@ -11964,6 +12321,7 @@ async function handle(text, opt) {
   if (!opt?.again && YES.test(l) && lastReq) return handle(lastReq, { again: true });          // "do it" with nothing waiting: run my last request
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
+  if (/^(mcp|mcp tools|tools|show tools|tool list)$/.test(l)) return openMcp();
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
   let ask = null, mode = cfg.mode, m, aiOnlyAsk = false, forceAI = false;
   if ((m = text.match(/^\/([\w?]+)\s*([\s\S]*)$/))) {
@@ -11976,6 +12334,7 @@ async function handle(text, opt) {
     else if (c.n === 'stop') { if (busy) stopAI(); return say('Stopped.', 'sys'); }
     else if (c.n === 'think') { const w = m[2].trim().toLowerCase(); return setThink(/^(off|0|no)$/.test(w) ? false : /^(on|1|yes)$/.test(w) ? true : !cfg.think, true); }
     else if (c.n === 'view') { const w = ['side', 'full', 'float'].includes(m[1].toLowerCase()) ? m[1].toLowerCase() : m[2].trim().toLowerCase(), nv = VIEWS.includes(w) ? w : VIEWS[(VIEWS.indexOf(cfg.view) + 1) % 3]; setView(nv); return say({ float: '◱ Floating window.', side: '◨ Right side panel, top to bottom.', full: '⛶ Full screen.' }[nv], 'sys'); }
+    else if (c.n === 'mcp') return openMcp();
     else if (c.n === 'clear') return $('llAiClrBtn').click();
     else return say(HELP);
   } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
@@ -12106,11 +12465,90 @@ function sendMedia(text) {
 }
 
 /* ---------- UI ---------- */
+/* ---------- Chat v2: rich text answers + welcome screen ---------- */
+function richHtml(t) {
+  const inl = s => esc(s).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  const out = []; let list = '';
+  const close = () => { if (list) { out.push('</' + list + '>'); list = ''; } };
+  String(t).split('\n').forEach(raw => {
+    let m;
+    if ((m = raw.match(/^\s*(?:[-*•▪]|(\d+)[.)])\s+(.*)$/))) { const tag = m[1] ? 'ol' : 'ul'; if (list !== tag) { close(); out.push('<' + tag + '>'); list = tag; } out.push('<li>' + inl(m[2]) + '</li>'); return; }
+    close();
+    if (!raw.trim()) { out.push('<div class="sp"></div>'); return; }
+    if ((m = raw.match(/^\s*#{1,3}\s+(.*)$/)) || (m = raw.match(/^\s*([A-Z][A-Za-z ]{2,26}):\s*$/))) { out.push('<div class="h">' + inl(m[1]) + '</div>'); return; }
+    if ((m = raw.match(/^\s*([A-Z][A-Za-z ]{2,22}:)\s+(.+)$/))) { out.push('<div><b>' + inl(m[1]) + '</b> ' + inl(m[2]) + '</div>'); return; }
+    out.push('<div>' + inl(raw) + '</div>');
+  }); close();
+  return '<div class="rt">' + out.join('') + '</div>';
+}
+function rich(el, text) { try { el.innerHTML = richHtml(text == null ? el.textContent : text); } catch (e) {} }
+function welcome() {
+  const b = $('llAiLog'); if (!b || b.childElementCount) return;
+  const w = document.createElement('div'); w.className = 'llai-welcome';
+  w.innerHTML = '<div class="wav">🤖</div><h3>Hi, I\'m your Life Ledger AI</h3><p>I look things up in your tabs with MCP tools, answer from your real data, and always ask before I change anything.</p>';
+  const fm = n => (n < 0 ? '-' : n > 0 ? '+' : '') + Math.abs(n).toLocaleString('en-IN');
+  try { if (MCP.master() && MCP.toolOn('week')) { MCP.run('week'); const k = MCP.weekLast(); if (k) {
+    const wk = document.createElement('div'); wk.className = 'wk';
+    wk.innerHTML = '<div class="wkh"><b>📊 This week at a glance</b><button class="wkb">Full review →</button></div><div class="wkt"><div><em></em><small>Tasks done</small></div><div><em></em><small>Net money</small></div><div><em></em><small>Trading P&amp;L</small></div></div><div class="wkf"></div>';
+    const em = wk.querySelectorAll('em'); em[0].textContent = k.tasks && k.tasks.pct != null ? k.tasks.pct + '%' : '—'; em[1].textContent = k.net != null ? fm(k.net) : '—'; em[2].textContent = k.pnl != null ? fm(k.pnl) : '—';
+    if (k.net != null) em[1].className = k.net < 0 ? 'neg' : 'pos'; if (k.pnl != null) em[2].className = k.pnl < 0 ? 'neg' : 'pos';
+    wk.querySelector('.wkf').textContent = '💡 ' + (k.F[0] || ''); wk.querySelector('.wkb').onclick = () => handle('how is my weekly performance and what should I change this week'); w.appendChild(wk); } } } catch (e) {}
+  const cap = document.createElement('button'); cap.className = 'wcap'; const c = mcpCount();
+  cap.innerHTML = '<span class="ct">🔧 MCP tools</span><span class="cs"></span><span class="cm">Manage ›</span>'; cap.querySelector('.cs').textContent = MCP.master() ? MCP.meta().filter(m => m.g !== 'act' && MCP.toolOn(m.n)).slice(0, 8).map(m => m.ic).join(' ') + ` · ${c.on}/${c.all} on` : 'off'; cap.onclick = openMcp; w.appendChild(cap);
+  const g = document.createElement('div'); g.className = 'wg'; w.appendChild(g);
+  [['🎓', 'Trading mentor', 'Review my trading', 'send', 'act as my trading mentor and review my trades'], ['➕', 'Add something', 'Task, habit, trade, note…', 'fill', 'add task '],
+   ['🔎', 'Ask my data', 'Pending, spending, goals…', 'send', 'show my pending tasks'], ['💬', 'Ask anything', 'General questions', 'fill', '']].forEach(([i, t, s, kind, q]) => {
+    const cb = document.createElement('button'); cb.className = 'wc'; cb.innerHTML = '<span class="i">' + i + '</span><b>' + t + '</b><small>' + s + '</small>';
+    cb.onclick = () => { if (kind === 'send') handle(q); else { const x = $('llAiTxt'); x.value = q; x.focus(); try { x.setSelectionRange(q.length, q.length); } catch (e) {} sugUpdate(); } }; g.appendChild(cb); });
+  const f = document.createElement('div'); f.className = 'wf'; f.innerHTML = 'Type <code>/mcp</code> to choose tools · <code>/</code> for all commands'; w.appendChild(f); b.appendChild(w);
+}
+/* ---------- MCP settings panel: every tool + every tab the AI may touch, in one place ---------- */
+function mcpCount() { const m = MCP.meta(); return { on: m.filter(x => MCP.toolOn(x.n)).length, all: m.length }; }
+function updMcpBadge() { const b = $('llAiMcpBtn'); if (!b) return; const c = mcpCount(); b.textContent = MCP.master() ? `🔧 MCP · ${c.on}/${c.all}` : '🔧 MCP · off'; b.classList.toggle('off', !MCP.master()); }
+function closeMcp() { $('llMcp')?.classList.remove('show'); updMcpBadge(); }
+function openMcp() {
+  const box = $('llAi'); if (!box) return;
+  if (!box.classList.contains('open')) { box.classList.add('open'); try { syncDock(); checkCache(); } catch (e) {} }
+  if (box.classList.contains('min')) $('llAiMn').click();
+  let p = $('llMcp'); if (!p) { p = document.createElement('div'); p.id = 'llMcp'; p.className = 'llai-mcp'; box.appendChild(p); }
+  buildMcp(p); p.classList.add('show');
+}
+function buildMcp(p) {
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
+  const sw = (on, fn) => { const l = el('label', 'llai-sw'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = on; i.onchange = () => fn(i.checked); l.append(i, el('span')); return l; };
+  const set = fn => { const x = MCP.perm(); fn(x); MCP.savePerm(x); buildMcp(p); updMcpBadge(); };
+  const meta = MCP.meta(), c = mcpCount(); p.textContent = '';
+  const h = el('div', 'mh'), hb = el('b', '', '🔧 MCP · tools & access'), hx = el('button', 'mx', '✕'); hx.onclick = closeMcp; h.append(hb, hx); p.appendChild(h);
+  const body = el('div', 'mb'); p.appendChild(body);
+  body.appendChild(el('div', 'mlead', 'MCP is how the AI talks to this app: it asks a tool, the app answers with real data, and every change comes back to you as a plan card to approve. Choose what it may use.'));
+  const ms = el('div', 'mrow master'), mt = el('div', 'mi'); mt.append(el('b', '', 'Let the AI use app tools'), el('small', '', MCP.master() ? `${c.on} of ${c.all} tools are on` : 'Off: the AI only sees the words you type'));
+  ms.append(mt, sw(MCP.master(), v => set(x => { x.master = v; }))); body.appendChild(ms);
+  const pre = el('div', 'mpre');
+  [['👁 Read-only', x => { x.master = true; x.tools = {}; meta.forEach(m => { if (m.g === 'act') x.tools[m.n] = false; }); }], ['⚙️ Read + propose', x => { x.master = true; x.tools = {}; }], ['⛔ All off', x => { x.master = false; }]].forEach(([l, f]) => { const b = el('button', '', l); b.onclick = () => set(f); pre.appendChild(b); }); body.appendChild(pre);
+  [['read', '📖 Read tools', 'what the AI can look up'], ['act', '✍️ Change tools', 'AI proposes, you approve every change'], ['nav', '🚪 Navigation', 'moves the screen only']].forEach(([g, t, sub]) => {
+    const list = meta.filter(m => m.g === g); if (!list.length) return; const hd = el('div', 'mh2'); hd.append(el('b', '', t), el('span', '', sub)); body.appendChild(hd);
+    list.forEach(m => {
+      const row = el('div', 'mt' + (MCP.toolOn(m.n) ? '' : ' off')), top = el('div', 'mtop'), info = el('div', 'mi'), det = el('div', 'mdet');
+      info.append(el('b', '', m.ic + ' ' + m.n), el('small', '', m.d)); info.onclick = () => row.classList.toggle('open');
+      top.append(info, sw((P_tools(m.n)), v => set(x => { x.tools = x.tools || {}; x.tools[m.n] = v; }))); 
+      det.append(el('div', 'mk', 'Reads: ' + m.rd), el('div', 'mk', m.g === 'act' ? 'Always shows a plan card first. Rule commands you type ("add task …") work even when this is off.' : 'Needs: ' + (m.a || '{}')));
+      const bt = el('div', 'mbt'); if (m.g === 'read') { const tb = el('button', '', '▶ Try'), out = el('pre', 'mout'); tb.onclick = () => { out.textContent = MCP.run(m.n, m.def || {}).slice(0, 700); out.style.display = 'block'; }; bt.appendChild(tb); det.append(bt, out); }
+      const us = el('button', '', '💬 Use in chat'); us.onclick = () => { closeMcp(); const x = $('llAiTxt'); x.value = m.ex; x.focus(); sugUpdate(); }; bt.appendChild(us); if (m.g !== 'read') det.appendChild(bt);
+      row.append(top, det); body.appendChild(row);
+    });
+  });
+  const hd = el('div', 'mh2'); hd.append(el('b', '', '🗂 Tabs the AI may read'), el('span', '', 'turn off a tab to keep it private')); body.appendChild(hd);
+  const grid = el('div', 'mtabs'); Object.keys(TABS).filter(k => !['settings', 'log', 'dashboard', 'calendar', 'analytics'].includes(k)).forEach(k => { const lb = el('label', 'mtb'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = MCP.tabOk(k);
+    i.onchange = () => set(x => { x.tabs = x.tabs || {}; x.tabs[k] = i.checked; }); lb.append(i, el('span', '', cap1(tabLabel(k)))); grid.appendChild(lb); }); body.appendChild(grid);
+  body.appendChild(el('div', 'mnote', '🔒 Never readable by the AI: sync token, Web App URL, HF token, API keys. Settings and Activity Log tabs are never shared.'));
+  function P_tools(n) { return MCP.toolOn(n) || (!MCP.master() && (MCP.perm().tools || {})[n] !== false); }
+}
+
 function ui() {
   const pill = document.createElement('button'); pill.className = 'theme-toggle'; pill.id = 'llAiPill'; pill.onclick = () => { $('llAi').classList.toggle('open'); syncDock(); checkCache(); };
   const th = $('themeBtn'); th.parentNode.insertBefore(pill, th);
   const box = document.createElement('div'); box.id = 'llAi';
-  box.innerHTML = `<div class="llai-h"><b>🤖 Assistant</b><label class="llai-sw" title="Assistant on / off"><input type="checkbox" id="llAiOn"><span></span></label><button class="llai-mn" id="llAiClrBtn" title="Clear chat">🗑️</button><button class="llai-mn" id="llAiView" title="Panel view">◱</button><button class="llai-mn" id="llAiMn" title="Minimize / maximize">–</button><button class="llai-x" id="llAiX" title="Close">✕</button></div>
+  box.innerHTML = `<div class="llai-h"><span class="llai-av">🤖</span><div class="llai-ht"><b>Life Ledger AI</b><small>MCP agent · reads your tabs, asks before changing</small></div><label class="llai-sw" title="Assistant on / off"><input type="checkbox" id="llAiOn"><span></span></label><button class="llai-mn" id="llAiClrBtn" title="Clear chat">🗑️</button><button class="llai-mn" id="llAiView" title="Panel view">◱</button><button class="llai-mn" id="llAiMn" title="Minimize / maximize">–</button><button class="llai-x" id="llAiX" title="Close">✕</button></div>
   <div id="llAiSt" class="llai-st"></div><div id="llAiBar" class="llai-bar"><div id="llAiBarF"></div></div>
   <div id="llAiCtx" class="llai-ctx" title="Context"><div class="cb"><div></div></div><span class="ct">0/0</span></div>
     <div class="llai-modes" id="llAiModes"><button data-m="quick" title="Short answer, fastest start">⚡ Quick</button><button data-m="normal" title="Balanced">⚖️ Normal</button><button data-m="deep" title="Detailed analysis, slower">🔬 Deep</button></div>
@@ -12199,7 +12637,7 @@ function ui() {
   $('llAiSavedBtn').onclick = showSaved;
   $('llAiSumBtn').onclick = () => handle('summarize this tab', { rule: true });
   $('llAiAnaBtn').onclick = () => handle('ai summary');
-  $('llAiClrBtn').onclick = () => { if (busy) stopAI(); chatHist = []; pending = null; $('llAiLog').innerHTML = ''; say('Chat cleared.', 'sys'); updCtx(); };
+  $('llAiClrBtn').onclick = () => { if (busy) stopAI(); chatHist = []; pending = null; $('llAiLog').innerHTML = ''; welcome(); updCtx(); };
   $('llAiPick').onclick = pickModel;
   $('llAiFile').onchange = async e => { const f = e.target.files?.[0]; if (f) await importPicked(f); e.target.value = ''; };
   $('llAiSelf').onclick = async () => { useModel(); loadOK = true; say('Running self-test (downloads the model first if needed)…', 'sys');
@@ -12207,7 +12645,12 @@ function ui() {
   $('llAiReset').onclick = () => { window.LLAI?.resetBad(); say('Failure flags cleared.', 'sys'); checkCache(); };
   $('llAiTest').onclick = () => doLoad();
   $('llAiDel').onclick = async () => { await unload(); try { await LLAI.deleteAll(); } catch (e) {} checkCache(); say('Downloaded model deleted.', 'sys'); };
-  paint(); checkCache(); try { navigator.storage?.persist?.(); } catch (e) {} setTimeout(startAsk, 1500);
+  { const sr = document.createElement('div'); sr.className = 'llai-sr'; box.insertBefore(sr, $('llAiSt')); sr.append($('llAiSt'), $('llAiCtx'));
+    const mr = document.createElement('div'); mr.className = 'llai-mr'; box.insertBefore(mr, $('llAiModes')); mr.appendChild($('llAiModes'));
+    const mb = document.createElement('button'); mb.id = 'llAiMcpBtn'; mb.title = 'MCP tools: choose what the AI may use'; mb.onclick = openMcp; mr.appendChild(mb);
+    const dock = document.createElement('div'); dock.className = 'llai-dock llai-tools'; const ch = $('llAiChips'), q = box.querySelector('.llai-q'), tl = box.querySelector('.llai-tools'), dv = () => { const x = document.createElement('i'); x.className = 'dv'; return x; };
+    box.insertBefore(dock, ch); dock.append(...ch.children, dv(), ...tl.children, dv(), ...q.children); ch.remove(); q.remove(); tl.remove(); updMcpBadge(); }
+  paint(); checkCache(); welcome(); try { navigator.storage?.persist?.(); } catch (e) {} setTimeout(startAsk, 1500);
 }
 function paint() {
   const p = $('llAiPill'); if (!p) return; p.innerHTML = '🤖<span class="aif"> AI</span> ' + (cfg.on ? 'On' : 'Off'); p.style.color = cfg.on ? 'var(--green)' : 'var(--text2)';

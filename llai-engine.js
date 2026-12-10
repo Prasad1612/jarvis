@@ -151,9 +151,10 @@ const ADAPT = {
     const base = CDN + '@mediapipe/tasks-genai' + VER.mediapipe;
     const mod = await import(base + '/+esm'), fs = await mod.FilesetResolver.forGenAiTasks(base + '/wasm');
     let llm = null, ctx = 0, err = null;
-    for (const mt of [1024, 512]) {
-      try { llm = await mod.LlmInference.createFromOptions(fs, { baseOptions: { modelAssetBuffer: src.stream().getReader() }, maxTokens: mt, temperature: 0.3, topK: 30 }); ctx = mt; break; }
-      catch (e) { err = e; }
+    const known = +ls.get('mpctx') || 0;                                 // remember the biggest window this device accepted, so later loads skip failed tries
+    for (const mt of (known ? [known, 1024, 512] : [2048, 1280, 1024, 512])) {
+      try { llm = await mod.LlmInference.createFromOptions(fs, { baseOptions: { modelAssetBuffer: src.stream().getReader() }, maxTokens: mt, temperature: 0.3, topK: 30 }); ctx = mt; ls.set('mpctx', mt); break; }
+      catch (e) { err = e; ls.del('mpctx'); }
     }
     if (!llm) throw err;
     return { ctx, feat: {}, close() { try { llm.close(); } catch {} },
