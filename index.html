@@ -10187,8 +10187,11 @@ function formatAnalysis(tab) {
 }
 
 /* ---------- tools ---------- */
-const refresh = () => ['syncRepeatTasks', 'renderTasks', 'renderGoals', 'renderHabits', 'renderDiary', 'renderMoney', 'renderDashboard', 'checkAlerts', 'renderDailyWarnings', 'renderStickyNotes', 'renderLearnings', 'renderChecklists', 'renderWatchlist', 'renderMarketPlans', 'renderTrading', 'renderTradeJournal', 'renderOngoingTrades', 'renderReminders', 'renderStrengths', 'renderStyles', 'renderKnowledge', 'renderMotivationPage', 'renderAnalytics', 'renderCalendar']
-  .forEach(f => { try { typeof window[f] === 'function' && window[f](); } catch (e) {} });
+const REND = { daily: ['syncRepeatTasks', 'renderTasks'], goals: ['renderGoals'], habits: ['renderHabits'], diary: ['renderDiary'], money: ['renderMoney'], stickynotes: ['renderStickyNotes'], learning: ['renderLearnings'], checklists: ['renderChecklists'], watchlist: ['renderWatchlist'],
+  marketplan: ['renderMarketPlans'], trading: ['renderTrading'], journal: ['renderTradeJournal', 'renderOngoingTrades'], psychology: ['renderReminders'], strengths: ['renderStrengths'], styles: ['renderStyles'], knowledge: ['renderKnowledge'], motivation: ['renderMotivationPage'], analytics: ['renderAnalytics'], calendar: ['renderCalendar'] };
+let refreshT = 0;                                   // redraw only the open page + the always-visible bits (alerts, dashboard); other pages redraw when you open them (switchTab). Several writes in a row redraw once.
+const refresh = () => { cancelAnimationFrame(refreshT); refreshT = requestAnimationFrame(() => { let act = 'dashboard'; try { act = activeTab(); } catch (e) {}
+  ['checkAlerts', 'renderDashboard', 'renderDailyWarnings', ...(REND[act] || [])].forEach(f => { try { typeof window[f] === 'function' && window[f](); } catch (e) {} }); }); }
 const pick = (arr, q, key) => { const w = String(q).toLowerCase().split(/\s+/).filter(Boolean); let best = null, bs = 0;
   arr.forEach(x => { const t = String(x[key] || '').toLowerCase(); const s = t === String(q).toLowerCase() ? 2 : w.filter(a => t.includes(a)).length / (w.length || 1); if (s > bs) { bs = s; best = x; } });
   return bs >= 0.6 ? best : null; };
@@ -10844,11 +10847,14 @@ const remember_ = (ek, r) => { mem.ent = ek; mem.id = r?.id || mem.id; mem.tab =
 let form = null;
 
 /* tappable quick replies (never blocks typing; typing goes to the current question) */
+let lastChips = null;
 function chips(text, opts, src = 'rule') {
-  const d = bubble(text, 'ai', src), row = document.createElement('div'); row.className = 'llai-btns';
+  if (lastChips && lastChips.isConnected) lastChips.innerHTML = '<i>(answered or replaced)</i>';
+  const d = bubble(text, 'ai', src), row = document.createElement('div'); row.className = 'llai-btns'; lastChips = row;
   opts.forEach(o => { const b = document.createElement('button'); b.textContent = o.label; b.onclick = () => { row.innerHTML = '<i>' + esc(o.label) + '</i>'; o.fn(); }; row.appendChild(b); });
   d.appendChild(row); $('llAiLog').scrollTop = 1e9; speak(text); return d;
 }
+const step = x => { if (!feed(x)) say('That step already ended. Tell me again what you want, for example "add rule".', 'sys'); };
 const fmtV = (f, v) => v === '' || v == null ? '-' : f.t === 'list' ? (Array.isArray(v) ? v.join(', ') : v) : String(v);
 const resolveDef = (f, v) => typeof f.def === 'function' ? f.def(v) : f.def;
 
@@ -11023,11 +11029,11 @@ const need = () => ENT[form.ek].f.filter(f => f.req && form.v[f.k] === undefined
 function fillDefaults(E, v) { const o = { ...v }; E.f.forEach(f => { if (o[f.k] === undefined && f.def !== undefined) o[f.k] = resolveDef(f, o); }); return o; }
 function askField(f, why) {
   const E = ENT[form.ek], opts = [];
-  if (f.t === 'enum') (f.o).forEach(o => opts.push({ label: o, fn: () => feed(o) }));
-  if (f.t === 'date') [['Today', 'today'], ['Tomorrow', 'tomorrow'], ['Next week', 'next week']].forEach(([l, v]) => opts.push({ label: l, fn: () => feed(v) }));
-  if (f.t === 'time') [['9 am', '9 am'], ['1 pm', '1 pm'], ['6 pm', '6 pm']].forEach(([l, v]) => opts.push({ label: l, fn: () => feed(v) }));
-  if (!f.req) opts.push({ label: '⏭ Skip', fn: () => feed('skip') });
-  opts.push({ label: '❌ Cancel', fn: () => feed('cancel') });
+  if (f.t === 'enum') (f.o).forEach(o => opts.push({ label: o, fn: () => step(o) }));
+  if (f.t === 'date') [['Today', 'today'], ['Tomorrow', 'tomorrow'], ['Next week', 'next week']].forEach(([l, v]) => opts.push({ label: l, fn: () => step(v) }));
+  if (f.t === 'time') [['9 am', '9 am'], ['1 pm', '1 pm'], ['6 pm', '6 pm']].forEach(([l, v]) => opts.push({ label: l, fn: () => step(v) }));
+  if (!f.req) opts.push({ label: '⏭ Skip', fn: () => step('skip') });
+  opts.push({ label: '❌ Cancel', fn: () => step('cancel') });
   form.cur = f; const q = (why ? why + '\n' : '') + (f.ask || `${f.l}?`) + (f.t === 'enum' ? ` (${f.o.join(' / ')})` : '');
   return chips(q, opts);
 }
@@ -11038,7 +11044,7 @@ function nextAsk() {
   if (form.stage === 'more') { const known = fillDefaults(E, form.v), opt = E.f.filter(f => !f.req && form.v[f.k] === undefined && !form.skipped.has(f.k));
     form.opt = opt; const sum = previewText(E, known);
     return chips(`${sum}\n\n` + (form.drafted ? 'Everything above was filled in for you. Save it?' : `Save it now, or add more details (${opt.slice(0, 6).map(f => f.l).join(', ')}${opt.length > 6 ? '…' : ''})?`),
-      [{ label: '✅ Save', fn: () => feed('save') }, { label: '✏️ Change a field', fn: () => feed('change') }, ...(form.drafted && DRAFTABLE.has(form.ek) ? [{ label: '🔁 Gemma redraft', fn: () => { form.auto.forEach(k => { delete form.v[k]; }); form.auto = []; const t = form.topic, n = form.n; Object.assign(form.v, {}); askLoad(async () => { const b = builtinDraft(form.ek, t, n); Object.keys(b).forEach(k => { if (form.v[k] === undefined) { form.v[k] = b[k]; form.auto.push(k); } }); await aiDraft(); if (form) { form.stage = 'more'; nextAsk(); } }, 'Gemma will write a new draft. Nothing is saved until you confirm.'); } }] : opt.length ? [{ label: '➕ Add details', fn: () => feed('more') }] : []), ...(E.edit ? [{ label: '🪟 Full form', fn: () => openForm(E) }] : []), { label: '❌ Cancel', fn: () => feed('cancel') }]); }
+      [{ label: '✅ Save', fn: () => step('save') }, { label: '✏️ Change a field', fn: () => step('change') }, ...(form.drafted && DRAFTABLE.has(form.ek) ? [{ label: '🔁 Gemma redraft', fn: () => { form.auto.forEach(k => { delete form.v[k]; }); form.auto = []; const t = form.topic, n = form.n; Object.assign(form.v, {}); askLoad(async () => { const b = builtinDraft(form.ek, t, n); Object.keys(b).forEach(k => { if (form.v[k] === undefined) { form.v[k] = b[k]; form.auto.push(k); } }); await aiDraft(); if (form) { form.stage = 'more'; nextAsk(); } }, 'Gemma will write a new draft. Nothing is saved until you confirm.'); } }] : opt.length ? [{ label: '➕ Add details', fn: () => step('more') }] : []), ...(E.edit ? [{ label: '🪟 Full form', fn: () => openForm(E) }] : []), { label: '❌ Cancel', fn: () => step('cancel') }]); }
   if (form.stage === 'opt') { const f = form.opt.find(x => form.v[x.k] === undefined && !form.skipped.has(x.k)); if (!f) { form.stage = 'more'; return nextAsk(); } return askField(f); }
 }
 const previewText = (E, v) => `📋 ${E.n[0].toUpperCase() + E.n.slice(1)}:\n` + E.f.filter(f => v[f.k] !== undefined && v[f.k] !== '' && v[f.k] !== null).map(f => `• ${f.l}: ${fmtV(f, v[f.k])}`).join('\n');
@@ -11072,12 +11078,12 @@ function startEdit(ek, text, ai) {
 }
 function askEditField() {
   const E = ENT[form.ek], fields = (E.editFields || E.f).filter(f => !(E.noEdit || []).includes(f.k));
-  chips(`✏️ Editing ${E.n}: ${eLab(E, form.rec)}\nWhich field do you want to change?`, [...fields.slice(0, 14).map(f => ({ label: f.l, fn: () => feed(f.k) })), ...(E.edit ? [{ label: '🪟 Full form', fn: () => { const r = form.rec; form = null; callOpen(E.edit, r.id); } }] : []), { label: '❌ Cancel', fn: () => feed('cancel') }]);
+  chips(`✏️ Editing ${E.n}: ${eLab(E, form.rec)}\nWhich field do you want to change?`, [...fields.slice(0, 14).map(f => ({ label: f.l, fn: () => step(f.k) })), ...(E.edit ? [{ label: '🪟 Full form', fn: () => { const r = form.rec; form = null; callOpen(E.edit, r.id); } }] : []), { label: '❌ Cancel', fn: () => step('cancel') }]);
 }
 const callOpen = (fn, id) => { try { const E = null; window[fn](id); say('Opened the edit form. Change it there and press Save.', 'sys'); } catch (e) { say('I could not open the form. Open the tab and use the ✏️ button.', 'sys'); } };
 function confirmEdit(ek, r, change) {
   const E = ENT[ek], desc = Object.entries(change).map(([k, v]) => { const f = E.f.find(x => x.k === k) || { l: k, t: 'text' }; return `${f.l}: ${fmtV(f, r[k])} → ${fmtV(f, v)}`; }).join('\n');
-  if (E === ENT.trade && ('entry' in change || 'exit' in change || 'qty' in change)) { const n = E.build({ ...r, ...change }); change = { ...change, pnl: n.pnl, result: change.result || n.result }; }
+  if (E === ENT.trade && ('entry' in change || 'exit' in change || 'qty' in change)) { const n = E.build({ ...r, ...change, result: change.result || (r.result === 'ongoing' ? undefined : r.result) }); change = { ...change, pnl: n.pnl, exit: n.exit, result: change.result || n.result }; }
   if (E === ENT.task && change.time) change = { ...change, period: periodNow(+change.time.slice(0, 2)) };
   if (E === ENT.money && change.desc && !change.category) change = { ...change, category: catOf(change.desc) };
   choice(`Change ${E.n} "${eLab(E, r)}"?\n${desc}`, [{ label: '✅ Yes, change it', fn: () => { try { write(E.db, () => E.set ? eSet(E, eGet(E).map(x => x.id === r.id ? { ...x, ...change } : x)) : DB.update(E.db, r.id, change)); remember_(ek, r); done(`✅ Updated ${E.n}: ${eLab(E, r)}`, E, 'edit', r.id, change); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }]);
@@ -11121,15 +11127,15 @@ function feed(text) {
   if (form.stage === 'more') {
     if (/^(save|yes|y|ok|okay|done|confirm|do it|go ahead|save it|save now)$/.test(l)) { finishAdd(); return true; }
     if (/^(more|details?|add details|add more)$/.test(l)) { form.stage = 'opt'; nextAsk(); return true; }
-    if (/^(edit|change|change a field|modify)$/.test(l)) { const fs = E.f.filter(f => !(E.noEdit || []).includes(f.k) || f.t === 'list'); chips('Which field do you want to change?', [...fs.slice(0, 10).map(f => ({ label: f.l, fn: () => feed('field:' + f.k) })), { label: '⬅️ Back', fn: () => nextAsk() }]); return true; }
+    if (/^(edit|change|change a field|modify)$/.test(l)) { const fs = E.f.filter(f => !(E.noEdit || []).includes(f.k) || f.t === 'list'); chips('Which field do you want to change?', [...fs.slice(0, 10).map(f => ({ label: f.l, fn: () => step('field:' + f.k) })), { label: '⬅️ Back', fn: () => nextAsk() }]); return true; }
     if (/^field:/.test(l)) { const f = E.f.find(x => x.k === l.slice(6)); if (f) { form.cur = f; form.stage = 'opt'; form.one = 1; form.v[f.k] = undefined; askField(f); } return true; }
     const x = extract(E, text, {}); const ks = Object.keys(x).filter(k => entHas(E, k)); if (ks.length && ks.some(k => k !== E.ti || labelRx(E).includes(k))) { ks.forEach(k => { if (k !== E.ti || form.v[k] === undefined) form.v[k] = x[k]; }); say('Got it.', 'sys'); nextAsk(); return true; }
     say('Tap ✅ Save, ➕ Add details or ❌ Cancel. (You can also type e.g. "setup breakout".)', 'sys'); return true; }
   return false;
 }
 function askEditValue(f) {
-  const opts = f.t === 'enum' ? f.o.map(o => ({ label: o, fn: () => feed(o) })) : f.t === 'date' ? [['Today', 'today'], ['Tomorrow', 'tomorrow']].map(([l, v]) => ({ label: l, fn: () => feed(v) })) : [];
-  chips(`New ${f.l}?` + (f.t === 'enum' ? ` (${f.o.join(' / ')})` : ''), [...opts, { label: '❌ Cancel', fn: () => feed('cancel') }]);
+  const opts = f.t === 'enum' ? f.o.map(o => ({ label: o, fn: () => step(o) })) : f.t === 'date' ? [['Today', 'today'], ['Tomorrow', 'tomorrow']].map(([l, v]) => ({ label: l, fn: () => step(v) })) : [];
+  chips(`New ${f.l}?` + (f.t === 'enum' ? ` (${f.o.join(' / ')})` : ''), [...opts, { label: '❌ Cancel', fn: () => step('cancel') }]);
 }
 
 /* ---- explain: fields, options, steps (from the schema + APPMAP, never from the model) ---- */
@@ -11284,7 +11290,7 @@ function agent(raw, infoOnly) {
   if (/\b(follow ?ups?|what (?:did|do) i (?:miss|forget)|anything (?:i )?(?:missed|pending)|reminders? for me|notify me|inform me|what needs (?:my )?attention)\b/i.test(l) && !VERB.add.test(l)) { say(followUps()); return true; }
   if (MENTOR_PERSONAL.test(l) && !/\b(how (?:do|to|can) i (?:add|edit|create|delete|log|use)|where)\b/i.test(l) && !VERB.add.test(l) && !VERB.edit.test(l) && !VERB.del.test(l) && /(\?|mentor|coach|review|feedback|analy|improve|advice|tell me|help me|how am i|why)/i.test(l)) { say(mentorReport(l)); return true; }
   // explain / how-to about an entity: "what fields does a trade need", "how to edit a goal", "explain strategy", "options for task"
-  if ((/^(how|what|which|where|explain|tell me|guide|show me how|help me with|can you explain)\b/i.test(l) || /\?$/.test(l)) && !/\bhow (many|much)\b/i.test(l)) {
+  if ((/^(how|what|which|where|explain|tell me|guide|show me how|help me with|can you explain|options?|fields?|inputs?|details?|steps?)\b/i.test(l) || /\?$/.test(l)) && !/\bhow (many|much)\b/i.test(l)) {
     const ek = entOf(l, false), hasOp = /\b(add|create|make|edit|change|update|modify|rename|delete|remove|copy|duplicate|clone|log|record|fill|fields?|options?|available|need|required|steps?|use|work|do i|to)\b/i.test(l);
     if (ek && hasOp && !/\b(my|pending|overdue|summary|progress|total)\b.*\b(today|this|week|month)\b/i.test(l)) { say(entGuide(ek, l)); return true; } }
   // analysis of a tab's data
@@ -11337,10 +11343,10 @@ async function handle(text, opt) {
   if (!opt?.again) bubble(text, 'me'); const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
   if (/^(stop|quiet|stop listening)$/.test(l)) { expire(); stopVoice(); if (busy) stopAI(); return void bubble('Stopped.', 'ai', 'sys'); }
   if (pending) { if (YES.test(l)) return pending.settle(0); if (NO.test(l)) return pending.settle(pending.n - 1); expire(); }
+  if (form && !/^\//.test(text) && agent(text)) return;                                   // a typed answer to a follow-up question (so yes / ok never re-runs the last request)
   if (!opt?.again && YES.test(l) && lastReq) return handle(lastReq, { again: true });          // "do it" with nothing waiting: run my last request
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
-  if (form && !/^\//.test(text) && agent(text)) return;                                   // answering a follow-up question (add / edit form)
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
   let ask = null, mode = cfg.mode, m, aiOnlyAsk = false, forceAI = false;
   if ((m = text.match(/^\/([\w?]+)\s*([\s\S]*)$/))) {
