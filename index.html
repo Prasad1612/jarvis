@@ -1376,13 +1376,12 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 .llai-st{padding:6px 12px;font-size:11px;color:var(--text2);font-family:var(--mono)}
 .llai-bar{height:4px;margin:0 12px 4px;background:var(--bg4);border-radius:4px;overflow:hidden;display:none}
 .llai-bar>div{height:100%;width:0;background:var(--accent);transition:width .15s}
-.llai-ctx{display:flex;align-items:center;gap:8px;padding:0 12px 6px;min-height:14px}
-.llai-ctx-track{flex:1;height:3px;background:var(--bg4);border-radius:3px;overflow:hidden}
-.llai-ctx-fill{height:100%;width:0;border-radius:3px;background:var(--green);transition:width .25s ease,background .25s}
-.llai-ctx-lbl{font-family:var(--mono);font-size:10px;color:var(--text3);white-space:nowrap;min-width:72px;text-align:right}
-.llai-ctx.warn .llai-ctx-fill{background:var(--yellow)}
-.llai-ctx.hot .llai-ctx-fill{background:var(--red)}
-.llai-ctx.empty{opacity:.45}
+.llai-ctx{display:flex;align-items:center;gap:8px;padding:0 12px 5px;font-size:10px;color:var(--text2);font-family:var(--mono)}
+.llai-ctx .cb{flex:1;height:3px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.llai-ctx .cb>div{height:100%;width:0;background:var(--green);transition:width .25s,background .25s}
+.llai-ctx .ct{flex:0 0 auto;min-width:56px;text-align:right}
+.llai-ctx.big{padding:6px 0 2px;font-size:11px}.llai-ctx.big .cb{height:6px}
+.llai-ctx.big .cl{flex:0 0 auto;font-family:var(--font)}
 .llai-q{display:flex;gap:6px;padding:4px 12px 6px;flex-wrap:wrap}
 .llai-q button{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer}
 .llai-q button:hover{color:var(--text);border-color:var(--accent)}
@@ -9856,7 +9855,8 @@ const TABS = { dashboard: 'dashboard|home', analytics: 'analytics|charts|stats',
   styles: 'trading styles|styles', knowledge: 'market knowledge|knowledge', trading: 'trading|risk', journal: 'trade journal|trades', money: 'money|expenses|finance',
   learning: 'learning', calendar: 'calendar', strengths: 'strengths', stickynotes: 'notes|sticky notes', log: 'log|activity', settings: 'settings', motivation: 'motivation|quotes', market: 'market hub|market tab|market page' };
 const tabOf = s => { s = (s || '').trim().toLowerCase(); for (const k in TABS) if (TABS[k].split('|').includes(s)) return k; return null; };
-const findTabIn = s => { s = (s || '').toLowerCase(); for (const k in TABS) for (const a of TABS[k].split('|')) if (new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(s)) return k; return null; };
+const TAB_RX = Object.keys(TABS).map(k => [k, TABS[k].split('|').map(a => new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b'))]);   // built once, not on every message
+const findTabIn = s => { s = (s || '').toLowerCase(); for (const [k, rxs] of TAB_RX) for (const r of rxs) if (r.test(s)) return k; return null; };
 const activeTab = () => { const p = document.querySelector('.page.active'); return p ? p.id.replace('page-', '') : 'dashboard'; };
 const CAT = [[/food|lunch|dinner|breakfast|tea|coffee|snack|grocer|restaurant/, 'food'], [/rent/, 'rent'], [/petrol|fuel|bus|auto|uber|ola|cab|metro|train/, 'transport'],
   [/bill|recharge|electric|wifi|internet|water|gas/, 'bills'], [/medic|doctor|hospital|pharma/, 'health'], [/course|book|fees|school|class/, 'education'],
@@ -10560,41 +10560,50 @@ AI lists: "create 10 intraday checklist" (asks before saving). Keep long answers
 
 /* ---------- optional Gemma ---------- */
 let idleT = null, chatHist = [], busy = false;
-/* Markers that mean the 270M model is echoing the system prompt instead of answering. */
-const PARROT_MARK = /\b(APP GUIDE|ALL TABS|You are Life Ledger|PAGE\s*\(|AGENT:\s*parse|PURPOSE:|SCENE:|TAB Dashboard|CREATE:\s*No form|MUST fill|DATA\s*"dashboard")\b/i;
 /* How much prior chat the model sees: small on-device models keep it short; E2B / Gemini get a longer thread for follow-ups. */
 function chatBudget() {
-  if (useGem()) return { turns: 10, chars: 900, window: 6000, keepFull: 6 };
+  // turns = max recent exchanges kept in full; chars = max chars per message; window = total char budget for history
+  if (useGem()) return { turns: 10, chars: 900, window: 6000, keepFull: 6, sumN: 6, kwU: 8, kwA: 10 };      // Gemini: long window
   const id = window.LLAI?.activeId || cfg.eng2 || '';
-  if (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700, window: 4500, keepFull: 5 };
-  return { turns: 3, chars: 220, window: 900, keepFull: 2 };                     // Gemma 3 270M: tighter to stop prompt-echo
+  if (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700, window: 4500, keepFull: 5, sumN: 6, kwU: 8, kwA: 10 };  // Gemma 4 E2B
+  return { turns: 4, chars: 280, window: 1200, keepFull: 2, sumN: 3, kwU: 4, kwA: 5 };    // 270M: keep 2 turns in full, older ones squeezed to a few keywords                    // Gemma 3 270M
 }
-/* Pack long chats: extractive compression — keep newest turns full; fold older ones into short keyword summaries. */
+/* Extractive keyword summary: no paraphrasing, just the most telling words the text already contains (numbers, names, rare words), in original order. */
+const KW_STOP = new Set('a an the and or but if then so of to in on at by for with from as is are was were be been am do does did done have has had will would can could should may might must i me my mine we us our you your he she it its they them their this that these those there here what which who whom whose when where why how not no yes ok okay please just also very really about into out up down over under again more most some any all each other than too only own same such both few can t s don im ive id ill thanks thank hi hello hey tell show give let get got make want need like know think say said use using one two'.split(' '));
+function keyWords(text, n) {
+  const toks = String(text || '').replace(/https?:\/\/\S+/g, ' ').match(/[A-Za-z][A-Za-z'-]*|\d[\d.,:/%-]*/g) || [], freq = new Map(), first = new Map();
+  toks.forEach((w, i) => { const k = w.toLowerCase(); if (KW_STOP.has(k) || (k.length < 3 && !/\d/.test(k))) return; freq.set(k, (freq.get(k) || 0) + 1); if (!first.has(k)) first.set(k, { i, w }); });
+  const score = (k, f) => f * 2 + Math.min(k.length, 9) / 3 + (/\d/.test(k) ? 3 : 0) + (/^[A-Z]/.test(first.get(k).w) && first.get(k).i > 0 ? 1.5 : 0);
+  return [...freq].map(([k, f]) => [k, score(k, f)]).sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]).sort((a, b) => first.get(a).i - first.get(b).i).join(' ');
+}
+/* Pack long chats: keep the newest turns in full; fold older ones into a short summary so follow-ups still work without blowing the context. */
 function optimizeContext(messages, budget) {
   const b = budget || chatBudget();
   const list = (messages || []).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').trim() })).filter(m => m.content);
   if (!list.length) return [];
-  const clean = list.filter(m => !(m.role === 'assistant' && (PARROT_MARK.test(m.content) || /^\s*(PAGE|AGENT|PURPOSE|TAB |DATA "|ALL TABS)/i.test(m.content))));
-  clean.forEach(m => { m.content = m.content.slice(0, b.chars); });
-  const keepN = Math.max(2, (b.keepFull || 2) * 2);
-  if (clean.length <= keepN) {
-    let total = clean.reduce((n, m) => n + m.content.length, 0);
-    while (total > b.window && clean.length > 2) { const drop = clean.shift(); total -= drop.content.length; }
-    return clean;
+  // a summary pair made by an earlier pass is carried forward as-is (it used to be squeezed again, which wiped the real summary)
+  let carry = '';
+  if (list.length >= 2 && list[0].role === 'user' && list[0].content.startsWith('(Earlier keywords)')) { carry = list[0].content.replace(/^\(Earlier keywords\)\n?/, ''); list.splice(0, 2); }
+  if (!list.length) return carry ? [{ role: 'user', content: '(Earlier keywords)\n' + carry }, { role: 'assistant', content: 'OK.' }] : [];
+  const sumCap = Math.min(900, Math.floor(b.window * 0.25));
+  const wrap = txt => txt ? [{ role: 'user', content: '(Earlier keywords)\n' + txt }, { role: 'assistant', content: 'OK.' }] : [];
+  // hard cap each message
+  list.forEach(m => { m.content = m.content.slice(0, b.chars); });
+  const keepN = Math.max(2, (b.keepFull || 3) * 2);
+  if (list.length <= keepN) {
+    let total = list.reduce((n, m) => n + m.content.length, 0) + carry.length;
+    while (total > b.window && list.length > 2) { const drop = list.shift(); total -= drop.content.length; }
+    return [...wrap(carry.slice(-sumCap)), ...list];
   }
-  const old = clean.slice(0, -keepN), recent = clean.slice(-keepN);
+  const old = list.slice(0, -keepN), recent = list.slice(-keepN);
   const bits = [];
   for (let i = 0; i < old.length; i += 2) {
     const u = old[i], a = old[i + 1];
-    const key = s => (String(s || '').match(/\b([A-Za-z]{3,}|\d[\d,.]*)\b/g) || []).slice(0, 8).join(' ');
-    const us = key(u && u.role === 'user' ? u.content : u?.content).slice(0, 60);
-    const as = key(a?.content).slice(0, 70);
-    if (us || as) bits.push((us ? 'U:' + us : '') + (as ? '→A:' + as : ''));
+    const us = keyWords(u ? u.content : '', b.kwU || 6), as = keyWords(a ? a.content : '', b.kwA || 8);
+    if (us || as) bits.push((us ? 'U: ' + us : '') + (as ? ' → A: ' + as : ''));
   }
-  const summary = bits.slice(-8).join(' | ').slice(0, Math.min(480, Math.floor(b.window * 0.22)));
-  const packed = [];
-  if (summary) packed.push({ role: 'user', content: '(Earlier, compressed) ' + summary }, { role: 'assistant', content: 'OK.' });
-  packed.push(...recent);
+  const summary = ((carry ? carry + ' | ' : '') + bits.slice(-(b.sumN || 6)).join(' | ')).slice(-sumCap);
+  const packed = [...wrap(summary), ...recent];
   let total = packed.reduce((n, m) => n + m.content.length, 0);
   while (total > b.window && packed.length > 4) {
     const idx = packed[0].content.startsWith('(Earlier') ? 2 : 0;
@@ -10615,67 +10624,46 @@ function histForAI(mode, howto) {
 function pushChat(userText, aiText) {
   const b = chatBudget(), u = String(userText || '').slice(0, b.chars * 2), a = String(aiText || '').slice(0, b.chars);
   chatHist = [...chatHist, { role: 'user', content: u }, { role: 'assistant', content: a }].slice(-(Math.max(b.turns, 12) * 2));
-  paintCtx();
+  updCtx();
 }
-function ctxLimitTokens() {
-  if (useGem()) return 8192;
-  if (window.LLAI?.ctx) return window.LLAI.ctx;
-  const id = window.LLAI?.activeId || cfg.eng2 || '';
-  if (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return 4096;
-  return 1024;
-}
-function ctxUsage() {
-  const b = chatBudget();
-  const packed = optimizeContext(chatHist.slice(-(b.turns * 2)), b);
-  const histChars = packed.reduce((n, m) => n + (m.content || '').length, 0);
-  const usedTok = Math.max(0, Math.ceil((histChars + 420) / 3.2));
-  const limitTok = ctxLimitTokens();
-  const reserve = (window.LLAI?.activeId === 'e2b' || useGem()) ? 512 : 220;
-  const answerRoom = Math.max(80, Math.min(MODES[cfg.mode]?.tokens || 160, Math.floor(limitTok / 2)));
-  const usable = Math.max(300, limitTok - reserve - answerRoom);
-  const pct = Math.min(100, Math.round((usedTok / usable) * 100));
-  return { pct, usedTok, usable, limitTok, turns: Math.floor(chatHist.length / 2), packed: packed.length };
-}
-function paintCtx() {
-  const box = $('llAiCtx'), fill = $('llAiCtxF'), lbl = $('llAiCtxL');
-  if (!box || !fill || !lbl) return;
-  const u = ctxUsage();
-  fill.style.width = u.pct + '%';
-  lbl.textContent = u.usedTok + '/' + u.usable;
-  box.classList.toggle('empty', u.pct < 3);
-  box.classList.toggle('warn', u.pct >= 70 && u.pct < 90);
-  box.classList.toggle('hot', u.pct >= 90);
-  box.title = 'Context tokens ~' + u.usedTok + ' / ' + u.usable + ' usable (model limit ' + u.limitTok + ', ' + u.turns + ' turns, packed ' + u.packed + '). Older chat is compressed.';
-}
-async function gpuMetrics() {
+const setSt = s => { if ($('llAiSt')) $('llAiSt').textContent = s; if (!/\(⏹ to stop\)$/.test(s)) updCtx(); };
+/* ---- Context bar: tokens used (system overhead + chat history the model would get) vs usable window ---- */
+let ctxT = 0, ctxMemo = { k: '', t: 0, v: 0 };
+function updCtx() { clearTimeout(ctxT); ctxT = setTimeout(updCtxNow, 120); }
+function updCtxNow() {
+  const a = $('llAiCtx'), b = $('llAiCtx2'); if (!a && !b) return;
   try {
-    if (!navigator.gpu) return '';
-    const a = await navigator.gpu.requestAdapter();
-    if (!a) return 'WebGPU: no adapter';
-    const i = a.info || {};
-    const lim = a.limits || {};
-    const parts = ['WebGPU yes'];
-    if (i.vendor || i.architecture) parts.push([i.vendor, i.architecture].filter(Boolean).join(' '));
-    if (lim.maxStorageBufferBindingSize) parts.push('buf ' + Math.round(lim.maxStorageBufferBindingSize / 1048576) + 'MB');
-    if (a.features && a.features.has('shader-f16')) parts.push('f16');
-    return parts.join(' · ');
-  } catch (e) { return 'WebGPU: error'; }
+    const TPC = 3.2, tok = c => Math.ceil(c / TPC), gem = useGem(), loaded = !!window.LLAI?.loaded;
+    const rich = !!(window.LLAI?.features?.rich), eng = gem ? 'Gemini API' : (window.LLAI?.active?.label || 'no model loaded');
+    const limit = gem ? 1048576 : (window.LLAI?.ctx || 1024), reserve = (gem || rich) ? 512 : 220;
+    const usable = Math.max(100, limit - reserve - 40);
+    const tab = activeTab(), mode = cfg.mode;
+    let sysChars = 0;
+    const ck = tab + '|' + mode + '|' + limit + '|' + gem;
+    if (ctxMemo.k === ck && Date.now() - ctxMemo.t < 4000) sysChars = ctxMemo.v;
+    else { try { sysChars = mode === 'deep' ? buildContext(tab, limit, mode).length : tabCtx(tab).length + 420; } catch (e) { sysChars = 420; } ctxMemo = { k: ck, t: Date.now(), v: sysChars }; }
+    const hist = histForAI(mode, false), sum = hist.length && hist[0].content.startsWith('(Earlier');
+    const histChars = hist.reduce((n, m) => n + m.content.length + 8, 0);
+    const sysT = tok(sysChars), histT = tok(histChars), used = sysT + histT;
+    const pct = Math.min(100, Math.round(used / usable * 100)), col = pct >= 90 ? 'var(--red)' : pct >= 70 ? 'var(--yellow)' : 'var(--green)';
+    const kept = Math.max(0, Math.floor((hist.length - (sum ? 2 : 0)) / 2)), total = Math.floor(chatHist.length / 2);
+    const fmt = n => n >= 10000 ? Math.round(n / 1000) + 'k' : String(n);
+    const label = fmt(used) + '/' + fmt(usable);
+    const tip = `Context: ${used} of ${usable} usable tokens (${pct}%)\nModel limit: ${limit} tokens${loaded || gem ? '' : ' (assumed, model not loaded)'}\nTurns kept: ${kept} of ${total}${sum ? ' (older turns compressed)' : ''}`;
+    [a, b].forEach(el => { if (!el) return; const f = el.querySelector('.cb>div'); f.style.width = pct + '%'; f.style.background = col; el.querySelector('.ct').textContent = label; el.title = tip; });
+    const i = $('llAiCtxInfo');
+    if (i) i.textContent = `Engine: ${eng}\nUsed: ${used} tokens (${pct}%) = system ${sysT} + chat history ${histT}\nUsable: ${usable} tokens = model limit ${limit} − reply reserve ${reserve} − 40 safety\nTurns kept: ${kept} of ${total}${sum ? ' (older turns folded into a short summary)' : ''}\nCounts are estimates (about ${TPC} characters per token).`, i.style.whiteSpace = 'pre-wrap';
+  } catch (e) {}
 }
-const setSt = s => { if ($('llAiSt')) $('llAiSt').textContent = s; paintCtx(); };
 const setProg = pct => { const b = $('llAiBar'), f = $('llAiBarF'); if (!b || !f) return; b.style.display = pct > 0 && pct < 100 ? 'block' : 'none'; f.style.width = (pct || 0) + '%'; };
 const fmtErr = e => e?.message || String(e);
 const fmtMB = b => (b / 1048576).toFixed(1) + ' MB';
 const hooks = () => { if (!window.LLAI) throw new Error('llai-engine.js is missing. Upload it next to index.html.'); LLAI.hooks.status = setSt; LLAI.hooks.progress = setProg; };
 
 async function checkCache() {
-  const el = $('llAiCache'); if (!el) return;
-  try {
-    el.style.whiteSpace = 'pre-wrap';
-    let t = window.LLAI ? await LLAI.info() : '⚠️ llai-engine.js not loaded';
-    try { const g = await gpuMetrics(); if (g) t += '\n' + g; } catch (e) {}
-    try { const u = ctxUsage(); t += '\nContext: ~' + u.usedTok + '/' + u.usable + ' tokens (limit ' + u.limitTok + ')'; } catch (e) {}
-    el.textContent = t;
-  } catch (e) { el.textContent = 'Model status unavailable: ' + fmtErr(e); }
+  updCtx(); const el = $('llAiCache'); if (!el) return;
+  try { el.style.whiteSpace = 'pre-wrap'; el.textContent = window.LLAI ? await LLAI.info() : '⚠️ llai-engine.js not loaded'; }
+  catch (e) { el.textContent = 'Model status unavailable: ' + fmtErr(e); }
 }
 let lastDropped = '';
 const lopt = () => ({ url: fixHfUrl(cfg.curl), token: cfg.tok, vision: cfg.vis, audio: cfg.aud, mtp: cfg.mtp });
@@ -10684,10 +10672,7 @@ async function load() {
   if (location.protocol === 'file:') throw new Error('Open via https:// or http://localhost (file:// blocks AI workers and storage).');
   hooks(); navigator.storage?.persist?.();
   await LLAI.load(cfg.eng2, lopt());
-  const f = LLAI.features;
-  let gpu = ''; try { gpu = await gpuMetrics(); } catch (e) {}
-  setSt('Ready (' + LLAI.active.label + ')' + (f.rich ? ' · 🧠' + (f.vision ? ' 🖼️🎬' : '') + (f.audio ? ' 🎧' : '') + (f.mtp ? ' ⚡' : '') : '') + (gpu ? ' · ' + gpu : ''));
-  setProg(0); paintCtx(); checkCache();
+  const f = LLAI.features; setSt('Ready (' + LLAI.active.label + ')' + (f.rich ? ' · 🧠' + (f.vision ? ' 🖼️🎬' : '') + (f.audio ? ' 🎧' : '') + (f.mtp ? ' ⚡' : '') : '')); setProg(0); checkCache();
   if (f.rich && f.dropped && f.dropped.length) { const k = f.dropped.join('|'); if (k !== lastDropped) { lastDropped = k; say('ℹ️ Not available on this device/browser: ' + f.dropped.join('; ') + '. Everything else works.', 'sys'); } }
 }
 async function unload() {
@@ -10731,13 +10716,8 @@ async function gen(build, o = {}) {              // one place that talks to the 
 function stopAI() { stopped = true; try { gemAbort?.abort(); } catch (e) {} try { window.LLAI?.abort(); } catch (e) {} try { window.NativeLLM?.cancel?.(); } catch (e) {} setSt('Stopping…'); }
 const setBusyUI = on => { const b = $('llAiGo'); if (b) { b.textContent = on ? '⏹' : '➤'; b.classList.toggle('stop', on); b.title = on ? 'Stop' : 'Send'; } };
 const bigModel = () => useGem() || window.LLAI?.activeId === 'e2b';
-const loopy = (full, tokens) => {
-  const s = String(full);
-  if (typeof PARROT_MARK !== 'undefined' && PARROT_MARK.test(s) && s.length > 120) return true;
-  const L = s.split('\n').map(x => x.trim().toLowerCase()).filter(x => x.length > 3), c = {};
-  for (const x of L) { c[x] = (c[x] || 0) + 1; if (c[x] >= 3) return true; }
-  return s.length > (bigModel() ? 24000 : Math.max(600, (tokens || 160) * 7));
-};
+const loopy = (full, tokens) => { const L = String(full).split('\n').map(x => x.trim().toLowerCase()).filter(x => x.length > 3), c = {}; for (const x of L) { c[x] = (c[x] || 0) + 1; if (c[x] >= 3) return true; }
+  return full.length > (bigModel() ? 24000 : Math.max(600, (tokens || 160) * 7)); };      // small models can loop forever (and the native Android engine ignores the token limit): cut repeats and runaway length
 function humanizeAiJson(raw, label) {
   const t = String(raw || '').replace(/```(?:json)?/g, '').trim();
   let o = null; try { o = JSON.parse(t); } catch (e) { const m = t.match(/\{[\s\S]*\}/); if (m) try { o = JSON.parse(m[0]); } catch (e2) {} }
@@ -10754,7 +10734,7 @@ function humanizeAiJson(raw, label) {
 async function streamAI(build, o = {}) {         // live AI bubble with timer; returns { d, out, error }
   if (busy) { say('Still answering. Tap ⏹ to stop it first.', 'sys'); return null; }
   const d = bubble('…', 'ai', 'ai'); d.firstChild.textContent = TAGS.ai + (o.label ? ' · ' + o.label : ''); if (o.hide) d.body.textContent = '✍️ Gemma is working on it…';
-  const t0 = Date.now(); let first = false, cut = false, think = null; setBusyUI(true);
+  const t0 = Date.now(); let first = false, cut = false, think = null, lastPaint = 0, lastLoop = 0, lastTh = 0; setBusyUI(true);
   const secs = () => Math.round((Date.now() - t0) / 1000);
   const thinkUI = (txt, live) => {                                   // 🧠 collapsible box above the answer; open while the model thinks, folds when the answer starts
     if (o.hide || !o.think || !cfg.showthink || !txt) return;
@@ -10766,8 +10746,10 @@ async function streamAI(build, o = {}) {         // live AI bubble with timer; r
   const tick = setInterval(() => { const th = think && think.live; setSt((th ? 'Thinking… ' : first ? 'Writing… ' : 'Reading your data… ') + secs() + 's  (⏹ to stop)'); if (th) think.sm.innerHTML = '<span class="dot"></span> Thinking… ' + secs() + 's'; }, 500);
   try {
     const out = await gen(build, { tokens: o.tokens, temp: o.temp, json: o.json, think: o.think && !o.hide, media: o.media,
-      onThought: (t, live) => { thinkUI(t, live); if (t.length > 9000 && !cut) { cut = true; stopAI(); } },       // a model that never stops thinking is cut off
-      onChunk: full => { first = true; thinkDone(); if (!o.hide) d.body.textContent = full; $('llAiLog').scrollTop = 1e9; if (!cut && loopy(full, o.tokens)) { cut = true; stopAI(); } } });
+      onThought: (t, live) => { const n = Date.now(); if (live === false || n - lastTh >= 60) { lastTh = n; thinkUI(t, live); } if (t.length > 9000 && !cut) { cut = true; stopAI(); } },       // a model that never stops thinking is cut off
+      onChunk: full => { first = true; thinkDone(); const n = Date.now();      // paint ~20x/s and check for loops ~4x/s instead of on every token; the final text is always written when the answer ends
+        if (!o.hide && n - lastPaint >= 50) { lastPaint = n; d.body.textContent = full; $('llAiLog').scrollTop = 1e9; }
+        if (!cut && n - lastLoop >= 250) { lastLoop = n; if (loopy(full, o.tokens)) { cut = true; stopAI(); } } } });
     if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = cut ? '✂️ The model kept thinking without answering, so I stopped it. Try again, or switch 🧠 Think off.' : '⏹ Stopped.'; thinkDone(); setSt('Ready'); return { d, out: '', error: true }; }
     let fin = out; if (cut) { const seen = new Set(); fin = out.split('\n').slice(0, -1).filter(x => { const k = x.trim().toLowerCase(); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join('\n').trim() || out; }
     if (o.hide && !stopped) {
@@ -10800,7 +10782,7 @@ const bubble = (t, who, src) => {
   const b = $('llAiLog'), d = document.createElement('div'); d.className = 'llai-m ' + who;
   if (who === 'ai') { const g = document.createElement('div'); g.className = 'llai-tag ' + (src || 'sys'); g.textContent = TAGS[src || 'sys']; d.appendChild(g); }
   const body = document.createElement('div'); body.textContent = t; d.appendChild(body); d.body = body;
-  b.appendChild(d); b.scrollTop = b.scrollHeight; return d;
+  b.appendChild(d); while (b.childElementCount > 300) b.firstElementChild.remove(); b.scrollTop = b.scrollHeight; if (who === 'me') updCtx(); return d;
 };
 const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); speak(t); return d; };
 
@@ -10914,16 +10896,8 @@ function guideAnswer(q) {
   const g = guideFor(q, 1)[0]; if (!g) return ''; const dt = appDetail(g.t, q); return `📖 ${g.n}: ${g.a}${dt ? '\n\n' + dt : ''}\n\n👉 ${g.q[1]}`;
 }
 const echoes = (out, ctx) => { const w = String(out).toLowerCase().match(/[a-z0-9']+/g) || [], c = ' ' + String(ctx).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
-  if (w.length < 8) return false; let hit = 0, tot = 0; for (let i = 0; i + 4 <= w.length; i++) { tot++; if (c.includes(' ' + w.slice(i, i + 4).join(' ') + ' ')) hit++; } return tot > 0 && hit / tot > 0.45; };
-const PARROT = /^\s*(APP GUIDE|DATA\b|ALL TABS|You are Life Ledger|Question:|Q:\s|Today:\s*20|PAGE\s*\(|AGENT:\s*|PURPOSE:|SCENE:|TAB\s+\w+)/i;
-function cleanEcho(out) {
-  let t = String(out || '').trim();
-  if (!t) return t;
-  const cut = t.search(/\n(?:Okay|OK|Hi|Hello|Sure|Here|Your|Today you|Prasad)[,!.:\s]/i);
-  if (PARROT_MARK.test(t) && cut > 40) t = t.slice(cut).trim();
-  t = t.split('\n').filter(ln => !/^\s*(PAGE|AGENT|PURPOSE|SCENE|TAB |CREATE:|EDIT:|DELETE:|OPEN:|MUST:|OPT:|ENTITY:|DATA n=|DATA:|ALL TABS|APP GUIDE)/i.test(ln)).join('\n').trim();
-  return t;
-}
+  if (w.length < 8) return false; let hit = 0, tot = 0; for (let i = 0; i + 4 <= w.length; i++) { tot++; if (c.includes(' ' + w.slice(i, i + 4).join(' ') + ' ')) hit++; } return tot > 0 && hit / tot > 0.55; };
+const PARROT = /^\s*(APP GUIDE|DATA\b|ALL TABS|You are Life Ledger|Question:|Q:\s)/i;
 async function aiQuotes(text, useAI) {            // draft quotes (Gemma if allowed, built-in bank tops up or replaces), you confirm, then rules save them to Motivation
   const l = text.toLowerCase(), n = Math.min(10, Math.max(1, +((l.match(/\b(\d{1,2})\b/) || [])[1]) || 3)), cat = qCat(l);
   const topic = text.replace(/\b(please|create|make|generate|write|give|add|need|want|get|draft|suggest|me|a|an|the|new|some|in|to|for|on|of|about|and|motivation|motivational|tab|page|quotes?|items?)\b/gi, ' ').replace(/\b\d{1,2}\b/g, ' ').replace(/[.:,]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -10944,57 +10918,48 @@ async function aiQuotes(text, useAI) {            // draft quotes (Gemma if allo
   choice(`Save these ${items.length} ${cat} quote${items.length > 1 ? 's' : ''} to Motivation?` + (useAI && fromAI < items.length ? `\n(Gemma wrote ${fromAI}; the rest come from the built-in list.)` : useAI ? '' : '\n(From the built-in list. Tap "Ask Gemma instead" for AI-written ones.)') + '\n' + items.map((x, i) => `${i + 1}. ${x}`).join('\n'), opts, 'rule');
 }
 async function runAI(q, mode = cfg.mode, noGuide) {
-  if (!noGuide && cfg.route !== 'ai') { const ga = guideAnswer(q); if (ga) return say(ga, 'rule'); }
+  if (!noGuide && cfg.route !== 'ai') { const ga = guideAnswer(q); if (ga) return say(ga, 'rule'); }   // AI only: the model answers (it still gets the app guide as context)
   const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !conceptAsk(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
-  const uname = userNameFact();
-  const nameLine = uname ? ` The user's name is ${uname}; address them by name when natural.` : '';
-  const small = !useGem() && (window.LLAI?.activeId || cfg.eng2 || '') !== 'e2b';
-  let sys = howto ? `You are Life Ledger Assistant.${nameLine} Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a} ${appDetail(x.t, q)}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
-    : plan ? (small
-      ? `You are Life Ledger Assistant.${nameLine} Answer the question using ONLY the DATA below. Reply in 2-5 short sentences. Do not copy the DATA block. Do not invent numbers.\nDATA:\n` + (tabData(tab).lines || '').slice(0, 700)
-      : buildContext(tab, window.LLAI?.ctx || 1024, mode))
+  // 1) how-to / "what is this tab" questions: answer from the app guide (facts + a sample answer to copy the style from)
+  // 2) planner-data questions: DATA snapshot  3) everything else: tiny prompt (a 270M model drifts when flooded with unrelated text)
+  let sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a} ${appDetail(x.t, q)}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
+    : plan ? buildContext(tab, window.LLAI?.ctx || 1024, mode)
     : (() => { const sp = SPEC[tab] || SPEC.dashboard, ex = sp.ex.slice(0, 2).map(e => '"' + e[1] + '"').join(', ');
-        return `You are Life Ledger Assistant.${nameLine} Answer directly in English, short and friendly. Never invent user data. If they want to create/edit/delete, give one exact chat command.\nToday is ${addDays(0)}. Open tab: ${tabLabel(tab)}.\nCommands: ${ex}.`; })();
+        return `You are Life Ledger Assistant inside a personal planner (tasks, goals, habits, money, diary, trading, checklists). Answer the user's question directly, in English (single-word greetings like "Hi" → reply in English), short and friendly. Use recent chat for follow-ups ("that", "it", "and also"). Never invent the user's data. You cannot change data yourself — if they want to create/edit/delete/copy, give the exact command from PAGE below (or say which field is still missing). PAGE has every field and action for the open tab.
+PAGE:
+${tabCtx(tab)}
+Examples of commands on this app: ${ex}. If unsure, say so briefly. Today is ${addDays(0)}.`; })();
   const mentor = !howto && (MENTOR_Q.test(q) || /\b(mentor|coach)\b/i.test(q));
   if (mentor) { sys += '\n' + MENTOR; if (!plan) { try { sys += '\nUser trading data:\n' + (tabData('journal').lines + '\n' + tabData('trading').lines).slice(0, 420); } catch (e) {} } }
   const hist = histForAI(mode, howto);
-  const ask = howto ? `Q: ${cq}\nA:` : plan ? `Answer ONLY this question using the DATA. Question: ${cq}` : `${cq}\n(${M.hint})`;
-  let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : (small && plan ? Math.min(M.tokens, 140) : M.tokens), temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat'), think: cfg.think && !howto });
+  const ask = howto ? `Q: ${cq}\nA:` : plan ? `${M.hint}\nAnswer ONLY the question below, using the DATA above.\nQuestion: ${cq}` : `${cq}\n(${M.hint})`;
+  let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : M.tokens, temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat'), think: cfg.think && !howto });
   if (!r || r.error || !r.out) return;
-  let cleaned = cleanEcho(r.out);
-  const wasParrot = PARROT.test(r.out) || PARROT_MARK.test(r.out) || echoes(r.out, sys + ' ' + ask) || (cleaned.length < 12 && r.out.length > 80);
-  if (wasParrot) {
-    const r2 = await streamAI(() => [{ role: 'user', content: (uname ? uname + ', ' : '') + `answer in 2 short sentences only. Question: ${cq}` }], { tokens: Math.min(M.tokens, 120), temp: .25, label: M.name + ' · retry' });
-    if (r2 && !r2.error && r2.out && !(PARROT.test(r2.out) || PARROT_MARK.test(r2.out) || echoes(r2.out, ask))) {
-      r.d.body.textContent = cleanEcho(r2.out);
-      r.d.firstChild.textContent = TAGS.ai + ' · ' + M.name + ' · retry';
-      r.out = cleanEcho(r2.out);
+  if (PARROT.test(r.out) || echoes(r.out, sys + ' ' + ask)) {   // model echoed the prompt: keep the AI text, retry once, and show a short warning (never hide the model output)
+    const firstOut = r.out;
+    r.d.firstChild.textContent = TAGS.ai + ' · ' + M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat') + ' · ⚠️ may have repeated instructions';
+    const r2 = await streamAI(() => [{ role: 'user', content: `${cq}\n(${M.hint})` }], { tokens: M.tokens, temp: .3, label: M.name + ' · retry' });
+    if (r2 && !r2.error && r2.out && !(PARROT.test(r2.out) || echoes(r2.out, ask))) {
+      // keep both: first (flagged) + cleaner retry
+      say('⚠️ The first reply looked like it repeated the prompt. Showing the AI retry below as well.', 'sys');
+      r = r2;
     } else {
+      // still weak: keep AI output and append a short data hint, do not replace the bubble
       const fb = isPlanner(q) ? formatAnalysis(tab) : (guideAnswer(q) || (findTabIn(q) ? tabDossier(findTabIn(q), true) : '') || '');
       if (fb) {
-        r.d.firstChild.textContent = TAGS.ai + ' · data';
-        r.d.body.textContent = (uname ? uname + ', here is your snapshot:\n\n' : '') + fb;
-        r.out = r.d.body.textContent;
+        const warn = document.createElement('div'); warn.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:12px;color:var(--text2)';
+        warn.innerHTML = '<b style="color:var(--yellow)">ℹ️ From your data (model may have echoed the prompt):</b><br>' + esc(fb).replace(/\n/g, '<br>');
+        r.d.appendChild(warn);
       } else {
-        r.d.body.textContent = cleaned.length > 12 ? cleaned : 'I could not form a clear answer. Try "summarize this tab" or /deep.';
-        r.out = r.d.body.textContent;
+        say('⚠️ The model may have repeated its instructions. The AI text above is kept as-is. Try /deep or rephrase.', 'sys');
       }
+      r.out = firstOut;
     }
-  } else if (cleaned !== r.out) {
-    r.d.body.textContent = cleaned;
-    r.out = cleaned;
   }
   pushChat(cq, r.out);
   speak(r.out.slice(0, 400));
   if (r.out.length > 200 || mode === 'deep') attachActions(r.d, r.out, { q, tab, mode, src: 'ai' });
-}
-function userNameFact() {
-  try {
-    const f = (mem.facts || []).find(x => /(?:user'?s? name|my name|call me)\s*(?:is|=)?\s*([A-Za-z][A-Za-z .'-]{1,40})/i.test(x.t));
-    if (f) { const m = f.t.match(/(?:is|=|:)\s*([A-Za-z][A-Za-z .'-]{1,40})/i) || f.t.match(/\b([A-Z][a-z]{1,20})\b/); return m ? m[1].trim() : ''; }
-  } catch (e) {}
-  return '';
 }
 async function aiChecklist(text) {                 // AI drafts the items, YOU confirm, then rules insert them
   const n = Math.min(15, Math.max(3, +((text.match(/\b(\d{1,2})\b/) || [])[1]) || 8)), kind = ckKind(text.toLowerCase());
@@ -11227,43 +11192,26 @@ function builtinDraft(ek, topic, n) {
     case 'knowledge': return { topic: tp ? cap1(tp) : 'Support turns into resistance after a break', text: 'Draft written by the assistant. Add your own chart example and what you observed.', action: 'Look for this on 3 charts this week' };
   } return {};
 }
-const ACT_RX = /^(?:please\s+|pls\s+|can you\s+|could you\s+|i (?:want|need) to\s+|let'?s\s+)?(create|add|make|new|log|record|generate|draft|write|edit|change|update|modify|rename|set|delete|remove|erase|copy|duplicate|clone)\b/i;
+const ACT_RX = /^(?:please\s+|pls\s+|can you\s+|could you\s+)?(create|add|make|new|log|record|generate|draft|write|edit|change|update|modify|rename|set|delete|remove|erase|copy|duplicate|clone)\b/i;
 const isGemmaAction = t => ACT_RX.test(t.trim()) && !/\?\s*$/.test(t.trim());
-/* Actions: the app (rules) does the work. Gemma 3 270M is only used to draft free text when already loaded. */
+/* "/gemma create|edit|delete ...": Gemma does the understanding / writing, the app CHECKS it (field types, allowed values, record exists), you confirm, then the related tabs are updated and re-checked */
 async function gemmaAct(raw) {
-  const text = raw.trim().replace(/[“”"]/g, '');
-  if (agent(text)) return;
-  const V = ACT_RX.exec(text)?.[1].toLowerCase(), isAdd = /^(create|add|make|new|log|record|generate|draft|write)$/.test(V || '');
+  const text = raw.trim().replace(/[“”"]/g, ''), V = ACT_RX.exec(text)?.[1].toLowerCase(), isAdd = /^(create|add|make|new|log|record|generate|draft|write)$/.test(V);
   let ek = entOf(text.replace(ACT_RX, ''), false);
+  // "trading journal of TCS…" / "trade journal …" → trade even when wording is loose
   if (!ek && isAdd && /trad(?:e|ing)\s*journal|journal\s+(?:of|for|entry)|log\s+(?:a\s+)?trade/i.test(text)) ek = 'trade';
-  if (!ek) ek = TAB_ENT[activeTab()] || null;
-  if (isAdd && ek && DRAFTABLE.has(ek)) {
-    const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').trim();
-    bubble('🧭 Filling ' + ENT[ek].n + ' from your words. Confirm before save.', 'ai', 'sys');
-    startAdd(ek, body); return;
-  }
-  if (isAdd && ek && (ek === 'trade' || ek === 'money' || ek === 'watch' || ek === 'task' || ek === 'goal' || ek === 'habit')) {
-    const fromText = extract(ENT[ek], text, {});
-    if (Object.keys(fromText).length) {
-      form = { op: 'add', ek, v: fromText, stage: 'req', skipped: new Set(), opt: [], auto: Object.keys(fromText), topic: text, n: 0, drafted: false };
-      return nextAsk();
-    }
-    if (window.LLAI?.loaded || useGem()) {
-      bubble('🧭 Reading your sentence against the ' + ENT[ek].n + ' form…', 'ai', 'sys');
-      const filled = await aiFillFromText(ek, text);
-      if (filled) { form = { op: 'add', ek, v: filled, stage: 'more', skipped: new Set(), opt: [], auto: Object.keys(filled), topic: text, n: 0, drafted: true, gotAI: Object.keys(filled) }; return nextAsk(); }
-    }
+  if (isAdd && ek && DRAFTABLE.has(ek)) { const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').trim(); bubble('🧭 Gemma will write the ' + ENT[ek].n + '. The app checks every field before saving.', 'ai', 'sys'); startAdd(ek, body); return; }
+  // Trade / money / watch need numbers or symbols from the user: ask Gemma for JSON from the full form schema, then open the confirm flow
+  if (isAdd && ek && (ek === 'trade' || ek === 'money' || ek === 'watch' || ek === 'task')) {
+    bubble('🧭 Gemma reads your sentence against the full ' + ENT[ek].n + ' form (JSON). You confirm before anything is saved.', 'ai', 'sys');
+    const filled = await aiFillFromText(ek, text);
+    if (filled) { form = { op: 'add', ek, v: filled, stage: 'more', skipped: new Set(), opt: [], auto: Object.keys(filled), topic: text, n: 0, drafted: true, gotAI: Object.keys(filled) }; return nextAsk(); }
     return startAdd(ek, text.replace(ACT_RX, '').trim());
   }
-  if (/^(edit|change|update|modify|rename|set)$/.test(V || '') && ek) {
-    const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').replace(/\s+/g, ' ').trim();
-    return startEdit(ek, body, text);
-  }
-  if (/^(delete|remove|erase)$/.test(V || '') && ek) return startDelete(ek, text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').trim());
-  if (/^(copy|duplicate|clone)$/.test(V || '') && ek) return startCopy(ek, text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').trim());
-  if ((window.LLAI?.loaded || useGem()) && await brainAct(text)) return;
-  if (ek) { entMenu(ek); return; }
-  say('I could not turn that into an action. Try:\n• add task call mom tomorrow 6 pm\n• log trade TCS long entry 1500 exit 1520 qty 10\n• delete rule revenge\n• summarize goals\nOr type a tab name (e.g. checklist) for Create / Edit / Copy / Delete / Guide.', 'sys');
+  if (/^(edit|change|update|modify|rename|set)$/.test(V) && ek) { const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').replace(/\s+/g, ' ').trim(); bubble('🧭 Gemma will work out which fields change. The app checks them before saving.', 'ai', 'sys'); return startEdit(ek, body, text); }
+  if (await brainAct(text)) return;
+  if (agent(text)) return;                                               // Gemma could not rephrase it: the app's own parser still tries
+  say('I could not turn that into an action. Try: "/gemma create checklist for options trading", "/gemma log trade TCS long entry 1500 exit 1900 qty 10", "/gemma delete rule revenge".', 'sys');
 }
 /* Give Gemma the full page form as JSON schema + the user sentence; parse the reply into validated fields. */
 async function aiFillFromText(ek, text) {
@@ -11648,16 +11596,14 @@ function entMenu(ek) {
     [{ label: '➕ Create', fn: () => startAdd(ek, '') }, { label: '✏️ Edit', fn: () => startEdit(ek, '') }, { label: '📑 Copy', fn: () => startCopy(ek, '') }, { label: '🗑 Delete', fn: () => startDelete(ek, '') }, { label: '📃 List', fn: () => listRecs(ek, '') },
       { label: '📊 Analyse', fn: () => say(ek === 'trade' || ek === 'strategy' || ek === 'rule' ? mentorReport('') : formatAnalysis(E.tab)) }, { label: '❓ Guide', fn: () => say(entGuide(ek, 'how to add')) }, { label: '📄 Open page', fn: () => { switchTab(E.tab); say('Opened ' + pagePath(E.tab) + '.', 'sys'); } }]);
 }
-const RULE_OK = new Set(Object.keys(ENT));
+const RULE_OK = new Set(['task', 'goal', 'habit', 'money', 'diary', 'note', 'learning', 'watch', 'quote']);
 function agentFirst(raw) {
-  if (PAGE_RX.test(raw) || /^(?:what is|what's|tell me about|explain|describe|about)\s+(?:the\s+|my\s+)?[\w &-]+\s+(?:tab|page|section)\??$/i.test(raw.trim())) return true;
-  const t = raw.trim().replace(/[.!?]+$/, '');
-  if (ACT_RX.test(t) && !/\?\s*$/.test(t)) return true;
-  const V = VERB.copy.test(t) ? 'copy' : VERB.del.test(t) ? 'del' : VERB.edit.test(t) ? 'edit' : VERB.add.test(t) ? 'add' : VERB.list.test(t) ? 'list' : null; if (!V) return false;
-  const body = t.replace(VERB[V], '').trim(), ek = entOf(body, false); if (!ek) return true;
+  if (PAGE_RX.test(raw) || /^(?:what is|what's|tell me about|explain|describe|about)\s+(?:the\s+|my\s+)?[\w &-]+\s+(?:tab|page|section)\??$/i.test(raw.trim())) return true;                      // sentences the old regex rules would misread (e.g. "add trade" -> a task called "trade") go to the agent first
+  const t = raw.trim().replace(/[.!?]+$/, ''); const V = VERB.copy.test(t) ? 'copy' : VERB.del.test(t) ? 'del' : VERB.edit.test(t) ? 'edit' : VERB.add.test(t) ? 'add' : null; if (!V) return false;
+  const body = t.replace(VERB[V], '').trim(), ek = entOf(body, false); if (!ek) return false;
   const rest = body.replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').replace(FILL, ' ').trim();
   if (ek === 'checklist' && V === 'add' && rest && !/[:,]/.test(rest)) return true;
-  return true;
+  return V === 'copy' || !RULE_OK.has(ek) || !rest;
 }
 /* ---- what the assistant remembers about you ---- */
 function memoryCmd(t) {
@@ -11690,22 +11636,15 @@ function agent(raw, infoOnly) {
   // analysis of a tab's data
   if ((m = l.match(/^(?:please\s+)?(?:analy[sz]e|analysis of|review|check|how (?:is|are) (?:my )?)\s*(?:my\s+|the\s+)?(.+?)\s*(?:analysis|performance|doing)?$/i)) && !/\bmoney|spend\b/.test(l)) { const ek = entOf(m[1], false); if (ek === 'trade' || ek === 'strategy' || ek === 'rule') { say(mentorReport(l)); return true; } if (ek) { say(formatAnalysis(ENT[ek].tab)); return true; } }
   if (infoOnly) return false;
-  // CRUD verbs — code does the form, never the 270M model
+  // CRUD verbs
   const V = VERB.copy.test(t) ? 'copy' : VERB.del.test(t) ? 'del' : VERB.edit.test(t) ? 'edit' : VERB.add.test(t) ? 'add' : VERB.list.test(t) ? 'list' : null; if (!V) return false;
   const body = t.replace(VERB[V], '').trim();
   let ek = entOf(body, false);
-  if (!ek && V === 'add') { ek = TAB_ENT[activeTab()] || null; if (ek && !body) return startAdd(ek, '') || true; }
-  if (!ek) { const t2 = findTabIn(body); ek = t2 && TAB_ENT[t2]; }
-  if (!ek) {
-    const picks = ENT_ORDER.filter(k => ENT[k]);
-    chips(`What do you want to ${V === 'del' ? 'delete' : V === 'edit' ? 'edit' : V === 'copy' ? 'copy' : V === 'list' ? 'list' : 'add'}?`, picks.slice(0, 10).map(k => ({ label: cap1(ENT[k].n), fn: () => {
-      if (V === 'add') startAdd(k, body); else if (V === 'edit') startEdit(k, body); else if (V === 'del') startDelete(k, body); else if (V === 'copy') startCopy(k, body); else listRecs(k, body);
-    } })).concat([{ label: '📄 This page', fn: () => { const tb = activeTab(), k = TAB_ENT[tb]; if (k) { if (V === 'add') startAdd(k, body); else entMenu(k); } else say(tabDossier(tb)); } }]));
-    return true;
-  }
+  if (!ek && V === 'add') { ek = TAB_ENT[activeTab()] || null; if (!ek) return false; if (!body) return startAdd(ek, '') || true; }
+  if (!ek) { const t2 = findTabIn(body); ek = t2 && TAB_ENT[t2]; if (!ek) return false; }
   if (V === 'edit' && /^(set|change|update)\s+(?:the\s+)?(theme|mode|language|speak|voice|route)/i.test(t)) return false;
   const E = ENT[ek]; let rest = body.replace(new RegExp('\\b(?:' + E.al + ')\\b', 'i'), ' ').replace(/\s+/g, ' ').trim();
-  if (V === 'list') { listRecs(ek, rest); return true; }
+  if (V === 'list') { if (!/\b(my|all|every|recent|latest|list)\b/i.test(l) && !/s\b/.test(body.split(/\s+/).pop())) return false; listRecs(ek, rest); return true; }
   if (V === 'add') {
     if (E === ENT.watch) { const mm = body.match(/^([A-Za-z][\w&-]{1,15})\s+(?:to|in|into|on)\s+(?:my\s+|the\s+)?watch ?list\b\s*(?:because|for|:|-)?\s*(.*)$/i); if (mm) return startAdd(ek, '', { symbol: mm[1].toUpperCase(), ...(mm[2] ? { reason: mm[2] } : {}) }) || true; }
     if (E === ENT.money && !/\b(expense|income|spent|earned|salary)\b/i.test(body) && !/\d/.test(body)) return startAdd(ek, rest) || true;
@@ -12013,7 +11952,7 @@ function sugUpdate() {
   box.style.display = 'flex';
 }
 const phHint = () => { const e = $('llAiTxt'); if (e) e.placeholder = { ai: 'Ask Gemma anything…', mixed: 'Command or question…', rules: 'Command, or / for Gemma AI' }[cfg.route]; };
-function setMode(m) { cfg.mode = m; SS('mode', m); document.querySelectorAll('#llAiModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+function setMode(m) { cfg.mode = m; SS('mode', m); updCtx(); document.querySelectorAll('#llAiModes button').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
 
 async function handle(text, opt) {
   text = text.trim(); if (!text) return; $('llAiSug') && ($('llAiSug').style.display = 'none');
@@ -12042,23 +11981,20 @@ async function handle(text, opt) {
   } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
   else if (cfg.route === 'ai' && !opt?.rule) { ask = text; aiOnlyAsk = true; }   // AI only: every message goes to Gemma first (greetings, create, chat)
   if (ask !== null) {
-    forceAI = !aiOnlyAsk;
+    forceAI = !aiOnlyAsk;                                                             // /gemma, /quick, /deep, "ai ...": the answer is ALWAYS Gemma's output, in every mode
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
-    // Create/edit/delete/copy: ALWAYS code agent first (270M is too weak to run forms alone)
-    if (isGemmaAction(ask) && !SECRET_ASK.test(ask)) return askLoad(() => gemmaAct(ask), 'Running your action with the built-in agent (confirm before any save).');
+    // Actions: Gemma understands / writes (JSON when E2B), then the app checks fields and asks Yes/No before saving
+    if (isGemmaAction(ask) && !SECRET_ASK.test(ask)) return askLoad(() => gemmaAct(ask), 'Gemma will do this, then the app checks it and asks you to confirm before any tab is changed.');
     if (!forceAI && cfg.route !== 'ai') { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
     if (!forceAI && wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
     if (!ask.trim() || /^summar/i.test(ask)) ask = (mode === 'deep' ? 'Analyze this data in depth.' : 'Summarize this data and suggest one next step.') + ' ' + ask;
     return askLoad(() => runAI(ask, mode, true), 'This goes to the AI model (' + MODES[mode].name + ').');
   }
-  // 2) Action verbs and tab work: code agent on every tab
-  if (isGemmaAction(text) || agentFirst(text)) {
-    if (agent(text)) return;
-    if (isGemmaAction(text)) return askLoad(() => gemmaAct(text), 'Running your action (confirm before any save).');
-  }
+  // 2) rules: instant, all tabs
+  if (agentFirst(text) && agent(text)) return;
   let c = parseRules(text);
-  if (!c && agent(text)) return;
+  if (!c && agent(text)) return;                       // create / edit / copy / delete / explain / mentor for every tab, with follow-up questions
   if (!c) c = pageDefault(activeTab(), text);
   if (c?.tool === 'help') return say(HELP);
   if (!(c && TOOLS[c.tool]?.w) && SECRET_ASK.test(text)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
@@ -12176,7 +12112,7 @@ function ui() {
   const box = document.createElement('div'); box.id = 'llAi';
   box.innerHTML = `<div class="llai-h"><b>🤖 Assistant</b><label class="llai-sw" title="Assistant on / off"><input type="checkbox" id="llAiOn"><span></span></label><button class="llai-mn" id="llAiClrBtn" title="Clear chat">🗑️</button><button class="llai-mn" id="llAiView" title="Panel view">◱</button><button class="llai-mn" id="llAiMn" title="Minimize / maximize">–</button><button class="llai-x" id="llAiX" title="Close">✕</button></div>
   <div id="llAiSt" class="llai-st"></div><div id="llAiBar" class="llai-bar"><div id="llAiBarF"></div></div>
-  <div id="llAiCtx" class="llai-ctx empty" title="Context tokens used / usable"><div class="llai-ctx-track"><div id="llAiCtxF" class="llai-ctx-fill"></div></div><span id="llAiCtxL" class="llai-ctx-lbl">0/0</span></div>
+  <div id="llAiCtx" class="llai-ctx" title="Context"><div class="cb"><div></div></div><span class="ct">0/0</span></div>
     <div class="llai-modes" id="llAiModes"><button data-m="quick" title="Short answer, fastest start">⚡ Quick</button><button data-m="normal" title="Balanced">⚖️ Normal</button><button data-m="deep" title="Detailed analysis, slower">🔬 Deep</button></div>
   <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button></div>
   <div id="llAiLog" class="llai-log"></div>
@@ -12189,6 +12125,7 @@ function ui() {
   <details class="llai-set"><summary>Settings & Model Status</summary>
    <div class="llai-set-body">
    <div id="llAiCache" class="llai-info">Checking model cache…</div>
+   <div id="llAiCtx2" class="llai-ctx big" title="Context"><span class="cl">Context</span><div class="cb"><div></div></div><span class="ct">0/0</span></div><div id="llAiCtxInfo" class="llai-info"></div>
    <label><input type="checkbox" id="llAiSpeak"> Speak replies</label><label><input type="checkbox" id="llAiConf"> Confirm before changes</label>
    <label><input type="checkbox" id="llAiHands"> Hands-free (keep listening after each reply)</label>
    <label>Voice language <input type="text" id="llAiLang"></label>
@@ -12262,7 +12199,7 @@ function ui() {
   $('llAiSavedBtn').onclick = showSaved;
   $('llAiSumBtn').onclick = () => handle('summarize this tab', { rule: true });
   $('llAiAnaBtn').onclick = () => handle('ai summary');
-  $('llAiClrBtn').onclick = () => { if (busy) stopAI(); chatHist = []; pending = null; $('llAiLog').innerHTML = ''; paintCtx(); say('Chat cleared.', 'sys'); };
+  $('llAiClrBtn').onclick = () => { if (busy) stopAI(); chatHist = []; pending = null; $('llAiLog').innerHTML = ''; say('Chat cleared.', 'sys'); updCtx(); };
   $('llAiPick').onclick = pickModel;
   $('llAiFile').onchange = async e => { const f = e.target.files?.[0]; if (f) await importPicked(f); e.target.value = ''; };
   $('llAiSelf').onclick = async () => { useModel(); loadOK = true; say('Running self-test (downloads the model first if needed)…', 'sys');
@@ -12270,12 +12207,7 @@ function ui() {
   $('llAiReset').onclick = () => { window.LLAI?.resetBad(); say('Failure flags cleared.', 'sys'); checkCache(); };
   $('llAiTest').onclick = () => doLoad();
   $('llAiDel').onclick = async () => { await unload(); try { await LLAI.deleteAll(); } catch (e) {} checkCache(); say('Downloaded model deleted.', 'sys'); };
-  paint(); paintCtx(); checkCache(); try { navigator.storage?.persist?.(); } catch (e) {} setTimeout(startAsk, 1500);
-  try {
-    if (typeof mem !== 'undefined' && mem.facts && !mem.facts.some(f => /name is Prasad/i.test(f.t))) {
-      mem.facts.push({ t: "user's name is Prasad", at: addDays(0) }); memSave();
-    }
-  } catch (e) {}
+  paint(); checkCache(); try { navigator.storage?.persist?.(); } catch (e) {} setTimeout(startAsk, 1500);
 }
 function paint() {
   const p = $('llAiPill'); if (!p) return; p.innerHTML = '🤖<span class="aif"> AI</span> ' + (cfg.on ? 'On' : 'Off'); p.style.color = cfg.on ? 'var(--green)' : 'var(--text2)';
