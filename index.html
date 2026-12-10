@@ -10682,8 +10682,9 @@ async function startAsk(force) {                   // once per app start: if a m
 }
 const PLANNER = /\b(my|mine|i have|i did|today|tomorrow|yesterday|tonight|this (week|month)|pending|overdue|due|goal|goals|habit|habits|streak|task|tasks|todo|diary|journal|checklist|watchlist|trade|trades|trading|pnl|p&l|profit|loss|risk|expense|expenses|spent|spend|income|salary|balance|budget|calendar|plan|plans|summar\w*|analy\w*|progress|score|status|tab|dashboard|data|review)\b/i;
 const isPlanner = q => PLANNER.test(q) || !!findTabIn(q);
-function guideAnswer(q) {                        // how-to / "where is" questions: answered straight from the app guide (a 270M model only copies the prompt)
-  if (conceptAsk(q) || !isQ(q) || (looksAction(q) && !/\b(how|where|which|what)\b|\?\s*$/i.test(q)) || !(GUIDE_Q.test(q) || findTabIn(q)) || /\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total|data)\b/i.test(q)) return '';
+function guideAnswer(q) {
+  q = String(q).replace(/\bback[\s-]?up\b/gi, 'backup');                        // how-to / "where is" questions: answered straight from the app guide (a 270M model only copies the prompt)
+  if (conceptAsk(q) || !isQ(q) || (looksAction(q) && !/\b(how|where|which|what)\b|\?\s*$/i.test(q)) || !(GUIDE_Q.test(q) || findTabIn(q)) || /\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q)) return '';
   const g = guideFor(q, 1)[0]; if (!g) return ''; const dt = appDetail(g.t, q); return `📖 ${g.n}: ${g.a}${dt ? '\n\n' + dt : ''}\n\n👉 ${g.q[1]}`;
 }
 const echoes = (out, ctx) => { const w = String(out).toLowerCase().match(/[a-z0-9']+/g) || [], c = ' ' + String(ctx).toLowerCase().replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
@@ -10717,7 +10718,7 @@ async function runAI(q, mode = cfg.mode, noGuide) {
   let sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a} ${appDetail(x.t, q)}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
     : plan ? buildContext(tab, window.LLAI?.ctx || 1024, mode)
     : (() => { const sp = SPEC[tab] || SPEC.dashboard, ex = sp.ex.slice(0, 2).map(e => '"' + e[1] + '"').join(', ');
-        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in the user's language, short and friendly. Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. Screen open: ${tabLabel(activeTab())}. ${tabBrief(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
+        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in the user's language, short and friendly. Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. ${tabCtx(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
   const mentor = !howto && (MENTOR_Q.test(q) || /\b(mentor|coach)\b/i.test(q));
   if (mentor) { sys += '\n' + MENTOR; if (!plan) { try { sys += '\nUser trading data:\n' + (tabData('journal').lines + '\n' + tabData('trading').lines).slice(0, 420); } catch (e) {} } }
   const hist = plan ? chatHist.slice(-M.hist) : howto ? [] : chatHist.slice(-2);
@@ -10729,7 +10730,7 @@ async function runAI(q, mode = cfg.mode, noGuide) {
     if (r2 && !r2.error && r2.out) { try { r.d.remove(); } catch (e) {} r = r2; }
   } else
   if (PARROT.test(r.out) || echoes(r.out, sys + ' ' + ask)) {          // the small model repeated its instructions: give a direct answer from your data instead
-    const fb = (plan || isPlanner(q)) ? formatAnalysis(tab) : (guideAnswer(q) || 'I am not sure about that one. Try a command like "add task …", "summarize goals" or "create 3 discipline quotes", or ask how to use a tab.');
+    const fb = isPlanner(q) ? formatAnalysis(tab) : (guideAnswer(q) || (findTabIn(q) ? tabDossier(findTabIn(q), true) : '') || 'I am not sure about that one. Try a command like "add task …", "summarize goals" or "create 3 discipline quotes", or ask how to use a tab.');
     r.d.firstChild.className = 'llai-tag sys'; r.d.firstChild.textContent = 'ℹ️ Direct answer (the small model only repeated its instructions)'; r.d.body.textContent = fb; r.out = fb;
   }
   chatHist = [...chatHist, { role: 'user', content: cq }, { role: 'assistant', content: r.out.slice(0, 300) }].slice(-4);
@@ -10971,6 +10972,7 @@ async function gemmaAct(raw) {
   const text = raw.trim().replace(/[“”"]/g, ''), V = ACT_RX.exec(text)?.[1].toLowerCase(), isAdd = /^(create|add|make|new|log|record|generate|draft|write)$/.test(V);
   const ek = entOf(text.replace(ACT_RX, ''), false);
   if (isAdd && ek && DRAFTABLE.has(ek)) { const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').trim(); bubble('🧭 Gemma will write the ' + ENT[ek].n + '. The app checks every field before saving.', 'ai', 'sys'); startAdd(ek, body); return; }
+  if (/^(edit|change|update|modify|rename|set)$/.test(V) && ek) { const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').replace(/\s+/g, ' ').trim(); bubble('🧭 Gemma will work out which fields change. The app checks them before saving.', 'ai', 'sys'); return startEdit(ek, body, text); }
   const r = await aiRewrite(text, findTabIn(text) || activeTab());
   if (r) { bubble('🧭 Gemma understood: ' + r.line, 'ai', 'sys'); if (r.agentLine) { if (agent(r.line)) return; } else return runCmd({ ...r.c, force: true }); }
   if (agent(text)) return;                                               // Gemma could not rephrase it: the app's own parser still tries
@@ -10984,22 +10986,38 @@ async function autoDraft() {
   if (gemmaReady()) { say(`🤖 Gemma is writing your ${E.n}…`, 'sys'); await aiDraft(); if (!form || form.ek !== ek) return; }
   form.stage = 'more'; if (!gemmaReady()) bubble('ℹ️ Built-in draft (instant). Tap 🔁 Gemma redraft below for an AI-written version.', 'ai', 'sys'); nextAsk();
 }
+/* Gemma gets: the tab's purpose + the exact JSON form (keys, types, allowed values). The app then validates EVERY key against the schema and only keeps correct fields. */
+const jsonShape = fs => '{' + fs.map(f => `"${f.k}":${f.t === 'list' ? '[]' : f.t === 'num' ? '0' : '""'}`).join(',') + '}';
+const jsonHelp = fs => fs.map(f => `${f.k} = ${f.t === 'list' ? 'list of short steps' : f.t === 'enum' ? 'one of ' + f.o.join('|') : f.t === 'num' ? 'number' : f.t === 'date' ? 'date YYYY-MM-DD' : 'short text'} (${f.l})`).join('; ');
+function readJsonFields(out, fs) {                        // tolerant: works on half-finished JSON too; unknown keys are ignored, bad values are dropped
+  const got = {}, txt = String(out).replace(/```(?:json)?/g, '');
+  fs.forEach(f => { const re = new RegExp('"' + f.k + '"\\s*:\\s*("(?:\\\\.|[^"\\\\])*"|\\[[^\\]]*\\]?|-?\\d+(?:\\.\\d+)?)', 'i'), m = txt.match(re); if (!m) return; let raw = m[1], val;
+    if (raw[0] === '[') { const items = [...raw.matchAll(/"((?:\\.|[^"\\])*)"/g)].map(x => x[1].trim()); val = items; }
+    else if (raw[0] === '"') { try { val = JSON.parse(raw); } catch (e) { val = raw.slice(1, -1); } } else val = raw;
+    if (f.t === 'list') { val = [...new Set((Array.isArray(val) ? val : String(val).split(/[;,]/)).map(x => String(x).trim()).filter(x => x.length >= 3 && x.length <= 100 && x.split(/\s+/).length >= 2 && !/^(a|an|the)\s/i.test(x) && !/^(\.+|item|step)$/i.test(x)))]; if (val.length >= 3) got[f.k] = val.slice(0, form?.n || 12); return; }
+    val = String(Array.isArray(val) ? val.join(', ') : val).trim(); if (!val || /^(\.+|…|title|text|label|value|short text)$/i.test(val) || /^</.test(val)) return;
+    const pv = parseVal(f, val); if (pv !== undefined && pv !== '' && !(f.t === 'num' && pv === 0 && f.k !== 'progress')) got[f.k] = pv; });
+  return got;
+}
 async function aiDraft() {
   if (!form) return; const E = ENT[form.ek], ek = form.ek, topic = form.topic || ''; form.stage = 'draft';
-  const isCk = ek === 'checklist', fs = E.f.filter(f => ['text', 'list', 'enum'].includes(f.t) && (f.req || form.auto.includes(f.k))).slice(0, 6);
-  const ctx = `Page: ${pagePath(E.tab)}. ${aboutTab(E.tab)} Needed: ${E.f.filter(f => f.req).map(f => f.l).join(', ')}.`;
-  const ckTitle = form.v.title || (topic ? titleCase(topic) : 'Daily routine');
-  const prompt = isCk ? `List ${form.n || 8} different action steps for the checklist "${ckTitle}"${/trad|market|option|intraday/i.test(ckTitle + topic) ? ' (for a stock market trader)' : ''}.\nEach step starts with a verb, is under 10 words, and is on its own line starting with "- ". Never repeat a step.`
-    : `${ctx}\nWrite a good ${E.n}${topic ? ' about: ' + topic : ' for a stock market trader'}.\nAnswer with one line per field, in this form: Label: text\nLabels to write: ${fs.map(f => cap1(f.l)).join(', ')}.\nShort, specific, no placeholders.`;
-  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 900) }], { tokens: isCk ? 160 : 150, temp: .5, label: 'Draft ' + E.n });
+  const fs = E.f.filter(f => ['text', 'list', 'enum'].includes(f.t) && (f.req || form.auto.includes(f.k))).slice(0, 7);
+  const ckTitle = form.v.title || (topic ? titleCase(topic) : 'Daily routine'), isCk = ek === 'checklist';
+  const prompt = `${tabCtx(E.tab, 420)}\nTask: fill this JSON for a new ${E.n}${topic ? ' about "' + topic + '"' : isCk ? ' called "' + ckTitle + '"' : ' for a stock market trader'}.\nKeys: ${jsonHelp(fs)}.\n` + (isCk ? `Give ${form.n || 8} different steps, each starts with a verb.\n` : '') + `Write real useful content, no placeholders, no repeats. Reply with the JSON only.\n${jsonShape(fs)}`;
+  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 1100) }], { tokens: isCk ? 200 : 170, temp: .4, label: 'Draft ' + E.n + ' (JSON)' });
   if (!r || r.error || !r.out || !form || form.ek !== ek) return;
-  const got = {}, bad = x => !x || /^(\.+|…|item|title|text|label|value)$/i.test(x.trim()) || /^<|\.\.\.$|item; item/i.test(x.trim());
-  if (isCk) { const lines = String(r.out).split('\n').map(x => x.trim()).filter(Boolean), items = lines.filter(x => /^(?:[-*•]|\d+[.)])\s+/.test(x)).map(x => x.replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim()).filter(x => x.length >= 3 && x.length <= 100 && !bad(x));
-    const u = [...new Set(items.filter(x => x.split(/\s+/).length >= 2 && !/^(a|an|the)\s/i.test(x)))]; if (u.length >= 4) got.items = u.slice(0, form.n || 12); }
-  else { const byLab = {}; fs.forEach(f => { byLab[f.l.toLowerCase()] = f; byLab[f.k.toLowerCase()] = f; });
-    String(r.out).split('\n').forEach(line => { const m = line.match(/^\s*[-*•]?\s*\**([A-Za-z][A-Za-z &/%-]{1,28}?)\**\s*:\s*(.+)$/), f = m && byLab[m[1].trim().toLowerCase()]; if (!f || bad(m[2])) return; const pv = parseVal(f, f.t === 'list' ? m[2].replace(/;/g, ',') : m[2]); if (pv !== undefined && !(Array.isArray(pv) && !pv.length)) got[f.k] = pv; }); }
-  Object.keys(got).forEach(k => { if (form.auto.includes(k) || form.v[k] === undefined) form.v[k] = got[k]; });
-  const n = Object.keys(got).length; say(n ? `🤖 Gemma wrote ${n} field${n > 1 ? 's' : ''}; the built-in draft filled the rest.` : '🤖 Gemma gave nothing usable, so I kept the built-in draft.', 'sys');
+  let got = readJsonFields(r.out, fs);
+  if (isCk && !got.items) { const items = String(r.out).split('\n').map(x => x.trim()).filter(x => /^(?:[-*•]|\d+[.)])\s+/.test(x)).map(x => x.replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim()).filter(x => x.length >= 3 && x.length <= 100 && x.split(/\s+/).length >= 2 && !/^(a|an|the)\s/i.test(x)); const u = [...new Set(items)]; if (u.length >= 4) got.items = u.slice(0, form.n || 12); }
+  if (!topic && got.title) delete got.title;
+  Object.keys(got).forEach(k => { if (form.auto.includes(k) || form.v[k] === undefined) { form.v[k] = got[k]; form.gotAI = (form.gotAI || []).concat(k); } });
+  const n = Object.keys(got).length; say(n ? `🤖 Gemma filled ${n} field${n > 1 ? 's' : ''} (${Object.keys(got).join(', ')}). The app checked each value against the form. The built-in draft filled the rest.` : '🤖 Gemma gave nothing usable, so I kept the built-in draft.', 'sys');
+}
+/* /gemma edit: Gemma reads the record as JSON and returns ONLY the fields to change; the app validates them, shows before → after, and you confirm */
+async function aiPatch(ek, r, instruction) {
+  const E = ENT[ek], fs = (E.editFields || E.f).filter(f => !(E.noEdit || []).includes(f.k) && f.t !== 'list').slice(0, 10), cur = {}; fs.forEach(f => { if (r[f.k] !== undefined && r[f.k] !== null && r[f.k] !== '') cur[f.k] = String(r[f.k]).slice(0, 60); });
+  const prompt = `${tabCtx(E.tab, 360)}\nCurrent ${E.n} JSON: ${JSON.stringify(cur)}\nKeys you may change: ${jsonHelp(fs)}.\nUser request: "${redact(instruction).slice(0, 200)}"\nReply with a JSON object containing ONLY the keys that must change and their new values.`;
+  const o = await streamAI(() => [{ role: 'user', content: prompt.slice(0, 1000) }], { tokens: 90, temp: .1, label: 'Edit ' + E.n + ' (JSON)' });
+  if (!o || o.error || !o.out) return null; const got = readJsonFields(o.out, fs), ch = {}; Object.keys(got).forEach(k => { if (JSON.stringify(got[k]) !== JSON.stringify(r[k])) ch[k] = got[k]; }); return Object.keys(ch).length ? ch : null;
 }
 const need = () => ENT[form.ek].f.filter(f => f.req && form.v[f.k] === undefined && f.def === undefined);
 function fillDefaults(E, v) { const o = { ...v }; E.f.forEach(f => { if (o[f.k] === undefined && f.def !== undefined) o[f.k] = resolveDef(f, o); }); return o; }
@@ -11041,7 +11059,7 @@ function followHint(ek, r) {                                // proactive next st
 }
 
 /* ---- edit ---- */
-function startEdit(ek, text) {
+function startEdit(ek, text, ai) {
   const E = ENT[ek]; let q = text, change = null, m;
   const fields = E.editFields || E.f.filter(f => !(E.noEdit || []).includes(f.k));
   const E2 = E.editFields ? { ...E, f: fields } : E;
@@ -11050,7 +11068,7 @@ function startEdit(ek, text) {
     if (lbl) { q = text.slice(0, lbl.index).replace(/\b(the|my|of|for|'s)\b/gi, ' ').replace(/\s+/g, ' ').trim(); const vv = extract(E2, text.slice(lbl.index), {}); delete vv[E.ti]; const tk = fields.filter(f => vv[f.k] !== undefined).map(f => f.k); if (tk.length) change = Object.fromEntries(tk.map(k => [k, vv[k]])); else if (ks.length) change = null; } }
   if (!change && /\b(done|complete|completed|finished)\b/i.test(text) && entHas(E, 'title')) { q = text.replace(/\b(as |to )?(done|complete|completed|finished)\b/gi, '').trim(); if (E === ENT.task) change = { done: true }; if (E === ENT.goal) change = { progress: 100, status: 'completed' }; }
   q = q.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
-  return resolveRec(E, q, r => { if (change) return confirmEdit(ek, r, change); form = { op: 'edit', ek, rec: r, stage: 'field' }; askEditField(); }, 'edit');
+  return resolveRec(E, q, async r => { if (change) return confirmEdit(ek, r, change); if (ai) { const ch = await aiPatch(ek, r, ai); if (ch) return confirmEdit(ek, r, ch); say('Gemma could not find a clear change. Pick the field yourself:', 'sys'); } form = { op: 'edit', ek, rec: r, stage: 'field' }; askEditField(); }, 'edit');
 }
 function askEditField() {
   const E = ENT[form.ek], fields = (E.editFields || E.f).filter(f => !(E.noEdit || []).includes(f.k));
@@ -11182,6 +11200,50 @@ function mentorReport(focus) {
 }
 const MENTOR_PERSONAL = /\b(mentor|coach)\b|\b(my|me|i)\b.*\b(trad(?:es|ing|er)|losing|lose|losses|win ?rate|mistakes?|overtrad\w*|discipline|journal|risk|improve|performance|stop ?loss|revenge)\b|\b(trad(?:es|ing)|journal)\b.*\b(review|feedback|analy\w+|advice|improve|performance)\b|\bwhy am i losing\b/i;
 
+/* ---------- TAB DOSSIER: the full picture of every tab (purpose, inputs, options, steps, your data, mentor tip). Built first, used by answers AND as Gemma's context ---------- */
+const MOTIVE = {
+  dashboard: 'One-glance control of today: tasks, goals, habits, money, trading and alerts, so you start the day with a plan.',
+  analytics: 'Judge your trading with numbers (win rate, equity curve, drawdown, strategy and habit charts) so decisions come from data, not feelings.',
+  goals: 'Turn wishes into measurable targets with a deadline, progress % and milestones.',
+  habits: 'Build daily consistency. Each tick adds to a streak that shows discipline.',
+  daily: 'Plan the day: tasks with date, time and priority so nothing important is forgotten.',
+  diary: 'Reflect: one page per day (morning to night) for events, mood and lessons.',
+  psychology: 'Keep personal rules that protect you from emotional trading. Read them before the market opens.',
+  marketplan: 'Pre-market plan: bias, key levels, bull/bear/neutral scenarios, events and a max-trades limit. Review it after the day to learn.',
+  market: 'Group of four market tools: Checklists, Watchlist, Trading Styles and Market Knowledge.',
+  watchlist: 'Stocks to watch today with a reason and the outcome, so you trade from a list, not impulse.',
+  checklists: 'Day, trading and analysis checklists you repeat so the quality of your process stays the same every day.',
+  styles: 'Your library of trading setups (conditions, rules, results) to learn which setup really works.',
+  knowledge: 'Your market notes with recall quizzes so concepts become automatic.',
+  trading: 'Command center: risk settings, strategies and rules per trade. Its job is to protect capital.',
+  journal: 'Record every trade (setup, entry, exit, P&L, emotion, review). It is the base of improvement.',
+  money: 'Track income, expenses and budgets to see where money goes.',
+  motivation: 'Quotes and mantras shown on the dashboard to keep the right mindset.',
+  learning: 'Short lessons you learned, kept so you can find them later.',
+  calendar: 'Month view of everything that has a date: tasks, trades, plans, diary.',
+  strengths: 'Honest list of strengths and weaknesses, each with an action plan, so you improve on purpose.',
+  stickynotes: 'Quick colourful notes for anything short.',
+  log: 'Activity log: an audit trail of what changed in the app.',
+  settings: 'Backup and restore, Google Sheet sync, theme, profile and assistant options. Private: the assistant never reads your tokens.' };
+const PARENT = { checklists: 'Market', watchlist: 'Market', styles: 'Market', knowledge: 'Market' };
+function tabDossier(tab, brief) {
+  const L = pagePath(tab), m = APPMAP[tab] || {}, ek = TAB_ENT[tab], E = ek && ENT[ek], out = [`📖 ${L}`];
+  out.push('🎯 Motive: ' + (MOTIVE[tab] || aboutTab(tab)));
+  if (m.w) out.push('🧩 What is on this page: ' + m.w);
+  if (tab === 'market') out.push('Sub-tabs: Checklists, Watchlist, Trading Styles, Market Knowledge. Ask about any of them by name.');
+  if (E) { out.push(`📝 Inputs for a new ${E.n}:\n• Must fill: ${E.f.filter(f => f.req).map(f => f.l).join(', ')}\n• Optional: ${E.f.filter(f => !f.req).map(f => f.l + (f.t === 'enum' ? ' (' + f.o.join('/') + ')' : '')).join(', ')}`); }
+  else if (m.c) out.push('➕ Create / use: ' + m.c);
+  if (m.c && E) out.push('🖱 In the app: ' + m.c);
+  if (!brief) { if (m.e) out.push('✏️ Edit: ' + m.e); if (m.x) out.push('📑 Copy: ' + m.x); if (m.d) out.push('🗑 Delete: ' + m.d); }
+  try { const d = tabData(tab); const ln = d.lines.split('\n').slice(0, brief ? 2 : 4).join('\n'); if (ln && tab !== 'settings') out.push('📊 Your data now:\n' + ln); } catch (e) {}
+  if (m.g && !brief) out.push('🎓 Mentor tip: ' + m.g);
+  if (E && !brief) out.push(`💬 In chat you can say: add ${E.n} · edit ${E.n} <name> · copy ${E.n} <name> · delete ${E.n} <name> · summarize ${tabLabel(tab)}`);
+  return out.join('\n\n');
+}
+const tabCtx = (tab, max = 650) => { const E = ENT[TAB_ENT[tab]]; let t = `Screen: ${pagePath(tab)}. Purpose: ${MOTIVE[tab] || aboutTab(tab)}`;
+  if (E) t += ` Form fields: ${E.f.map(f => f.l + (f.req ? '*' : '') + (f.t === 'enum' ? '(' + f.o.join('/') + ')' : '')).join(', ')}.`;
+  try { t += ' Data: ' + tabData(tab).lines.replace(/\s+/g, ' ').slice(0, 220); } catch (e) {} return redact(t).slice(0, max); };
+const PAGE_RX = /\b(this|current|present|open|active)\s+(page|tab|screen|section)\b|\b(page|tab)\s+(details?|info|overview|guide)\b|\bwhere am i\b|\bwhat (?:can|do) i (?:do|get) (?:here|in this)\b/i;
 function entMenu(ek) {
   const E = ENT[ek], n = (() => { try { return eGet(E).length; } catch (e) { return 0; } })();
   chips(`📍 ${pagePath(E.tab)} · ${E.n}s\n${APPMAP[E.tab]?.w || ''}\nYou have ${n} ${E.n}${n === 1 ? '' : 's'}.\n${entBrief(E)}\n\nWhat do you want to do?`,
@@ -11189,7 +11251,8 @@ function entMenu(ek) {
       { label: '📊 Analyse', fn: () => say(ek === 'trade' || ek === 'strategy' || ek === 'rule' ? mentorReport('') : formatAnalysis(E.tab)) }, { label: '❓ Guide', fn: () => say(entGuide(ek, 'how to add')) }, { label: '📄 Open page', fn: () => { switchTab(E.tab); say('Opened ' + pagePath(E.tab) + '.', 'sys'); } }]);
 }
 const RULE_OK = new Set(['task', 'goal', 'habit', 'money', 'diary', 'note', 'learning', 'watch', 'quote']);
-function agentFirst(raw) {                      // sentences the old regex rules would misread (e.g. "add trade" -> a task called "trade") go to the agent first
+function agentFirst(raw) {
+  if (PAGE_RX.test(raw) || /^(?:what is|what's|tell me about|explain|describe|about)\s+(?:the\s+|my\s+)?[\w &-]+\s+(?:tab|page|section)\??$/i.test(raw.trim())) return true;                      // sentences the old regex rules would misread (e.g. "add trade" -> a task called "trade") go to the agent first
   const t = raw.trim().replace(/[.!?]+$/, ''); const V = VERB.copy.test(t) ? 'copy' : VERB.del.test(t) ? 'del' : VERB.edit.test(t) ? 'edit' : VERB.add.test(t) ? 'add' : null; if (!V) return false;
   const body = t.replace(VERB[V], '').trim(), ek = entOf(body, false); if (!ek) return false;
   const rest = body.replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').replace(FILL, ' ').trim();
@@ -11213,6 +11276,8 @@ function agent(raw, infoOnly) {
   if (form && (form.stage === 'more') && (/^(add|create|new|log|edit|change|update|delete|remove|copy|show|list|open|help|what|how|why|which|mentor|remember|forget|follow|analy|review|undo|summar|tell|explain|spent|earned|complete|tick)\b/i.test(t) && !/^(change|edit)$/i.test(t))) form = null;
   if (form) { if (/^(add|create|delete|remove|edit|show|list|open|undo|help|summar\w+|copy)\b/i.test(t) && (entOf(t, false) || /^(undo|help|open)\b/i.test(t)) && !/^(skip|save)$/i.test(t) && !(form.stage === 'req' || form.stage === 'opt') ) { form = null; } else if (/^(undo|help)$/i.test(t)) { form = null; } else if (/^(add|create|delete|remove|edit|show|list|open|copy)\s/i.test(t) && entOf(t, false) && (form.cur?.t !== 'text')) { form = null; } else if (feed(t)) return true; }
   const mr = memoryCmd(t); if (mr !== null) return true;
+  if (PAGE_RX.test(l) && !VERB.add.test(l) && !VERB.del.test(l) && !VERB.edit.test(l)) { const tb = findTabIn(l.replace(/\b(this|current|present|open|active)\b/g, '')) || activeTab(); const d = say(tabDossier(tb)); const E = ENT[TAB_ENT[tb]]; if (E) { const row = document.createElement('div'); row.className = 'llai-btns act'; [['➕ Create', () => startAdd(TAB_ENT[tb], '')], ['📊 Analyse', () => say(formatAnalysis(tb))], ['🧭 Menu', () => entMenu(TAB_ENT[tb])]].forEach(([lb, fn]) => { const b = document.createElement('button'); b.textContent = lb; b.onclick = fn; row.appendChild(b); }); d.appendChild(row); } return true; }
+  { const tb = findTabIn(l); if (tb && /^(?:what is|what's|tell me about|explain|describe|about|details? (?:of|about))\s+(?:the\s+|my\s+)?[\w &-]+?\s*(?:tab|page|section)?\??$/i.test(l) && !MENTOR_PERSONAL.test(l) && (new RegExp('\\b(?:tab|page|section)\\b').test(l) || TABS[tb].split('|').some(a => l.replace(/\?$/, '').endsWith(a)))) { say(tabDossier(tb)); return true; } }
   { const b = l.replace(/^(?:help (?:me )?(?:with|on)|about|the|my|open)\s+/g, '').replace(/\s+(?:tab|page|options?|menu|help|section)$/, '').trim(); const k = b && entOf(b, false);
     if (k && new RegExp('^(?:' + ENT[k].al + ')$', 'i').test(b)) { entMenu(k); return true; } }
   if (/^(what('s| is| are)?\s+(my\s+)?(pending|left|remaining|due|to ?do)(\s+(for|today|now))*|what should i do (today|next|now)|what('s| is) (left|pending) (today|now)|pending( tasks?)?( today)?|what do i have( to do)? today|my day|today'?s? (plan|pending|tasks))\??$/i.test(l)) { say(pendingToday()); return true; }
@@ -11346,7 +11411,7 @@ function ui() {
   <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button></div>
   <div id="llAiLog" class="llai-log"></div>
   <div id="llAiSug" class="llai-sug"></div>
-  <div class="llai-chips" id="llAiChips"><button data-q="summarize this tab">📄 This tab</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
+  <div class="llai-chips" id="llAiChips"><button data-q="tell me about this page">ℹ️ This page</button><button data-q="summarize this tab">📄 This tab</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
   <div class="llai-in"><textarea id="llAiTxt" rows="1" placeholder="Command, or / for Gemma AI" autocomplete="off" enterkeyhint="send"></textarea><button id="llAiRt" title="Mode">🔀</button><button id="llAiMic" title="Speak">🎤</button><button id="llAiGo">➤</button></div>
   <details class="llai-set"><summary>Settings & Model Status</summary>
    <div id="llAiCache" class="llai-info">Checking model cache…</div>
