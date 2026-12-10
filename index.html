@@ -1364,6 +1364,7 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 #llAiGo{background:var(--accent);border-color:var(--accent);color:#fff}
 #llAiGo.stop{background:var(--red);border-color:var(--red)}
 .llai-chips{display:flex;gap:6px;padding:4px 12px 8px;overflow-x:auto;flex-wrap:nowrap;flex:0 0 auto;align-items:center;justify-content:center;scrollbar-width:none}.llai-chips::-webkit-scrollbar{display:none}
+.llai-chips{flex-wrap:wrap!important;overflow:visible!important;justify-content:center!important}
 .llai-chips button{flex:0 0 auto;white-space:nowrap;font-size:11px;line-height:1.2;height:28px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:999px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer}
 .llai-chips button:hover{color:var(--text);border-color:var(--accent)}
 .llai-h{display:flex;align-items:center;gap:7px;padding:10px 12px;border-bottom:1px solid var(--border)}.llai-h b{flex:1;font-size:14px}
@@ -9799,7 +9800,7 @@ if (!MODES[cfg.mode]) cfg.mode = 'normal';
 const TABS = { dashboard: 'dashboard|home', analytics: 'analytics|charts|stats', goals: 'goals|goal', habits: 'habits|habit', daily: 'daily plans|daily|tasks|task|plans|todo',
   diary: 'diary|journal book', psychology: 'psychology|mindset', marketplan: 'market plan', checklists: 'checklists|checklist', watchlist: 'watchlist',
   styles: 'trading styles|styles', knowledge: 'market knowledge|knowledge', trading: 'trading|risk', journal: 'trade journal|trades', money: 'money|expenses|finance',
-  learning: 'learning', calendar: 'calendar', strengths: 'strengths', stickynotes: 'notes|sticky notes', log: 'log|activity', settings: 'settings', motivation: 'motivation|quotes' };
+  learning: 'learning', calendar: 'calendar', strengths: 'strengths', stickynotes: 'notes|sticky notes', log: 'log|activity', settings: 'settings', motivation: 'motivation|quotes', market: 'market hub|market tab|market page' };
 const tabOf = s => { s = (s || '').trim().toLowerCase(); for (const k in TABS) if (TABS[k].split('|').includes(s)) return k; return null; };
 const findTabIn = s => { s = (s || '').toLowerCase(); for (const k in TABS) for (const a of TABS[k].split('|')) if (new RegExp('\\b' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(s)) return k; return null; };
 const activeTab = () => { const p = document.querySelector('.page.active'); return p ? p.id.replace('page-', '') : 'dashboard'; };
@@ -9956,7 +9957,7 @@ const GUIDE = [
  { t: 'strengths', n: 'Strengths', k: 'strengths weaknesses swot radar bar line skill', a: 'Strengths & Weaknesses. + Add Entry; view as Radar, Bar or Line chart.', q: ['how do I see my strengths as a chart', 'Open Strengths and choose Radar, Bar or Line.'] },
  { t: 'stickynotes', n: 'Notes', k: 'note notes sticky quick memo', a: 'Sticky Notes. + New Note adds a quick note.', q: ['how do I make a quick note', 'Open Notes and tap + New Note.'] },
  { t: 'log', n: 'Log', k: 'log activity history changes audit filters', a: 'Activity Log lists what changed in the app. Use Filters to narrow it.', q: ['where is my activity history', 'Open the Log tab. Use Filters to narrow it.'] },
- { t: 'settings', n: 'Settings', k: 'settings backup back restore data import export wipe sync google sheet theme dark light profile connect', a: 'Settings: theme (Dark/Light), Save Profile, Import Backup, Google Sheet sync (Save & Connect, Sync Now, Disconnect) and Wipe All Data. I never read or show the sync secret.', q: ['how do I back up my data', 'Tap ⬇️ Backup in the top bar, or open Settings. Import Backup restores a file.'] },
+ { t: 'settings', n: 'Settings', k: 'settings backup back restore data import export wipe sync google sheet theme dark light profile connect', a: 'Settings: theme (Dark/Light), Save Profile, Import Backup, Google Sheet sync (Save & Connect, Sync Now, Disconnect) and Wipe All Data. I never read or show the sync secret.', q: ['how do I back up my data', 'Tap ⬇️ Backup in the top bar, choose the sections and year, and a file downloads. To restore: Settings › Import Backup. For an online copy, connect Google Sheet sync in Settings; Load Backups there restores Sheet backups.'] },
  { t: 'assistant', n: 'Assistant', k: 'assistant gemma ai model mode rules mixed quick normal deep slash command voice mic load model file', a: 'Assistant modes: ⚙️ Rules = commands only, 🔀 Mixed = rules then Gemma, 🤖 AI only = always Gemma (tap the icon beside 🎤 to change). Quick/Normal/Deep set answer length. /gemma, /deep, /save, /clear are commands. Ask trading-mentor questions (risk, rules, mistakes, discipline) and I answer as a mentor. The Gemma model file is remembered; the app only asks Load now / Not now.', q: ['what is the mixed mode', 'Mixed tries the instant rules first and sends anything else to Gemma.'] }
 ];
 const APPMAP = {
@@ -10385,7 +10386,8 @@ async function aiRewrite(text, tab) {            // the model's only job here: r
   return /^(add|create|new|log|edit|change|update|delete|remove|copy|duplicate)\b/i.test(line) && entOf(line, false) ? { agentLine: line, line } : null;
 }
 async function understand(text) {
-  const tab = findTabIn(text) || activeTab(), r = await aiRewrite(text, tab);
+  if (await brainAct(text)) return;
+  const tab = findTabIn(text) || activeTab(), r = null;
   if (!r) return runAI(text, cfg.mode, true);                                  // not a command: answer normally
   bubble('🧭 Understood as: ' + r.line, 'ai', 'sys'); if (r.agentLine) { if (agent(r.line)) return; return say('I could not run that.', 'sys'); }
   return runCmd({ ...r.c, force: true });                                     // AI-made commands always ask before changing anything
@@ -10979,7 +10981,8 @@ async function gemmaAct(raw) {
   const ek = entOf(text.replace(ACT_RX, ''), false);
   if (isAdd && ek && DRAFTABLE.has(ek)) { const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').trim(); bubble('🧭 Gemma will write the ' + ENT[ek].n + '. The app checks every field before saving.', 'ai', 'sys'); startAdd(ek, body); return; }
   if (/^(edit|change|update|modify|rename|set)$/.test(V) && ek) { const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').replace(/\s+/g, ' ').trim(); bubble('🧭 Gemma will work out which fields change. The app checks them before saving.', 'ai', 'sys'); return startEdit(ek, body, text); }
-  const r = await aiRewrite(text, findTabIn(text) || activeTab());
+  if (await brainAct(text)) return;
+  const r = null;
   if (r) { bubble('🧭 Gemma understood: ' + r.line, 'ai', 'sys'); if (r.agentLine) { if (agent(r.line)) return; } else return runCmd({ ...r.c, force: true }); }
   if (agent(text)) return;                                               // Gemma could not rephrase it: the app's own parser still tries
   say('I could not turn that into an action. Try: "/gemma create checklist for options trading", "/gemma edit trade RELIANCE review chased entry", "/gemma delete rule revenge".', 'sys');
@@ -11242,11 +11245,12 @@ function tabDossier(tab, brief) {
   if (m.c && E) out.push('🖱 In the app: ' + m.c);
   if (!brief) { if (m.e) out.push('✏️ Edit: ' + m.e); if (m.x) out.push('📑 Copy: ' + m.x); if (m.d) out.push('🗑 Delete: ' + m.d); }
   try { const d = tabData(tab); const ln = d.lines.split('\n').slice(0, brief ? 2 : 4).join('\n'); if (ln && tab !== 'settings') out.push('📊 Your data now:\n' + ln); } catch (e) {}
+  if (!brief) { if (SCENE[tab]) out.push('🧠 How I help here: ' + SCENE[tab]); const sx = SPEC[tab]?.ex; if (sx) out.push('🗣 Try saying: ' + sx.slice(0, 3).map(e => '“' + e[0] + '”').join(' · ') + '\nI ask for anything missing, show what I understood, and save only after you tap Yes.'); }
   if (m.g && !brief) out.push('🎓 Mentor tip: ' + m.g);
   if (E && !brief) out.push(`💬 In chat you can say: add ${E.n} · edit ${E.n} <name> · copy ${E.n} <name> · delete ${E.n} <name> · summarize ${tabLabel(tab)}`);
   return out.join('\n\n');
 }
-const tabCtx = (tab, max = 650) => { const E = ENT[TAB_ENT[tab]]; let t = `Screen: ${pagePath(tab)}. Purpose: ${MOTIVE[tab] || aboutTab(tab)}`;
+const tabCtx = (tab, max = 850) => { const E = ENT[TAB_ENT[tab]]; let t = `Screen: ${pagePath(tab)}. Purpose: ${MOTIVE[tab] || aboutTab(tab)} ${typeof SCENE !== 'undefined' ? SCENE[tab] || '' : ''}`;
   if (E) t += ` Form fields: ${E.f.map(f => f.l + (f.req ? '*' : '') + (f.t === 'enum' ? '(' + f.o.join('/') + ')' : '')).join(', ')}.`;
   try { t += ' Data: ' + tabData(tab).lines.replace(/\s+/g, ' ').slice(0, 220); } catch (e) {} return redact(t).slice(0, max); };
 const PAGE_RX = /\b(this|current|present|open|active)\s+(page|tab|screen|section)\b|\b(page|tab)\s+(details?|info|overview|guide)\b|\bwhere am i\b|\bwhat (?:can|do) i (?:do|get) (?:here|in this)\b/i;
@@ -11315,6 +11319,125 @@ function agent(raw, infoOnly) {
   return false;
 }
 
+/* ---------- BRAIN v2: typo repair, per-tab scenarios, JSON intent (every value CHECKED by code), human-readable replies ----------
+   Flow: user text -> typo repair -> rules (instant) -> otherwise Gemma returns a small JSON {action, entity, target, fields}
+   -> code validates it against the tab's real form fields and against the user's own words (a 270M model must not invent data)
+   -> readable summary in chat -> follow-up questions for missing fields -> Yes/No -> save -> re-read to confirm. */
+const KEYWORDS = ['checklist', 'checklists', 'watchlist', 'strategy', 'strategies', 'journal', 'knowledge', 'habit', 'habits', 'goals', 'expense', 'expenses', 'income', 'quote', 'quotes', 'learning', 'strength', 'strengths', 'weakness', 'diary', 'analytics', 'calendar', 'psychology', 'motivation', 'dashboard'];
+function lev(a, b) { if (Math.abs(a.length - b.length) > 2) return 9; let p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[b.length]; }
+function fuzzyFix(text) {                       // "chicklist" -> "checklist", "habbit" -> "habit" (only the first words, the command part)
+  let n = 0;
+  return String(text).replace(/[A-Za-z]+/g, w => { if (++n > 7) return w; const l = w.toLowerCase(); if (l.length < 5 || KEYWORDS.includes(l)) return w;
+    let best = null, bd = 9; for (const k of KEYWORDS) { const d = lev(l, k); if (d < bd) { bd = d; best = k; } }
+    if (best && bd > 0 && bd <= (l.length >= 8 ? 2 : 1) && l[0] === best[0]) return /^[A-Z]/.test(w) ? cap1(best) : best; return w; });
+}
+/* what the assistant should be on each tab (goes into the system prompt) */
+const SCENE = {
+  dashboard: 'Dashboard: one-glance view of today. Help the user decide what to do next and point to the tab that holds the detail.',
+  analytics: 'Analytics: charts of trading results (win rate, equity curve, drawdown). Explain numbers simply, never invent figures, suggest one improvement.',
+  goals: 'Goals: each goal has a deadline, progress % and milestones. Help set measurable goals and split them into steps.',
+  habits: 'Habits: daily ticks that build streaks. Encourage consistency and suggest small, specific habits.',
+  daily: 'Daily Plans: tasks with date, time, priority and repeat. Help plan the day, order by priority, spot overdue tasks.',
+  diary: 'Diary: one page per day (Morning, Afternoon, Evening, Night). Be gentle and reflective, never judge, write only what the user says.',
+  psychology: 'Psychology: the trader\'s own rules (risk, money, psych). Act as a calm mentor: process over profit, protect capital, no revenge trades.',
+  marketplan: 'Market Plan: pre-market bullish/bearish/neutral scenarios, key levels, max trades, post-market review. Help think in scenarios before the open.',
+  market: 'Market hub with four sub-tabs: Checklists, Watchlist, Trading Styles, Market Knowledge. Ask which one the user means.',
+  checklists: 'Checklists: day, trading and analysis lists with tick boxes. Keep items short, practical and in order.',
+  watchlist: 'Watchlist: stocks to watch with a reason and a bullish/bearish strength. Ask WHY the stock is on the list; remind to review in the evening.',
+  styles: 'Trading Styles: intraday/swing/investing plans per market condition with entry, exit, risk and results. Ask for entry, exit and risk rules.',
+  knowledge: 'Market Knowledge: what the user learned about markets, with recall and spaced review. Explain concepts simply, ask for a real chart example.',
+  trading: 'Trading: risk settings, position-size calculator and strategies with rule checklists. Act as a trading mentor: risk first, rules before entries.',
+  journal: 'Trade Journal: live and paper trades with entry, exit, stop-loss, P&L and review. Act as a trading mentor: ask for stop-loss, setup, emotion and lesson.',
+  money: 'Money: income and expenses with categories and budgets. Be practical and non-judgmental; amounts are numbers, never guess them.',
+  motivation: 'Motivation: quotes and mantras shown on the dashboard. Keep quotes short (under 15 words) and original.',
+  learning: 'Learning: a searchable journal of lessons. Help turn an experience into one clear lesson with a tag.',
+  calendar: 'Calendar: month view of tasks, habits, trades, money and plans. Help find or plan something on a date.',
+  strengths: 'Strengths: honest strengths and weaknesses with ratings and action plans. Be kind but direct; every weakness gets an action.',
+  stickynotes: 'Notes: quick colourful sticky notes for short things. Save exactly what the user says.',
+  log: 'Log: last 150 changes across all tabs. Explain what changed and when.',
+  settings: 'Settings: theme, profile, backup/restore and Google Sheet sync. Never read or show secrets or tokens.'
+};
+/* compact JSON context the model sees: the tab, its real form fields, and the latest items (so "that goal" can be found) */
+function schemaLine(ek) { const E = ENT[ek]; return `${ek}(${E.f.map(f => f.k + (f.req ? '*' : '') + (f.t === 'enum' ? ':' + f.o.join('|') : f.t === 'num' ? ':number' : f.t === 'date' ? ':date' : '')).join(', ')})`; }
+function jsonCtx(tab) {
+  const ek = TAB_ENT[tab], o = { today: addDays(0), tab, page: pagePath(tab) };
+  if (ek) { const E = ENT[ek]; o.entity = ek; try { const rows = eGet(E); o.count = rows.length; o.recent = rows.slice(-5).reverse().map(r => eLab(E, r).slice(0, 40)); } catch (e) {} }
+  return o;
+}
+function brainPrompt(tab) {
+  const own = TAB_ENT[tab], others = ['task', 'goal', 'habit', 'money', 'note', 'learning', 'checklist'].filter(k => k !== own);
+  const ents = own ? [schemaLine(own), ...others.map(k => k + '(' + ENT[k].f.filter(f => f.req).map(f => f.k).join(',') + ')')] : ['task', 'goal', 'habit', 'money', 'note', 'learning', 'checklist', 'quote', 'watch', 'trade'].map(k => schemaLine(k));
+  return `You are the Life Ledger assistant. ${SCENE[tab] || SCENE.dashboard}\nConvert the user's request into ONE JSON object, nothing else.\nKeys: action (add|edit|delete|copy|complete|list|analyse|explain|open|mentor|chat), entity, target (name of an EXISTING item), fields (only names from the entity list).\nEntities: ${ents.join('; ')}\nContext: ${JSON.stringify(jsonCtx(tab))}\nRules: copy the user's own words for titles and names. Never invent dates, amounts or names. A question or unclear request is action chat.\nUser: add task call mom tomorrow 6 pm high priority\nJSON: {"action":"add","entity":"task","fields":{"title":"call mom","date":"tomorrow","time":"6 pm","priority":"high"}}\nUser: delete the goal run 5k\nJSON: {"action":"delete","entity":"goal","target":"run 5k"}\nUser: what is a stop loss?\nJSON: {"action":"chat"}`;
+}
+const parseJSONLoose = s => { s = String(s || ''); const i = s.indexOf('{'); if (i < 0) return null; let t = s.slice(i); const k = t.lastIndexOf('}'); t = k > 0 ? t.slice(0, k + 1) : t;
+  for (const c of [t, t + '}', t + '}}', t.replace(/,\s*}/g, '}')]) { try { const o = JSON.parse(c); if (o && typeof o === 'object') return o; } catch (e) {} } return null; };
+const bWords = s => (String(s).toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2);
+const grounded = (val, user) => { const w = bWords(val); if (!w.length) return true; const u = ' ' + bWords(user).join(' ') + ' ';
+  return w.filter(x => u.includes(' ' + x + ' ') || u.includes(' ' + x.slice(0, Math.max(4, x.length - 2)))).length / w.length >= 0.6; };
+const B_ACTS = ['add', 'edit', 'delete', 'copy', 'complete', 'list', 'analyse', 'explain', 'open', 'mentor', 'chat'];
+function brainValidate(j, text, tab) {
+  if (!j) return null; let A = String(j.action || '').toLowerCase().replace('analyze', 'analyse'); if (!B_ACTS.includes(A)) return null;
+  const tv = VERB.copy.test(text) ? 'copy' : VERB.del.test(text) ? 'delete' : VERB.edit.test(text) ? 'edit' : VERB.add.test(text) ? 'add' : null;
+  if (tv && A !== tv && A !== 'complete') A = tv;                                        // the user's own verb always wins over the model's
+  const mention = entOf(text.replace(VERB[tv === 'delete' ? 'del' : tv || 'add'] || /^$/, ''), false), claimed = ENT[String(j.entity || '').toLowerCase()] ? String(j.entity).toLowerCase() : null;
+  const ek = mention || (claimed && (claimed === TAB_ENT[tab] || new RegExp('\\b(?:' + ENT[claimed].al + ')\\b', 'i').test(text)) ? claimed : null);
+  const v = { A, ek, target: '', fields: {}, dropped: [] }; if (!ek) return v;
+  const E = ENT[ek], tg = String(j.target || '').trim(); if (tg && grounded(tg, text)) v.target = tg;
+  const low = text.toLowerCase(), nums = (text.replace(/,/g, '').match(/\d+(?:\.\d+)?/g) || []);
+  if (j.fields && typeof j.fields === 'object') for (const [k, raw] of Object.entries(j.fields)) {
+    const f = E.f.find(x => x.k === k || x.l === k); if (!f || raw == null || raw === '' || typeof raw === 'object' && !Array.isArray(raw)) continue;
+    const sv = Array.isArray(raw) ? raw.join(', ') : String(raw); let ok = true, pv = parseVal(f, sv);
+    if (pv === undefined) ok = false;
+    else if (f.t === 'text' || f.t === 'sym' || f.t === 'list') ok = grounded(sv, text);
+    else if (f.t === 'num') ok = nums.includes(String(+String(sv).replace(/[^\d.-]/g, '')));
+    else if (f.t === 'date') ok = /\d|today|tomorrow|tonight|yesterday|\b(mon|tue|wed|thu|fri|sat|sun)|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|next|week/i.test(text);
+    else if (f.t === 'time') ok = /\d|noon|morning|evening|night|afternoon/i.test(text);
+    else if (f.t === 'enum') ok = low.includes(String(pv)) || (f.syn || []).some(([rx, val]) => val === pv && rx.test(low));
+    if (ok) v.fields[f.k] = pv; else v.dropped.push(k);
+  }
+  return v;
+}
+function brainSummary(v, tab) {
+  const E = v.ek && ENT[v.ek], verb = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done', list: 'Show', analyse: 'Analyse', explain: 'Explain', open: 'Open', mentor: 'Mentor review' }[v.A] || v.A;
+  const bits = E ? Object.entries(v.fields).map(([k, x]) => { const f = E.f.find(y => y.k === k); return `${f.l}: ${fmtV(f, x)}`; }) : [];
+  return `🧭 I understood: ${verb} ${E ? E.n : ''}${v.target ? ` “${v.target}”` : ''}${bits.length ? '\n• ' + bits.join('\n• ') : ''}\n📍 ${pagePath(E ? E.tab : tab)}`;
+}
+function brainAsk(text, tab, V) {               // the model was not sure: ask with buttons instead of guessing
+  const own = TAB_ENT[tab], list = [...new Set([own, 'checklist', 'task', 'note', 'goal', 'money', 'learning'].filter(Boolean))].slice(0, 5), body = text.replace(ACT_RX, '').replace(/\s+/g, ' ').trim();
+  const go = k => V === 'edit' ? startEdit(k, body) : V === 'delete' ? startDelete(k, body) : V === 'copy' ? startCopy(k, body) : startAdd(k, body);
+  chips(`I was not sure what to ${V}${body ? ` for “${body}”` : ''}. Which kind of item do you mean?`, list.map(k => ({ label: cap1(ENT[k].n), fn: () => go(k) })).concat([{ label: '💬 Just chat', fn: () => runAI(text, cfg.mode, true) }]));
+  return true;
+}
+function brainRun(v, text, tab) {
+  const E = ENT[v.ek], ek = v.ek;
+  switch (v.A) {
+    case 'add': return startAdd(ek, '', v.fields) || true;
+    case 'edit': { const ch = Object.fromEntries(Object.entries(v.fields).filter(([k]) => !(E.noEdit || []).includes(k)));
+      if (Object.keys(ch).length && v.target) return resolveRec(E, v.target, r => confirmEdit(ek, r, ch), 'edit') || true; return startEdit(ek, v.target || '') || true; }
+    case 'complete': return startEdit(ek, (v.target || '') + ' done') || true;
+    case 'delete': return startDelete(ek, v.target || '') || true;
+    case 'copy': return startCopy(ek, v.target || '') || true;
+    case 'list': return listRecs(ek, v.target || '') || true;
+    case 'analyse': say(ek === 'trade' || ek === 'strategy' || ek === 'rule' ? mentorReport(text) : formatAnalysis(E.tab)); return true;
+    case 'mentor': say(mentorReport(text)); return true;
+    case 'explain': say(entGuide(ek, text)); return true;
+    case 'open': try { switchTab(E.tab); } catch (e) {} say('Opened ' + pagePath(E.tab) + '.', 'sys'); return true;
+  } return false;
+}
+/* returns true when it handled the sentence (ran it, or asked a clarifying question); false = it is just a question, answer normally */
+async function brainAct(raw) {
+  const text = fuzzyFix(String(raw).replace(/[“”"]/g, '').trim()), tab = findTabIn(text) || activeTab(), V = (ACT_RX.exec(text) || [])[1]?.toLowerCase() || '';
+  const kind = /^(create|add|make|new|log|record|generate|draft|write)$/.test(V) ? 'create' : /^(delete|remove|erase)$/.test(V) ? 'delete' : /^(copy|duplicate|clone)$/.test(V) ? 'copy' : V ? 'edit' : '';
+  if (busy) return false; let out = ''; setBusyUI(true); setSt('Understanding your request…');
+  try { out = await gen(() => [{ role: 'system', content: redact(brainPrompt(tab)) }, { role: 'user', content: 'User: ' + redact(text).slice(0, 300) + '\nJSON:' }], { tokens: 120, temp: .1 }); }
+  catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setSt('Ready');
+  const v = brainValidate(parseJSONLoose(out), text, tab);
+  if (!v || !v.ek) { if (kind) return brainAsk(text, tab, kind); return false; }       // an action word but no clear item: ask, never guess
+  if (v.A === 'chat') { if (kind) return brainAsk(text, tab, kind); return false; }
+  bubble(brainSummary(v, tab), 'ai', 'ai'); return brainRun(v, text, tab);
+}
+
 /* ---------- slash commands + autocomplete ---------- */
 const SLASH = [
   { n: 'gemma', a: ['g', 'ai'], d: 'Ask Gemma: always an AI answer' }, { n: 'quick', a: ['q'], d: '⚡ short + fastest' }, { n: 'normal', a: ['n'], d: '⚖️ balanced' }, { n: 'deep', a: ['d'], d: '🔬 detailed analysis' },
@@ -11340,7 +11463,7 @@ function setMode(m) { cfg.mode = m; SS('mode', m); document.querySelectorAll('#l
 async function handle(text, opt) {
   text = text.trim(); if (!text) return; $('llAiSug') && ($('llAiSug').style.display = 'none');
   if (!cfg.on) { cfg.on = true; SS('on', '1'); $('llAiOn').checked = true; paint(); }
-  if (!opt?.again) bubble(text, 'me'); const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
+  if (!opt?.again) bubble(text, 'me'); { const fx = fuzzyFix(text); if (fx !== text) { bubble('✏️ Read as: ' + fx, 'ai', 'sys'); text = fx; } } const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
   if (/^(stop|quiet|stop listening)$/.test(l)) { expire(); stopVoice(); if (busy) stopAI(); return void bubble('Stopped.', 'ai', 'sys'); }
   if (pending) { if (YES.test(l)) return pending.settle(0); if (NO.test(l)) return pending.settle(pending.n - 1); expire(); }
   if (form && !/^\//.test(text) && agent(text)) return;                                   // a typed answer to a follow-up question (so yes / ok never re-runs the last request)
@@ -11417,7 +11540,7 @@ function ui() {
   <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button></div>
   <div id="llAiLog" class="llai-log"></div>
   <div id="llAiSug" class="llai-sug"></div>
-  <div class="llai-chips" id="llAiChips"><button data-q="tell me about this page">ℹ️ This page</button><button data-q="summarize this tab">📄 This tab</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
+  <div class="llai-chips" id="llAiChips"><button data-q="tell me about this page">ℹ️ This page</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
   <div class="llai-in"><textarea id="llAiTxt" rows="1" placeholder="Command, or / for Gemma AI" autocomplete="off" enterkeyhint="send"></textarea><button id="llAiRt" title="Mode">🔀</button><button id="llAiMic" title="Speak">🎤</button><button id="llAiGo">➤</button></div>
   <details class="llai-set"><summary>Settings & Model Status</summary>
    <div id="llAiCache" class="llai-info">Checking model cache…</div>
