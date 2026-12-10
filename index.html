@@ -10187,7 +10187,7 @@ function formatAnalysis(tab) {
 }
 
 /* ---------- tools ---------- */
-const refresh = () => ['syncRepeatTasks', 'renderTasks', 'renderGoals', 'renderHabits', 'renderDiary', 'renderMoney', 'renderDashboard', 'checkAlerts', 'renderDailyWarnings', 'renderStickyNotes', 'renderLearnings', 'renderChecklists', 'renderWatchlist']
+const refresh = () => ['syncRepeatTasks', 'renderTasks', 'renderGoals', 'renderHabits', 'renderDiary', 'renderMoney', 'renderDashboard', 'checkAlerts', 'renderDailyWarnings', 'renderStickyNotes', 'renderLearnings', 'renderChecklists', 'renderWatchlist', 'renderMarketPlans', 'renderTrading', 'renderTradeJournal', 'renderOngoingTrades', 'renderReminders', 'renderStrengths', 'renderStyles', 'renderKnowledge', 'renderMotivationPage', 'renderAnalytics', 'renderCalendar']
   .forEach(f => { try { typeof window[f] === 'function' && window[f](); } catch (e) {} });
 const pick = (arr, q, key) => { const w = String(q).toLowerCase().split(/\s+/).filter(Boolean); let best = null, bs = 0;
   arr.forEach(x => { const t = String(x[key] || '').toLowerCase(); const s = t === String(q).toLowerCase() ? 2 : w.filter(a => t.includes(a)).length / (w.length || 1); if (s > bs) { bs = s; best = x; } });
@@ -10910,6 +10910,16 @@ function resolveRec(E, q, then, what) {
   return chips(`${c.length} ${E.n}s match "${q}". Which one?`, c.slice(0, 6).map(r => ({ label: eLab(E, r).slice(0, 38), fn: () => then(r) })));
 }
 const ENT_KEY = E => Object.keys(ENT).find(k => ENT[k] === E);
+/* after every change the system re-reads the data to CHECK it worked, then reports which tab was updated (refresh() already redraws the related tabs) */
+function done(msg, E, op, id, change) {
+  let ok = false, note = '';
+  try { const rows = eGet(E), r = rows.find(x => x.id === id);
+    if (op === 'add' || op === 'copy') { ok = !!r; note = `${rows.length} ${E.n}${rows.length === 1 ? '' : 's'} now`; }
+    else if (op === 'del') { ok = !r; note = `${rows.length} left`; }
+    else if (op === 'edit') { ok = !!r && Object.keys(change || {}).every(k => JSON.stringify(r[k]) === JSON.stringify(change[k])); note = 'values re-read'; } } catch (e) {}
+  const d = say(msg + `\n${ok ? '✔ Checked' : '⚠️ Could not confirm'}: ${pagePath(E.tab)} ${ok ? 'updated (' + note + ')' : '— please look at the tab'}.\nSay "undo" to revert.`);
+  const row = document.createElement('div'); row.className = 'llai-btns act'; const b = document.createElement('button'); b.textContent = '📄 Open ' + pagePath(E.tab).split('›').pop().trim(); b.onclick = () => { try { switchTab(E.tab); } catch (e) {} }; row.appendChild(b); d.appendChild(row); return ok;
+}
 
 /* ---- create ---- */
 const DRAFTABLE = new Set(['checklist', 'quote', 'learning', 'knowledge', 'strategy', 'rule', 'plan', 'strength', 'style', 'goal']);
@@ -10950,6 +10960,18 @@ function builtinDraft(ek, topic, n) {
     case 'goal': return { title: tp ? cap1(tp) : 'Follow my trading rules every day', why: 'Consistency builds results that last', priority: 'high' };
     case 'knowledge': return { topic: tp ? cap1(tp) : 'Support turns into resistance after a break', text: 'Draft written by the assistant. Add your own chart example and what you observed.', action: 'Look for this on 3 charts this week' };
   } return {};
+}
+const ACT_RX = /^(?:please\s+|pls\s+|can you\s+|could you\s+)?(create|add|make|new|log|record|generate|draft|write|edit|change|update|modify|rename|set|delete|remove|erase|copy|duplicate|clone)\b/i;
+const isGemmaAction = t => ACT_RX.test(t.trim()) && !/\?\s*$/.test(t.trim());
+/* "/gemma create|edit|delete ...": Gemma does the understanding / writing, the app CHECKS it (field types, allowed values, record exists), you confirm, then the related tabs are updated and re-checked */
+async function gemmaAct(raw) {
+  const text = raw.trim().replace(/[“”"]/g, ''), V = ACT_RX.exec(text)?.[1].toLowerCase(), isAdd = /^(create|add|make|new|log|record|generate|draft|write)$/.test(V);
+  const ek = entOf(text.replace(ACT_RX, ''), false);
+  if (isAdd && ek && DRAFTABLE.has(ek)) { const body = text.replace(ACT_RX, '').replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').trim(); bubble('🧭 Gemma will write the ' + ENT[ek].n + '. The app checks every field before saving.', 'ai', 'sys'); startAdd(ek, body); return; }
+  const r = await aiRewrite(text, findTabIn(text) || activeTab());
+  if (r) { bubble('🧭 Gemma understood: ' + r.line, 'ai', 'sys'); if (r.agentLine) { if (agent(r.line)) return; } else return runCmd({ ...r.c, force: true }); }
+  if (agent(text)) return;                                               // Gemma could not rephrase it: the app's own parser still tries
+  say('I could not turn that into an action. Try: "/gemma create checklist for options trading", "/gemma edit trade RELIANCE review chased entry", "/gemma delete rule revenge".', 'sys');
 }
 const gemmaReady = () => !!(window.NativeLLM || window.LLAI?.loaded);
 async function autoDraft() {
@@ -11006,7 +11028,7 @@ function finishAdd() {
   try { if (E.create) { say(attempt(() => E.create(v))); remember_(ek); return followHint(ek); }
     const row = { id: DB.id(), createdAt: new Date().toISOString(), ...E.build(v) }; rec = row;
     write(E.db, () => { if (E.set) eSet(E, eGet(E).concat([row])); else DB.push(E.db, row); }); } catch (e) { return say('❌ ' + fmtErr(e)); }
-  remember_(ek, rec); say(`✅ Saved ${E.n}: ${eLab(E, rec)}\nSay "undo" to revert.`); followHint(ek, rec);
+  remember_(ek, rec); done(`✅ Saved ${E.n}: ${eLab(E, rec)}`, E, 'add', rec.id); followHint(ek, rec);
 }
 function followHint(ek, r) {                                // proactive next step after saving (inform / follow up)
   const tips = { trade: () => (!r || !r.sl ? '⚠️ No stop-loss on this trade. Add one: "edit trade ' + (r?.symbol || '') + ' sl <price>".' : '') + (r && r.result !== 'ongoing' && !r.review ? ' Next: write a review ("edit trade ' + (r.symbol) + ' review <what you learned>").' : ''),
@@ -11037,19 +11059,19 @@ function confirmEdit(ek, r, change) {
   if (E === ENT.trade && ('entry' in change || 'exit' in change || 'qty' in change)) { const n = E.build({ ...r, ...change }); change = { ...change, pnl: n.pnl, result: change.result || n.result }; }
   if (E === ENT.task && change.time) change = { ...change, period: periodNow(+change.time.slice(0, 2)) };
   if (E === ENT.money && change.desc && !change.category) change = { ...change, category: catOf(change.desc) };
-  choice(`Change ${E.n} "${eLab(E, r)}"?\n${desc}`, [{ label: '✅ Yes, change it', fn: () => { try { write(E.db, () => E.set ? eSet(E, eGet(E).map(x => x.id === r.id ? { ...x, ...change } : x)) : DB.update(E.db, r.id, change)); remember_(ek, r); say(`✅ Updated.\nSay "undo" to revert.`); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }]);
+  choice(`Change ${E.n} "${eLab(E, r)}"?\n${desc}`, [{ label: '✅ Yes, change it', fn: () => { try { write(E.db, () => E.set ? eSet(E, eGet(E).map(x => x.id === r.id ? { ...x, ...change } : x)) : DB.update(E.db, r.id, change)); remember_(ek, r); done(`✅ Updated ${E.n}: ${eLab(E, r)}`, E, 'edit', r.id, change); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }]);
 }
 /* ---- delete / copy ---- */
 function startDelete(ek, q) {
   const E = ENT[ek]; q = q.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
   if (/^(all|everything)\b/i.test(q)) return say(`For safety I delete one ${E.n} at a time. Say "delete ${E.n} <name>".`);
-  return resolveRec(E, q, r => choice(`⚠️ Delete ${E.n} "${eLab(E, r)}"?`, [{ label: '🗑 Yes, delete', fn: () => { try { write(E.db, () => E.set ? eSet(E, eGet(E).filter(x => x.id !== r.id)) : DB.remove(E.db, r.id)); say('Deleted. Say "undo" to bring it back.'); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled. Nothing was deleted.', 'sys') }], 'rule', true), 'delete');
+  return resolveRec(E, q, r => choice(`⚠️ Delete ${E.n} "${eLab(E, r)}"?`, [{ label: '🗑 Yes, delete', fn: () => { try { write(E.db, () => E.set ? eSet(E, eGet(E).filter(x => x.id !== r.id)) : DB.remove(E.db, r.id)); done('🗑 Deleted ' + E.n + ': ' + eLab(E, r), E, 'del', r.id); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled. Nothing was deleted.', 'sys') }], 'rule', true), 'delete');
 }
 function startCopy(ek, q) {
   const E = ENT[ek]; q = q.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
   return resolveRec(E, q, r => choice(`Make a copy of ${E.n} "${eLab(E, r)}"?`, [{ label: '✅ Copy it', fn: () => { try { const c = JSON.parse(JSON.stringify(r)); c.id = DB.id(); c.createdAt = new Date().toISOString(); if (E.ti && typeof c[E.ti] === 'string' && !/^\d{4}-/.test(c[E.ti]) && E !== ENT.watch) c[E.ti] += ' (copy)';
       if (c.done) c.done = false; if (c.completions) c.completions = {}; if (E === ENT.task || E === ENT.money || E === ENT.watch || E === ENT.plan || E === ENT.trade) c.date = addDays(0); if (c.items) c.items = c.items.map(i => ({ ...i, id: DB.id(), done: false }));
-      write(E.db, () => E.set ? eSet(E, eGet(E).concat([c])) : DB.push(E.db, c)); remember_(ek, c); say(`✅ Copied: ${eLab(E, c)}` + (E.dup ? '\nTip: for a copy form with every field open, use the copy button on the card.' : '') + '\nSay "undo" to revert.'); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled.', 'sys') }]), 'copy');
+      write(E.db, () => E.set ? eSet(E, eGet(E).concat([c])) : DB.push(E.db, c)); remember_(ek, c); done(`✅ Copied: ${eLab(E, c)}` + (E.dup ? '\nTip: the copy button on the card opens a copy form with every field.' : ''), E, 'copy', c.id); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled.', 'sys') }]), 'copy');
 }
 function listRecs(ek, q) {
   const E = ENT[ek], rows = eGet(E), w = String(q || '').replace(FILL, ' ').replace(/\b(all|show|list|display|see|view|give|me|what|are|which|have|i|do|recent|latest)\b/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -11269,6 +11291,7 @@ async function handle(text, opt) {
     forceAI = !aiOnlyAsk;                                                             // /gemma, /quick, /deep, "ai ...": the answer is ALWAYS Gemma's output, in every mode
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
+    if (isGemmaAction(ask) && !SECRET_ASK.test(ask)) return askLoad(() => gemmaAct(ask), 'Gemma will do this, then the app checks it and asks you to confirm before any tab is changed.');
     if (aiOnlyAsk && agent(ask, true)) return;                                        // /gemma is ALWAYS the model's own answer; only the AI-only route lets the built-in info answers go first
     if (!forceAI && cfg.route !== 'ai') { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
     if (aiOnlyAsk && mode !== 'deep' && looksAction(ask) && !isQ(ask)) return askLoad(() => understand(ask), 'The AI will try to understand this as a command.');
