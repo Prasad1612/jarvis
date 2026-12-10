@@ -9839,9 +9839,9 @@ const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return 
 const fixHfUrl = u => (u || '').trim().replace(/^https:\/\/huggingface\.co\/([^/]+\/[^/]+)\/blob\//, 'https://huggingface.co/$1/resolve/');
 /* 3-way answer control: Quick = tiny prompt, fastest first word. Normal = balanced. Deep = long structured analysis. */
 const MODES = {
-  quick:  { name: 'Quick',  label: '⚡ Quick',  tokens: 70,  temp: .2, chars: 600,  hist: 0, map: false, hint: 'Reply in one or two short sentences.' },
-  normal: { name: 'Normal', label: '⚖️ Normal', tokens: 180, temp: .4, chars: 1800, hist: 2, map: true,  hint: 'Reply in at most 4 short sentences.' },
-  deep:   { name: 'Deep',   label: '🔬 Deep',   tokens: 450, temp: .6, chars: 4200, hist: 2, map: true,  hint: 'Give a structured analysis with these headings: Summary, What is going well, Risks, Next steps. Use short bullet points and the real numbers from the DATA.' }
+  quick:  { name: 'Quick',  label: '⚡ Quick',  tokens: 70,  temp: .2, chars: 600,  hist: 1, map: false, hint: 'Reply in one or two short sentences. Use the recent chat if the user is following up.' },
+  normal: { name: 'Normal', label: '⚖️ Normal', tokens: 180, temp: .4, chars: 1800, hist: 4, map: true,  hint: 'Reply in at most 4 short sentences. Continue the conversation using recent messages when relevant.' },
+  deep:   { name: 'Deep',   label: '🔬 Deep',   tokens: 450, temp: .6, chars: 4200, hist: 6, map: true,  hint: 'Give a structured analysis with these headings: Summary, What is going well, Risks, Next steps. Use short bullet points and the real numbers from the DATA. Refer to earlier chat when the user is following up.' }
 };
 if (!MODES[cfg.mode]) cfg.mode = 'normal';
 const TABS = { dashboard: 'dashboard|home', analytics: 'analytics|charts|stats', goals: 'goals|goal', habits: 'habits|habit', daily: 'daily plans|daily|tasks|task|plans|todo',
@@ -10551,6 +10551,25 @@ AI lists: "create 10 intraday checklist" (asks before saving). Keep long answers
 
 /* ---------- optional Gemma ---------- */
 let idleT = null, chatHist = [], busy = false;
+/* How much prior chat the model sees: small on-device models keep it short; E2B / Gemini get a longer thread for follow-ups. */
+function chatBudget() {
+  if (useGem()) return { turns: 8, chars: 900 };                         // Gemini: last ~8 exchanges
+  const id = window.LLAI?.activeId || cfg.eng2 || '';
+  if (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700 };  // Gemma 4 E2B: last ~8
+  return { turns: 4, chars: 280 };                                       // Gemma 3 270M: last ~3–4
+}
+function histForAI(mode, howto) {
+  if (howto) return [];
+  const b = chatBudget();
+  let n = b.turns * 2;                                                   // each turn = user + assistant
+  if (mode === 'quick') n = Math.min(n, 4);
+  if (mode === 'deep') n = Math.min(n + 2, b.turns * 2 + 2);
+  return chatHist.slice(-n).map(m => ({ role: m.role, content: String(m.content || '').slice(0, b.chars) }));
+}
+function pushChat(userText, aiText) {
+  const b = chatBudget(), u = String(userText || '').slice(0, b.chars * 2), a = String(aiText || '').slice(0, b.chars);
+  chatHist = [...chatHist, { role: 'user', content: u }, { role: 'assistant', content: a }].slice(-(Math.max(chatBudget().turns, 8) * 2));
+}
 const setSt = s => { if ($('llAiSt')) $('llAiSt').textContent = s; };
 const setProg = pct => { const b = $('llAiBar'), f = $('llAiBarF'); if (!b || !f) return; b.style.display = pct > 0 && pct < 100 ? 'block' : 'none'; f.style.width = (pct || 0) + '%'; };
 const fmtErr = e => e?.message || String(e);
@@ -10811,10 +10830,10 @@ async function runAI(q, mode = cfg.mode, noGuide) {
   let sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a} ${appDetail(x.t, q)}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
     : plan ? buildContext(tab, window.LLAI?.ctx || 1024, mode)
     : (() => { const sp = SPEC[tab] || SPEC.dashboard, ex = sp.ex.slice(0, 2).map(e => '"' + e[1] + '"').join(', ');
-        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in English (use another language only if the user wrote a full sentence in it; a single word like "Hai", "Hi" or "Hello" is a greeting, so reply in English), short and friendly. Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. ${tabCtx(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
+        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in English (use another language only if the user wrote a full sentence in it; a single word like "Hai", "Hi" or "Hello" is a greeting, so reply in English), short and friendly. Use the recent chat messages when the user is following up ("that", "it", "what about", "and also", short replies). Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. ${tabCtx(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
   const mentor = !howto && (MENTOR_Q.test(q) || /\b(mentor|coach)\b/i.test(q));
   if (mentor) { sys += '\n' + MENTOR; if (!plan) { try { sys += '\nUser trading data:\n' + (tabData('journal').lines + '\n' + tabData('trading').lines).slice(0, 420); } catch (e) {} } }
-  const hist = plan ? chatHist.slice(-M.hist) : howto ? [] : chatHist.slice(-2);
+  const hist = histForAI(mode, howto);
   const ask = howto ? `Q: ${cq}\nA:` : plan ? `${M.hint}\nAnswer ONLY the question below, using the DATA above.\nQuestion: ${cq}` : `${cq}\n(${M.hint})`;
   let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : M.tokens, temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat'), think: cfg.think && !howto });
   if (!r || r.error || !r.out) return;
@@ -10839,7 +10858,7 @@ async function runAI(q, mode = cfg.mode, noGuide) {
       r.out = firstOut;
     }
   }
-  chatHist = [...chatHist, { role: 'user', content: cq }, { role: 'assistant', content: r.out.slice(0, 300) }].slice(-4);
+  pushChat(cq, r.out);
   speak(r.out.slice(0, 400));
   if (r.out.length > 200 || mode === 'deep') attachActions(r.d, r.out, { q, tab, mode, src: 'ai' });
 }
@@ -11499,6 +11518,25 @@ const sameAsSample = (ek, k, val) => { const x = SAMPLE[ek]?.f[k]; if (x === und
    Source: on this device (default, private, free) or Gemini API (cloud, your own free key, OFF by default).
    Format: small models (Gemma 3 270M) get plain lines; bigger ones (Gemma 4 E2B, Gemini) get real JSON. Every value is checked by the app either way. */
 const useGem = () => cfg.prov === 'gemini' && !!cfg.gkey;
+async function testGeminiApi() {
+  const model = (cfg.gmodel || 'gemini-3.8-flash').trim();
+  try {
+    const out = await geminiGen([{ role: 'user', content: 'Reply with only the word: OK' }], { tokens: 12, temp: 0, think: false });
+    const ok = /\bok\b/i.test(String(out || ''));
+    if (ok) {
+      setSt('Ready (Gemini API · ' + model + ')');
+      say('✅ Gemini API connected. Model "' + model + '" replied OK. Follow-up chat will use the last ~8 messages as context.', 'sys');
+      return true;
+    }
+    setSt('Ready (Gemini API · ' + model + ')');
+    say('⚠️ Gemini API responded, but the smoke-test answer was unexpected: "' + String(out || '').slice(0, 80) + '". You can still chat; if answers fail, check the model name.', 'sys');
+    return true;
+  } catch (e) {
+    setSt('Gemini API error');
+    say('❌ Gemini API test failed: ' + fmtErr(e) + '\nCheck the API key and model name in Settings, then pick Gemini API again.', 'sys');
+    return false;
+  }
+}
 const fmtMode = () => cfg.fmt !== 'auto' ? cfg.fmt : (useGem() || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) ? 'json' : 'lines';
 let gemAbort = null;
 const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
@@ -11845,7 +11883,7 @@ async function runMedia(items, text) {
   const sys = `You are Life Ledger Assistant. The user attached ${media.desc.join(' and ')}. Answer about the attachment directly and accurately. If there is speech, transcribe or summarize it faithfully. If you cannot tell something, say so. Reply in English unless the user wrote in another language.`;
   const r = await streamAI(() => [{ role: 'system', content: sys }, { role: 'user', content: redact(q) }], { tokens: Math.max(MODES[cfg.mode].tokens, 320), temp: .4, label: (hasV ? (items.some(a => a.kind === 'video') ? 'video' : 'picture') : 'audio'), think: cfg.think, media });
   if (!r || r.error || !r.out) return;
-  chatHist = [...chatHist, { role: 'user', content: redact(q) + ' [attachment]' }, { role: 'assistant', content: r.out.slice(0, 300) }].slice(-4);
+  pushChat(redact(q) + ' [attachment]', r.out);
   speak(r.out.slice(0, 400)); if (r.out.length > 200) attachActions(r.d, r.out, { q, tab: activeTab(), mode: cfg.mode, src: 'ai' });
 }
 function sendMedia(text) {
@@ -11919,10 +11957,19 @@ function ui() {
   bind('llAiHands', 'hands'); bind('llAiLang', 'lang'); bind('llAiEng', 'eng2', unload); bind('llAiUrl', 'curl'); bind('llAiTok', 'tok'); bind('llAiGKey', 'gkey'); bind('llAiGModel', 'gmodel'); bind('llAiFmt', 'fmt');
   bind('llAiGThink', 'gthink'); bind('llAiShowThink', 'showthink'); bind('llAiVis', 'vis', unload); bind('llAiAud', 'aud', unload); bind('llAiMtp', 'mtp', unload); bind('llAiVF', 'vframes');
   $('llAiProv').value = cfg.prov;
-  $('llAiProv').onchange = () => { const v = $('llAiProv').value;
+  $('llAiProv').onchange = async () => { const v = $('llAiProv').value;
     if (v === 'gemini') { if (!cfg.gkey) { $('llAiProv').value = 'local'; return say('Paste your Gemini API key (Google AI Studio) in the field below first, then pick Gemini API again.', 'sys'); }
       if (!confirm('Gemini API sends your question AND the tab data the assistant reads (tasks, trades, notes...) to Google. Your tokens and secrets are never sent. On the free tier, Google may use prompts to improve its products (check Google\'s terms). Continue?')) { $('llAiProv').value = 'local'; return; } }
-    cfg.prov = v; SS('prov', v); if (v === 'gemini') { try { unload(); } catch (e) {} setSt('Ready (Gemini API)'); say('☁️ Gemini API is on. The on-device model was unloaded to free memory. Switch back any time.', 'sys'); } else { setSt('Ready'); say('📱 Back to the on-device model (private).', 'sys'); } checkCache(); };
+    cfg.prov = v; SS('prov', v);
+    if (v === 'gemini') {
+      try { unload(); } catch (e) {}
+      setSt('Connecting Gemini API…');
+      say('☁️ Connecting to Gemini API… testing that the key and model can reply.', 'sys');
+      const ok = await testGeminiApi();
+      if (!ok) { cfg.prov = 'local'; SS('prov', 'local'); $('llAiProv').value = 'local'; setSt('Ready (on-device)'); say('📱 Staying on the on-device model. Fix the Gemini key/model name, then try again.', 'sys'); }
+      checkCache();
+    } else { setSt('Ready'); say('📱 Back to the on-device model (private).', 'sys'); checkCache(); }
+  };
   $('llAiRt').onclick = () => setRoute({ rules: 'mixed', mixed: 'ai', ai: 'rules' }[cfg.route]); setRoute(cfg.route, true);
   const setMin = m => { cfg.min = m; SS('min', m ? '1' : '0'); box.classList.toggle('min', m && cfg.view === 'float'); $('llAiMn').textContent = m ? '▢' : '–'; $('llAiMn').title = m ? 'Maximize' : 'Minimize'; if (!m) $('llAiLog').scrollTop = 1e9; };
   $('llAiMn').onclick = () => { if (cfg.view !== 'float') return setView('float'); setMin(!cfg.min); }; setMin(cfg.min);
