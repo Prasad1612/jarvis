@@ -1420,6 +1420,38 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 }
 @media (max-width:340px){#backupBtn{display:none}}
 .llai-info{margin-top:6px;padding:6px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:6px;font-size:11px;line-height:1.4}
+/* thinking box, attachments, right-side / full-screen chat */
+.llai-think{margin:0 0 6px;border:1px dashed var(--border);border-radius:8px;background:var(--bg2);font-size:12px}
+.llai-think>summary{cursor:pointer;padding:4px 9px;color:var(--text2);list-style:none;display:flex;align-items:center;gap:6px;user-select:none}
+.llai-think>summary::-webkit-details-marker{display:none}
+.llai-think>summary:before{content:'▸';transition:transform .15s;opacity:.7}
+.llai-think[open]>summary:before{transform:rotate(90deg)}
+.llai-think>div{padding:2px 10px 8px;color:var(--text2);white-space:pre-wrap;max-height:220px;overflow-y:auto;line-height:1.4;font-style:italic}
+.llai-think .dot{width:6px;height:6px;border-radius:50%;background:#f59e0b;animation:llaipulse 1s infinite}
+@keyframes llaipulse{50%{opacity:.25}}
+.llai-tools{display:flex;gap:6px;flex-wrap:wrap;padding:2px 12px 4px;align-items:center}
+.llai-tools button{font-size:11px;padding:4px 9px;border-radius:999px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);cursor:pointer}
+.llai-tools button:hover{color:var(--text);border-color:var(--accent)}
+.llai-tools button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.llai-tools button.rec{background:var(--red);border-color:var(--red);color:#fff}
+.llai-atts{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 4px}
+.llai-atts span{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:11px;padding:3px 4px 3px 8px;border-radius:999px;background:var(--bg4);border:1px solid var(--border);color:var(--text)}
+.llai-atts span b{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.llai-atts span button{background:none;border:none;color:var(--text2);cursor:pointer;padding:0 3px;font-size:12px}
+.llai-m img,.llai-m video{display:block;max-width:100%;max-height:170px;border-radius:8px;margin-top:6px}
+.llai-m audio{display:block;width:100%;max-width:260px;margin-top:6px}
+#llAi.side,#llAi.full{top:0;right:0;bottom:0;left:auto;height:100vh;height:100dvh;max-height:none;border-radius:0;border-width:0 0 0 1px}
+#llAi.side{width:min(440px,100vw)}
+#llAi.full{left:0;width:100vw;border-width:0}
+#llAi.side .llai-log,#llAi.full .llai-log{max-height:none}
+#llAi.side .llai-m,#llAi.full .llai-m{font-size:14px;max-width:92%}
+#llAi.full .llai-m{max-width:min(92%,780px)}
+#llAi.full .llai-log{padding:14px max(12px,calc((100% - 900px)/2))}
+#llAi.full>.llai-in,#llAi.full>.llai-tools,#llAi.full>.llai-atts,#llAi.full>.llai-chips,#llAi.full>.llai-modes,#llAi.full>.llai-q{padding-left:max(12px,calc((100% - 900px)/2));padding-right:max(12px,calc((100% - 900px)/2))}
+#llAi.full .llai-in textarea{max-height:170px}
+#llAi.side .llai-set,#llAi.full .llai-set{max-height:38vh}
+@media (min-width:900px){body.llai-side{margin-right:440px}}
+.llai-h button.llai-mn#llAiView{font-size:15px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -9777,7 +9809,9 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 (() => {
 const P = 'll_ai_', LS = k => localStorage.getItem(P + k), SS = (k, v) => localStorage.setItem(P + k, v);
 const cfg = { on: LS('on') === '1', smart: LS('smart') === '1', speak: LS('speak') !== '0', confirm: LS('confirm') !== '0', hands: LS('hands') === '1',
-  lang: LS('lang') || 'en-IN', tok: LS('tok') || '', eng2: LS('eng2') || 'auto', curl: LS('curl') || '', mode: LS('mode') || 'normal', route: ['rules', 'mixed', 'ai'].includes(LS('route')) ? LS('route') : 'mixed', min: LS('min') === '1', prov: LS('prov') === 'gemini' ? 'gemini' : 'local', gkey: LS('gkey') || '', gmodel: LS('gmodel') || 'gemini-3.8-flash', fmt: ['lines', 'json'].includes(LS('fmt')) ? LS('fmt') : 'auto' };
+  lang: LS('lang') || 'en-IN', tok: LS('tok') || '', eng2: LS('eng2') || 'auto', curl: LS('curl') || '', mode: LS('mode') || 'normal', route: ['rules', 'mixed', 'ai'].includes(LS('route')) ? LS('route') : 'mixed', min: LS('min') === '1', prov: LS('prov') === 'gemini' ? 'gemini' : 'local', gkey: LS('gkey') || '', gmodel: LS('gmodel') || 'gemini-3.8-flash', fmt: ['lines', 'json'].includes(LS('fmt')) ? LS('fmt') : 'auto',
+  think: LS('think') === '1', gthink: ['low', 'medium', 'high', 'dynamic'].includes(LS('gthink')) ? LS('gthink') : 'medium', showthink: LS('showthink') !== '0',
+  vis: LS('vis') !== '0', aud: LS('aud') !== '0', mtp: LS('mtp') !== '0', vframes: [4, 6, 8].includes(+LS('vframes')) ? +LS('vframes') : 6, view: ['float', 'side', 'full'].includes(LS('view')) ? LS('view') : 'float' };
 cfg.smart = cfg.route !== 'rules'; cfg.aionly = cfg.route === 'ai';
 const $ = id => document.getElementById(id);
 /* PRIVACY: the assistant/model never reads these. Sync secret token + Web App URL + HF token stay in Settings only.
@@ -10158,7 +10192,7 @@ function appDetail(t, q) {                          // the part of the tab knowl
 }
 const tabBrief = tab => { const m = APPMAP[tab]; return m ? (m.w + ' Create: ' + m.c).slice(0, 460) : aboutTab(tab); };
 const GSTOP = new Set('the a an is are to of in on for my me i do how what where which can you it and or with this that when does tab app'.split(' '));
-const gtok = s => (String(s).toLowerCase().match(/[a-z]{3,}/g) || []).filter(w => !GSTOP.has(w));
+const gtok = s => (String(s).toLowerCase().replace(/\bback[\s-]?ups?\b/g, 'backup').replace(/\bback ?up\b/g, 'backup').match(/[a-z]{3,}/g) || []).filter(w => !GSTOP.has(w));
 function guideFor(q, max = 2) {                           // keyword scoring (no model needed): top matching guide entries, or []
   const w = gtok(q); if (!w.length) return [];
   return GUIDE.map(g => { const kw = new Set(gtok(g.k + ' ' + g.n)); let sc = 0; for (const x of w) if (kw.has(x) || [...kw].some(k => k.length > 4 && x.length > 4 && (k.startsWith(x) || x.startsWith(k)))) sc++; return { g, sc }; })
@@ -10499,7 +10533,8 @@ EVERY TAB (create, edit, copy, delete, explain, analyse):
 • "what is pending today" · "follow ups" · "mentor": reads your journal · remember that I trade only the first hour
 
 AI (🤖 on-device Gemma): type /gemma your question (/g autocompletes). Modes: /quick /normal /deep.
-AI lists: "create 10 intraday checklist" (asks before saving). Keep long answers: /save /saved /download.`;
+AI lists: "create 10 intraday checklist" (asks before saving). Keep long answers: /save /saved /download.
+🧠 /think on|off: the model reasons first and shows its thinking · 📎 attach a picture, audio or video (Gemma 4 E2B or Gemini) · /side /full /float: panel view.`;
 
 /* ---------- optional Gemma ---------- */
 let idleT = null, chatHist = [], busy = false;
@@ -10514,18 +10549,21 @@ async function checkCache() {
   try { el.style.whiteSpace = 'pre-wrap'; el.textContent = window.LLAI ? await LLAI.info() : '⚠️ llai-engine.js not loaded'; }
   catch (e) { el.textContent = 'Model status unavailable: ' + fmtErr(e); }
 }
+let lastDropped = '';
+const lopt = () => ({ url: fixHfUrl(cfg.curl), token: cfg.tok, vision: cfg.vis, audio: cfg.aud, mtp: cfg.mtp });
 async function load() {
   if (window.NativeLLM) return setSt('Ready (Native Android Gemma)');
   if (location.protocol === 'file:') throw new Error('Open via https:// or http://localhost (file:// blocks AI workers and storage).');
   hooks(); navigator.storage?.persist?.();
-  await LLAI.load(cfg.eng2, { url: fixHfUrl(cfg.curl), token: cfg.tok });
-  setSt('Ready (' + LLAI.active.label + ')'); setProg(0); checkCache();
+  await LLAI.load(cfg.eng2, lopt());
+  const f = LLAI.features; setSt('Ready (' + LLAI.active.label + ')' + (f.rich ? ' · 🧠' + (f.vision ? ' 🖼️🎬' : '') + (f.audio ? ' 🎧' : '') + (f.mtp ? ' ⚡' : '') : '')); setProg(0); checkCache();
+  if (f.rich && f.dropped && f.dropped.length) { const k = f.dropped.join('|'); if (k !== lastDropped) { lastDropped = k; say('ℹ️ Not available on this device/browser: ' + f.dropped.join('; ') + '. Everything else works.', 'sys'); } }
 }
 async function unload() {
   clearTimeout(idleT); try { await window.LLAI?.unload(); } catch (e) {}
   setProg(0); if (cfg.on) setSt(cfg.smart ? 'Ready (model not in memory)' : 'Ready (commands only, no model)');
 }
-const idle = () => { clearTimeout(idleT); idleT = setTimeout(() => busy ? idle() : unload(), 60000); };
+const idle = () => { clearTimeout(idleT); idleT = setTimeout(() => busy ? idle() : unload(), window.LLAI?.activeId === 'e2b' ? 300000 : 60000); };      // the 2.5 GB E2B model is slow to reload: keep it 5 minutes
 document.addEventListener('visibilitychange', () => { if (!document.hidden) return; stopVoice(); if (window.LLAI?.loaded) { clearTimeout(idleT); idleT = setTimeout(unload, 30000); } });
 
 async function gen(build, o = {}) {              // one place that talks to the model (browser engine or native Android)
@@ -10542,7 +10580,7 @@ async function gen(build, o = {}) {              // one place that talks to the 
         window.__nativeLLMError = err => rej(new Error(err));
         window.NativeLLM.generateStream(body); });
       else out = window.NativeLLM.generate(body);
-    } else out = await LLAI.generate(messages, { onToken: o.onChunk, maxTokens: o.tokens || 160, temp: o.temp });
+    } else out = await LLAI.generate(messages, { onToken: o.onChunk, onThought: o.onThought, think: o.think, media: o.media, maxTokens: o.tokens || 160, temp: o.temp });
     out = String(out || '').trim();
     if (!out && !stopped) throw new Error('Model returned an empty answer. Tap Clear and retry.');
     return out;
@@ -10550,19 +10588,30 @@ async function gen(build, o = {}) {              // one place that talks to the 
 }
 function stopAI() { stopped = true; try { gemAbort?.abort(); } catch (e) {} try { window.LLAI?.abort(); } catch (e) {} try { window.NativeLLM?.cancel?.(); } catch (e) {} setSt('Stopping…'); }
 const setBusyUI = on => { const b = $('llAiGo'); if (b) { b.textContent = on ? '⏹' : '➤'; b.classList.toggle('stop', on); b.title = on ? 'Stop' : 'Send'; } };
+const bigModel = () => useGem() || window.LLAI?.activeId === 'e2b';
 const loopy = (full, tokens) => { const L = String(full).split('\n').map(x => x.trim().toLowerCase()).filter(x => x.length > 3), c = {}; for (const x of L) { c[x] = (c[x] || 0) + 1; if (c[x] >= 3) return true; }
-  return full.length > Math.max(600, (tokens || 160) * 7); };      // small models can loop forever (and the native Android engine ignores the token limit): cut repeats and runaway length
+  return full.length > (bigModel() ? 24000 : Math.max(600, (tokens || 160) * 7)); };      // small models can loop forever (and the native Android engine ignores the token limit): cut repeats and runaway length
 async function streamAI(build, o = {}) {         // live AI bubble with timer; returns { d, out, error }
   if (busy) { say('Still answering. Tap ⏹ to stop it first.', 'sys'); return null; }
   const d = bubble('…', 'ai', 'ai'); d.firstChild.textContent = TAGS.ai + (o.label ? ' · ' + o.label : ''); if (o.hide) d.body.textContent = '✍️ Gemma is working on it…';
-  const t0 = Date.now(); let first = false, cut = false; setBusyUI(true);
-  const tick = setInterval(() => setSt((first ? 'Writing… ' : 'Reading your data… ') + Math.round((Date.now() - t0) / 1000) + 's  (⏹ to stop)'), 500);
+  const t0 = Date.now(); let first = false, cut = false, think = null; setBusyUI(true);
+  const secs = () => Math.round((Date.now() - t0) / 1000);
+  const thinkUI = (txt, live) => {                                   // 🧠 collapsible box above the answer; open while the model thinks, folds when the answer starts
+    if (o.hide || !o.think || !cfg.showthink || !txt) return;
+    if (!think) { const det = document.createElement('details'), sm = document.createElement('summary'), bx = document.createElement('div'); det.className = 'llai-think'; det.open = true; det.append(sm, bx); d.insertBefore(det, d.body); think = { det, sm, bx, live: true }; }
+    think.bx.textContent = txt; think.bx.scrollTop = 1e9;
+    if (live === false && think.live) thinkDone(); else if (think.live) think.sm.innerHTML = '<span class="dot"></span> Thinking… ' + secs() + 's';
+    $('llAiLog').scrollTop = 1e9; };
+  const thinkDone = () => { if (think && think.live) { think.live = false; think.det.open = false; think.sm.textContent = '🧠 Thought for ' + secs() + 's (tap to read)'; } };
+  const tick = setInterval(() => { const th = think && think.live; setSt((th ? 'Thinking… ' : first ? 'Writing… ' : 'Reading your data… ') + secs() + 's  (⏹ to stop)'); if (th) think.sm.innerHTML = '<span class="dot"></span> Thinking… ' + secs() + 's'; }, 500);
   try {
-    const out = await gen(build, { tokens: o.tokens, temp: o.temp, json: o.json, onChunk: full => { first = true; if (!o.hide) d.body.textContent = full; $('llAiLog').scrollTop = 1e9; if (!cut && loopy(full, o.tokens)) { cut = true; stopAI(); } } });
-    if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = '⏹ Stopped.'; setSt('Ready'); return { d, out: '', error: true }; }
+    const out = await gen(build, { tokens: o.tokens, temp: o.temp, json: o.json, think: o.think && !o.hide, media: o.media,
+      onThought: (t, live) => { thinkUI(t, live); if (t.length > 9000 && !cut) { cut = true; stopAI(); } },       // a model that never stops thinking is cut off
+      onChunk: full => { first = true; thinkDone(); if (!o.hide) d.body.textContent = full; $('llAiLog').scrollTop = 1e9; if (!cut && loopy(full, o.tokens)) { cut = true; stopAI(); } } });
+    if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = cut ? '✂️ The model kept thinking without answering, so I stopped it. Try again, or switch 🧠 Think off.' : '⏹ Stopped.'; thinkDone(); setSt('Ready'); return { d, out: '', error: true }; }
     let fin = out; if (cut) { const seen = new Set(); fin = out.split('\n').slice(0, -1).filter(x => { const k = x.trim().toLowerCase(); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join('\n').trim() || out; }
     if (o.hide && !stopped) { try { d.remove(); } catch (e) {} setSt('Ready'); return { d, out: fin }; }   // raw JSON is for the app, not for you: the readable result is shown instead
-    d.body.textContent = fin + (cut ? '\n\n✂️ The model started repeating itself, so I stopped it.' : stopped ? '\n\n⏹ (stopped early)' : ''); setSt('Ready'); return { d, out: fin };
+    d.body.textContent = fin + (cut ? '\n\n✂️ The model started repeating itself, so I stopped it.' : stopped ? '\n\n⏹ (stopped early)' : ''); thinkDone(); setSt('Ready' + (window.LLAI?.loaded && !useGem() && LLAI.mtpLine ? (LLAI.mtpLine() ? ' · ' + LLAI.mtpLine() : '') : '')); return { d, out: fin };
   } catch (e) {
     setProg(0); const msg = fmtErr(e); setSt('Model error: ' + msg); d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys;
     d.body.textContent = `Model error: ${msg}\n\n(Commands and "summarize this tab" still work.)`; speak('The model had a problem.'); return { d, out: '', error: true };
@@ -10679,7 +10728,7 @@ async function askLoad(then, why) {                // never loads by itself: sho
   const opts = [{ label: '⬇️ Download', fn: () => doLoad(then) }, { label: '📁 Pick file', fn: pickModel }];
   if (h) opts.unshift({ label: '🔗 Re-link ' + (rm?.name || 'saved file'), fn: async () => { try { if ((await h.requestPermission({ mode: 'read' })) !== 'granted') throw new Error('Permission not given'); await importPicked(await h.getFile()); if (then) await then(); } catch (e) { say('❌ ' + fmtErr(e), 'sys'); } } });
   opts.push({ label: '❌ Not now', fn: () => say('OK, not loading.', 'sys') });
-  choice(`${head}No model is saved on this device yet. Download needs about 280 MB, or pick a .gguf/.task/.litertlm file from your device.`, opts, 'sys');
+  choice(`${head}No model is saved on this device yet. Download needs about ${cfg.eng2 === 'e2b' ? '2.5 GB' : '280 MB'}, or pick a .gguf/.task/.litertlm file from your device.`, opts, 'sys');
 }
 async function startAsk(force) {                   // once per app start: if a model was ever loaded here, only ASK (Load now / Not now)
   if ((asked && !force) || !cfg.on || !cfg.smart || window.NativeLLM || useGem() || !window.LLAI || window.LLAI.loaded || loadOK) return; asked = true;
@@ -10725,14 +10774,14 @@ async function runAI(q, mode = cfg.mode, noGuide) {
   let sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a} ${appDetail(x.t, q)}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
     : plan ? buildContext(tab, window.LLAI?.ctx || 1024, mode)
     : (() => { const sp = SPEC[tab] || SPEC.dashboard, ex = sp.ex.slice(0, 2).map(e => '"' + e[1] + '"').join(', ');
-        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in the user's language, short and friendly. Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. ${tabCtx(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
+        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in English (use another language only if the user wrote a full sentence in it; a single word like "Hai", "Hi" or "Hello" is a greeting, so reply in English), short and friendly. Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. ${tabCtx(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
   const mentor = !howto && (MENTOR_Q.test(q) || /\b(mentor|coach)\b/i.test(q));
   if (mentor) { sys += '\n' + MENTOR; if (!plan) { try { sys += '\nUser trading data:\n' + (tabData('journal').lines + '\n' + tabData('trading').lines).slice(0, 420); } catch (e) {} } }
   const hist = plan ? chatHist.slice(-M.hist) : howto ? [] : chatHist.slice(-2);
   const ask = howto ? `Q: ${cq}\nA:` : plan ? `${M.hint}\nAnswer ONLY the question below, using the DATA above.\nQuestion: ${cq}` : `${cq}\n(${M.hint})`;
-  let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : M.tokens, temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat') });
+  let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: ask }], { tokens: howto ? Math.min(M.tokens, 120) : M.tokens, temp: Math.min(M.temp, .3), label: M.name + (howto ? ' · guide' : plan ? ' · data' : ' · chat'), think: cfg.think && !howto });
   if (!r || r.error || !r.out) return;
-  if (noGuide && (PARROT.test(r.out) || echoes(r.out, sys + ' ' + ask))) {   // /gemma: never swap in a rule answer; retry once with a minimal prompt and keep the AI output
+  if (noGuide && !guideAnswer(q) && (PARROT.test(r.out) || echoes(r.out, sys + ' ' + ask))) {   // /gemma: never swap in a rule answer; retry once with a minimal prompt and keep the AI output
     const r2 = await streamAI(() => [{ role: 'user', content: `${cq}\n(${M.hint})` }], { tokens: M.tokens, temp: .3, label: M.name + ' · retry' });
     if (r2 && !r2.error && r2.out) { try { r.d.remove(); } catch (e) {} r = r2; }
   } else
@@ -11373,16 +11422,52 @@ const sameAsSample = (ek, k, val) => { const x = SAMPLE[ek]?.f[k]; if (x === und
 const useGem = () => cfg.prov === 'gemini' && !!cfg.gkey;
 const fmtMode = () => cfg.fmt !== 'auto' ? cfg.fmt : (useGem() || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) ? 'json' : 'lines';
 let gemAbort = null;
+const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
 async function geminiGen(messages, o) {
   const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n'), rest = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] }));
-  const body = { contents: rest.length ? rest : [{ role: 'user', parts: [{ text: 'Hello' }] }], generationConfig: { temperature: o.temp ?? .3, maxOutputTokens: Math.max(512, (o.tokens || 160) * 4) } };
-  if (sys) body.systemInstruction = { parts: [{ text: sys }] };
+  const thinkOn = !!(o.think && !o.json), tk = o.tokens || 160;
+  const body = { contents: rest.length ? rest : [{ role: 'user', parts: [{ text: 'Hello' }] }], generationConfig: { temperature: o.temp ?? .3, maxOutputTokens: thinkOn ? Math.max(4096, tk * 8) : Math.max(384, tk * 3) } };
+  if (o.media && ((o.media.images && o.media.images.length) || o.media.audio)) {       // pictures / video frames / audio go inline with the last question
+    const last = body.contents[body.contents.length - 1];
+    last.parts = [...(o.media.images || []).map(u => ({ inlineData: { mimeType: u[0] === 0x89 ? 'image/png' : 'image/jpeg', data: b64(u) } })), ...(o.media.audio ? [{ inlineData: { mimeType: 'audio/wav', data: b64(o.media.audio) } }] : []), ...last.parts];
+  }
+  const LANG = '\nReply in English unless the user wrote a full sentence in another language. A single word such as "Hai", "Hi" or "Hola" is only a greeting: answer in English.';
+  if (sys || !o.json) body.systemInstruction = { parts: [{ text: (sys || '') + (o.json ? '' : LANG) }] };
   if (o.json) body.generationConfig.responseMimeType = 'application/json';
   gemAbort = new AbortController();
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.gmodel || 'gemini-3.8-flash') + ':generateContent',
-    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.gkey }, body: JSON.stringify(body), signal: gemAbort.signal });
-  const j = await r.json().catch(() => ({}));
+  // OFF (default): thinking makes "Hai" take ~1 minute, so switch it off / to minimal.  ON (🧠 Think): ask for the thought summaries and stream them live.
+  // If the model rejects a setting (HTTP 400 mentioning thinking), the next variant is tried: Gemini 3 uses thinkingLevel, Gemini 2.5 uses thinkingBudget.
+  const EFF = { low: [{ thinkingLevel: 'low' }, { thinkingBudget: 1024 }], medium: [{ thinkingLevel: 'medium' }, { thinkingBudget: 4096 }], high: [{ thinkingLevel: 'high' }, { thinkingBudget: 12000 }], dynamic: [{ thinkingBudget: -1 }] }[cfg.gthink] || [{ thinkingBudget: -1 }];
+  const g25 = /gemini-2\.5/i.test(cfg.gmodel || ''), eff = (g25 ? EFF.slice().reverse() : EFF).map(t => ({ ...t, includeThoughts: true }));
+  const ladder = thinkOn ? [...eff, { includeThoughts: true }, null] : [{ thinkingBudget: 0 }, { thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }, null];
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.gmodel || 'gemini-3.8-flash') + (thinkOn ? ':streamGenerateContent?alt=sse' : ':generateContent');
+  let r, j;
+  for (const tc of ladder) {
+    const b2 = JSON.parse(JSON.stringify(body)); if (tc) b2.generationConfig.thinkingConfig = tc;
+    r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.gkey }, body: JSON.stringify(b2), signal: gemAbort.signal });
+    if (r.ok) break;
+    j = await r.json().catch(() => ({})); if (Array.isArray(j)) j = j[0] || {};
+    if (r.status !== 400 || !/think/i.test(String(j.error?.message || ''))) break;
+  }
   if (!r.ok) throw new Error('Gemini API: ' + String(j.error?.message || r.status).split(cfg.gkey).join('[hidden]').slice(0, 200) + (r.status === 404 ? ' (check the model name in Settings)' : r.status === 429 ? ' (free quota reached, try later)' : r.status === 400 || r.status === 403 ? ' (check the API key)' : ''));
+  if (thinkOn) {                                                                       // server-sent events: thought parts first, then the answer
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', ans = '', thoughts = '';
+    try {
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
+        let i; while ((i = buf.search(/\r?\n\r?\n/)) >= 0) {
+          const ev = buf.slice(0, i); buf = buf.slice(i).replace(/^\r?\n\r?\n/, '');
+          const line = ev.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (!line) continue;
+          let c; try { c = JSON.parse(line); } catch (e) { continue; }
+          if (c.error) throw new Error('Gemini API: ' + String(c.error.message || 'error').split(cfg.gkey).join('[hidden]').slice(0, 200));
+          for (const p of (c.candidates?.[0]?.content?.parts || [])) { if (!p.text) continue; if (p.thought) { thoughts += p.text; o.onThought?.(thoughts, true); } else { ans += p.text; o.onChunk?.(ans); } }
+        }
+      }
+    } catch (e) { if (gemAbort.signal.aborted) return ans.trim(); throw e; }
+    if (!ans.trim() && !gemAbort.signal.aborted) throw new Error('Gemini used its whole token budget thinking and gave no answer. Lower the thinking effort in Settings, or switch 🧠 Think off.');
+    return ans.trim();
+  }
+  j = await r.json().catch(() => ({}));
   const t = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
   if (t) o.onChunk?.(t); return t;
 }
@@ -11529,12 +11614,12 @@ async function brainAct(raw) {
 const SLASH = [
   { n: 'gemma', a: ['g', 'ai'], d: 'Ask Gemma: always an AI answer' }, { n: 'quick', a: ['q'], d: '⚡ short + fastest' }, { n: 'normal', a: ['n'], d: '⚖️ balanced' }, { n: 'deep', a: ['d'], d: '🔬 detailed analysis' },
   { n: 'save', a: [], d: 'save the last answer' }, { n: 'saved', a: [], d: 'open saved analyses' }, { n: 'download', a: ['dl'], d: 'download the last answer (.md)' },
-  { n: 'stop', a: [], d: 'stop the AI' }, { n: 'clear', a: [], d: 'clear chat' }, { n: 'help', a: ['?'], d: 'list commands' }];
+  { n: 'stop', a: [], d: 'stop the AI' }, { n: 'clear', a: [], d: 'clear chat' }, { n: 'think', a: ['t'], d: '🧠 thinking on / off' }, { n: 'view', a: ['side', 'full', 'float'], x: ['side', 'full', 'float'], d: '◨ panel: float / side / full' }, { n: 'help', a: ['?'], d: 'list commands' }];
 const slashOf = w => { w = w.toLowerCase(); return SLASH.find(c => c.n === w || c.a.includes(w)); };
 function slashComplete() {
   const inp = $('llAiTxt'), v = inp.value; if (!/^\/\w*$/.test(v) || v === '/') return false;
   const q = v.slice(1).toLowerCase(), c = SLASH.find(x => x.a.includes(q)) || SLASH.find(x => x.n.startsWith(q)); if (!c) return false;
-  if (v === '/' + c.n && c.n !== 'gemma') return false;
+  if ((v === '/' + c.n || (c.x && c.x.includes(q))) && c.n !== 'gemma') return false;
   inp.value = '/' + c.n + ' '; return true;
 }
 function sugUpdate() {
@@ -11567,10 +11652,12 @@ async function handle(text, opt) {
     else if (c.n === 'saved') return showSaved();
     else if (c.n === 'download') return lastItem ? say(saveFile(`life-ledger-analysis-${stamp()}.md`, toMd(lastItem)) ? 'Downloaded.' : 'Download is blocked here.', 'sys') : say('Nothing to download yet.', 'sys');
     else if (c.n === 'stop') { if (busy) stopAI(); return say('Stopped.', 'sys'); }
+    else if (c.n === 'think') { const w = m[2].trim().toLowerCase(); return setThink(/^(off|0|no)$/.test(w) ? false : /^(on|1|yes)$/.test(w) ? true : !cfg.think, true); }
+    else if (c.n === 'view') { const w = ['side', 'full', 'float'].includes(m[1].toLowerCase()) ? m[1].toLowerCase() : m[2].trim().toLowerCase(), nv = VIEWS.includes(w) ? w : VIEWS[(VIEWS.indexOf(cfg.view) + 1) % 3]; setView(nv); return say({ float: '◱ Floating window.', side: '◨ Right side panel, top to bottom.', full: '⛶ Full screen.' }[nv], 'sys'); }
     else if (c.n === 'clear') return $('llAiClrBtn').click();
     else return say(HELP);
   } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
-  else if (cfg.route === 'ai' && !opt?.rule) { if (agent(text)) return; ask = text; aiOnlyAsk = true; }   // the built-in agent does the work first; Gemma only chats         // AI only: everything that is not a slash command goes to Gemma
+  else if (cfg.route === 'ai' && !opt?.rule) { if (/^(hi+|hello+|hey+|hai+|hii+|hlo|namaste|good (morning|afternoon|evening|night))\b[\s!.,]*$/i.test(text.trim())) return say(TOOLS.greet.run(), 'rule'); if (agent(text)) return; ask = text; aiOnlyAsk = true; }   // the built-in agent does the work first; Gemma only chats         // AI only: everything that is not a slash command goes to Gemma
   if (ask !== null) {
     forceAI = !aiOnlyAsk;                                                             // /gemma, /quick, /deep, "ai ...": the answer is ALWAYS Gemma's output, in every mode
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
@@ -11616,18 +11703,102 @@ function listen() {
 }
 function mic() { if (rec) return stopVoice(); window.speechSynthesis?.cancel(); listening = true; silent = 0; listen(); }
 
+/* ---------- 🧠 thinking switch, 📎 attachments (picture / audio / video), panel view ---------- */
+const VIEWS = ['float', 'side', 'full'];
+function paintThink() { const b = $('llAiThink'); if (!b) return; b.textContent = '🧠 Think: ' + (cfg.think ? 'On' : 'Off'); b.classList.toggle('on', cfg.think); }
+function setThink(v, tell) {
+  cfg.think = !!v; SS('think', v ? '1' : '0'); paintThink(); if (!tell) return;
+  say(!v ? '🧠 Thinking off (fastest).' : useGem() ? `🧠 Thinking on: Gemini reasons first (effort: ${cfg.gthink}) and its thinking shows above each answer. Slower, better on hard questions.`
+    : (cfg.eng2 === 'e2b' || window.LLAI?.activeId === 'e2b') ? '🧠 Thinking on: Gemma 4 E2B reasons first and its thinking shows above each answer. Answers take longer.'
+    : '🧠 Thinking on. It works with Gemma 4 E2B and the Gemini API; the small Gemma 3 270M model ignores it.', 'sys');
+}
+function setView(v, quiet) {
+  cfg.view = v; SS('view', v); const box = $('llAi'); if (!box) return;
+  box.classList.remove('side', 'full'); if (v !== 'float') box.classList.add(v); box.classList.toggle('min', !!cfg.min && v === 'float');
+  const b = $('llAiView'); if (b) { b.textContent = { float: '◱', side: '◨', full: '⛶' }[v]; b.title = { float: 'Floating window · tap: right side panel', side: 'Right side panel, top to bottom · tap: full screen', full: 'Full screen · tap: floating window' }[v]; }
+  syncDock(); const lg = $('llAiLog'); if (lg) lg.scrollTop = 1e9;
+}
+function syncDock() { const box = $('llAi'); document.body.classList.toggle('llai-side', !!box && cfg.view === 'side' && box.classList.contains('open')); }
+let att = [];
+const kindOf = f => /^image\//.test(f.type) ? 'image' : /^audio\//.test(f.type) ? 'audio' : /^video\//.test(f.type) ? 'video' : /\.(jpe?g|png|webp|gif|bmp)$/i.test(f.name) ? 'image' : /\.(mp3|wav|m4a|ogg|oga|flac|aac|opus|weba)$/i.test(f.name) ? 'audio' : /\.(mp4|webm|mov|m4v|mkv|ogv)$/i.test(f.name) ? 'video' : '';
+function renderAtts() {
+  const box = $('llAiAtts'); if (!box) return; box.innerHTML = '';
+  att.forEach((a, i) => { const sp = document.createElement('span'); sp.append({ image: '🖼️ ', audio: '🎧 ', video: '🎬 ' }[a.kind]); const nm = document.createElement('b'); nm.textContent = a.file.name; sp.appendChild(nm);
+    const x = document.createElement('button'); x.textContent = '✕'; x.title = 'Remove'; x.onclick = () => { att.splice(i, 1); renderAtts(); }; sp.appendChild(x); box.appendChild(sp); });
+  box.style.display = att.length ? 'flex' : 'none';
+}
+function addAtts(files) {
+  for (const f of files) {
+    const k = kindOf(f); if (!k) { say('Skipped "' + f.name + '": only pictures, audio and video can be attached.', 'sys'); continue; }
+    if (f.size > 300 * 1048576) { say('Skipped "' + f.name + '": larger than 300 MB.', 'sys'); continue; }
+    if (att.length >= 6) { say('Up to 6 attachments at a time.', 'sys'); break; }
+    att.push({ kind: k, file: f });
+  }
+  renderAtts();
+}
+let recM = null, recT = null;
+async function toggleRec() {
+  const b = $('llAiRec'); if (recM && recM.state === 'recording') return recM.stop();
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return say('Microphone not available: ' + fmtErr(e), 'sys'); }
+  const chunks = []; recM = new MediaRecorder(st); recM.ondataavailable = ev => { if (ev.data.size) chunks.push(ev.data); };
+  recM.onstop = () => { clearTimeout(recT); st.getTracks().forEach(t => t.stop()); b.classList.remove('rec'); b.textContent = '🔴 Record'; const blob = new Blob(chunks, { type: recM.mimeType || 'audio/webm' }); recM = null;
+    addAtts([new File([blob], 'recording.' + ((blob.type.split('/')[1] || 'webm').split(';')[0]), { type: blob.type })]); };
+  recM.start(); b.classList.add('rec'); b.textContent = '⏹ Stop (30 s max)'; recT = setTimeout(() => { if (recM && recM.state === 'recording') recM.stop(); }, 30000);
+}
+async function prepMedia(items) {
+  const out = { images: [], audio: null, notes: [], desc: [] };
+  for (const a of items) if (a.kind === 'image') { if (out.images.length >= 8) { out.notes.push('Only 8 pictures fit in one question; "' + a.file.name + '" was skipped.'); continue; } out.images.push(await LLAI.media.image(a.file)); out.desc.push('a picture'); }
+  for (const a of items) if (a.kind === 'audio') { if (out.audio) { out.notes.push('One audio clip per question; "' + a.file.name + '" was skipped.'); continue; }
+    const r = await LLAI.media.audio(a.file); out.audio = r.bytes; out.desc.push('an audio clip (' + Math.round(r.seconds) + ' s)'); if (r.cut) out.notes.push('The audio is longer than 30 s: only the first 30 s is used.'); }
+  for (const a of items) if (a.kind === 'video') { const room = 8 - out.images.length; if (room <= 0) { out.notes.push('No room for the video "' + a.file.name + '" (8 pictures max).'); continue; }
+    const v = await LLAI.media.video(a.file, { frames: Math.min(+cfg.vframes || 6, room) }); out.images.push(...v.frames);
+    out.desc.push('a video of ' + v.duration.toFixed(1) + ' s, shown as ' + v.frames.length + ' frames taken at ' + v.times.join(', ') + ' seconds' + (v.audio && !out.audio ? ', followed by its soundtrack' : ''));
+    if (v.audio && !out.audio) { out.audio = v.audio.bytes; if (v.audio.cut) out.notes.push('Only the first 30 s of the video sound is used.'); } else if (!v.audio && !out.audio) out.notes.push('No readable sound in "' + a.file.name + '": using the picture frames only.'); }
+  return out;
+}
+async function runMedia(items, text) {
+  const wait = bubble('⏳ Preparing ' + items.length + ' attachment' + (items.length > 1 ? 's' : '') + '…', 'ai', 'sys'); let media;
+  try { media = await prepMedia(items); } catch (e) { wait.remove(); return say('❌ ' + fmtErr(e), 'sys'); }
+  wait.remove(); media.notes.forEach(n => say('ℹ️ ' + n, 'sys'));
+  const hasV = media.images.length > 0, hasA = !!media.audio; if (!hasV && !hasA) return say('Nothing usable in the attachments.', 'sys');
+  if (useGem()) say('☁️ Sending your attachment' + (items.length > 1 ? 's' : '') + ' to the Gemini API.', 'sys');
+  else { if (hasV && !cfg.vis) { cfg.vis = true; SS('vis', '1'); $('llAiVis').checked = true; } if (hasA && !cfg.aud) { cfg.aud = true; SS('aud', '1'); $('llAiAud').checked = true; } }   // the engine reloads once with the encoder switched on
+  const q = (text || (hasA && !hasV ? 'Transcribe this audio, then briefly say what it is about.' : hasA ? 'Describe what happens here, including what is said.' : 'Describe what you see.')).slice(0, 800);
+  const sys = `You are Life Ledger Assistant. The user attached ${media.desc.join(' and ')}. Answer about the attachment directly and accurately. If there is speech, transcribe or summarize it faithfully. If you cannot tell something, say so. Reply in English unless the user wrote in another language.`;
+  const r = await streamAI(() => [{ role: 'system', content: sys }, { role: 'user', content: redact(q) }], { tokens: Math.max(MODES[cfg.mode].tokens, 320), temp: .4, label: (hasV ? (items.some(a => a.kind === 'video') ? 'video' : 'picture') : 'audio'), think: cfg.think, media });
+  if (!r || r.error || !r.out) return;
+  chatHist = [...chatHist, { role: 'user', content: redact(q) + ' [attachment]' }, { role: 'assistant', content: r.out.slice(0, 300) }].slice(-4);
+  speak(r.out.slice(0, 400)); if (r.out.length > 200) attachActions(r.d, r.out, { q, tab: activeTab(), mode: cfg.mode, src: 'ai' });
+}
+function sendMedia(text) {
+  const items = att.slice(); text = String(text || '').trim();
+  if (window.NativeLLM && !useGem()) return say('📎 Attachments need Gemma 4 E2B in the browser or the Gemini API (the Android native model is text-only).', 'sys');
+  if (!cfg.on) { cfg.on = true; SS('on', '1'); $('llAiOn').checked = true; paint(); }
+  const me = bubble(text || '(attachment)', 'me');
+  items.forEach(a => { const el = document.createElement(a.kind === 'image' ? 'img' : a.kind === 'audio' ? 'audio' : 'video'); el.src = URL.createObjectURL(a.file); if (a.kind !== 'image') el.controls = true; if (a.kind === 'video') { el.muted = true; el.playsInline = true; } me.appendChild(el); });
+  att = []; renderAtts(); $('llAiLog').scrollTop = 1e9;
+  const go = () => askLoad(() => runMedia(items, text), 'Gemma will look at / listen to your attachment.');
+  if (!useGem() && cfg.eng2 !== 'e2b' && window.LLAI?.activeId !== 'e2b')
+    return choice('📎 Pictures, audio and video need Gemma 4 E2B (about 2.5 GB, best on a desktop with WebGPU) or the Gemini API. Switch the engine to Gemma 4 E2B now?',
+      [{ label: '✅ Use Gemma 4 E2B', fn: () => { cfg.eng2 = 'e2b'; SS('eng2', 'e2b'); $('llAiEng').value = 'e2b'; unload().then(go); } }, { label: '❌ No', fn: () => say('OK, the attachment was not sent.', 'sys') }], 'sys');
+  go();
+}
+
 /* ---------- UI ---------- */
 function ui() {
-  const pill = document.createElement('button'); pill.className = 'theme-toggle'; pill.id = 'llAiPill'; pill.onclick = () => { $('llAi').classList.toggle('open'); checkCache(); };
+  const pill = document.createElement('button'); pill.className = 'theme-toggle'; pill.id = 'llAiPill'; pill.onclick = () => { $('llAi').classList.toggle('open'); syncDock(); checkCache(); };
   const th = $('themeBtn'); th.parentNode.insertBefore(pill, th);
   const box = document.createElement('div'); box.id = 'llAi';
-  box.innerHTML = `<div class="llai-h"><b>🤖 Assistant</b><label class="llai-sw" title="Assistant on / off"><input type="checkbox" id="llAiOn"><span></span></label><button class="llai-mn" id="llAiClrBtn" title="Clear chat">🗑️</button><button class="llai-mn" id="llAiMn" title="Minimize / maximize">–</button><button class="llai-x" id="llAiX" title="Close">✕</button></div>
+  box.innerHTML = `<div class="llai-h"><b>🤖 Assistant</b><label class="llai-sw" title="Assistant on / off"><input type="checkbox" id="llAiOn"><span></span></label><button class="llai-mn" id="llAiClrBtn" title="Clear chat">🗑️</button><button class="llai-mn" id="llAiView" title="Panel view">◱</button><button class="llai-mn" id="llAiMn" title="Minimize / maximize">–</button><button class="llai-x" id="llAiX" title="Close">✕</button></div>
   <div id="llAiSt" class="llai-st"></div><div id="llAiBar" class="llai-bar"><div id="llAiBarF"></div></div>
     <div class="llai-modes" id="llAiModes"><button data-m="quick" title="Short answer, fastest start">⚡ Quick</button><button data-m="normal" title="Balanced">⚖️ Normal</button><button data-m="deep" title="Detailed analysis, slower">🔬 Deep</button></div>
   <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button></div>
   <div id="llAiLog" class="llai-log"></div>
   <div id="llAiSug" class="llai-sug"></div>
   <div class="llai-chips" id="llAiChips"><button data-q="tell me about this page">ℹ️ This page</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
+  <div id="llAiAtts" class="llai-atts" style="display:none"></div>
+  <div class="llai-tools"><button id="llAiAtt" title="Attach a picture, audio or video (Gemma 4 E2B or Gemini)">📎 Attach</button><button id="llAiRec" title="Record up to 30 s of sound for the model to listen to">🔴 Record</button><button id="llAiThink" title="The model reasons first and shows its thinking">🧠 Think: Off</button></div>
+  <input type="file" id="llAiAttIn" accept="image/*,audio/*,video/*" multiple hidden>
   <div class="llai-in"><textarea id="llAiTxt" rows="1" placeholder="Command, or / for Gemma AI" autocomplete="off" enterkeyhint="send"></textarea><button id="llAiRt" title="Mode">🔀</button><button id="llAiMic" title="Speak">🎤</button><button id="llAiGo">➤</button></div>
   <details class="llai-set"><summary>Settings & Model Status</summary>
    <div id="llAiCache" class="llai-info">Checking model cache…</div>
@@ -11639,11 +11810,18 @@ function ui() {
      <option value="cpu">Gemma 3 270M · CPU (phone and desktop, ~278 MB)</option>
      <option value="gpu">Gemma 3 270M · WebGPU .task (HF token or file)</option>
      <option value="lrt">Gemma 3 270M · LiteRT-LM (experimental, HF token or file)</option>
-     <option value="e2b">Gemma 4 E2B · LiteRT-LM (high-end desktop, multi-GB)</option>
+     <option value="e2b">Gemma 4 E2B · LiteRT-LM (thinking, picture, audio, video, MTP · ~2.5 GB)</option>
    </select></label>
+   <div class="llai-info">Gemma 4 E2B switches (a change reloads the model the next time it is used)</div>
+   <label><input type="checkbox" id="llAiVis"> 🖼️🎬 Picture + video understanding</label>
+   <label><input type="checkbox" id="llAiAud"> 🎧 Audio understanding</label>
+   <label><input type="checkbox" id="llAiMtp"> ⚡ MTP speed-up (multi-token prediction)</label>
+   <label>Video frames sent to the model <select id="llAiVF"><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></label>
    <label>AI source <select id="llAiProv"><option value="local">On this device (private, free)</option><option value="gemini">Gemini API (cloud, your own free key)</option></select></label>
    <label>Gemini API key <input id="llAiGKey" type="password" placeholder="AIza..." autocomplete="off"></label>
    <label>Gemini model name <input type="text" id="llAiGModel" placeholder="gemini-3.8-flash"></label>
+   <label>Gemini thinking effort (used when 🧠 Think is on) <select id="llAiGThink"><option value="low">Low (fast)</option><option value="medium">Medium</option><option value="high">High (slow, deepest)</option><option value="dynamic">Auto (model decides)</option></select></label>
+   <label><input type="checkbox" id="llAiShowThink"> Show the thinking in chat (Gemini and Gemma 4 E2B)</label>
    <label>Output format <select id="llAiFmt"><option value="auto">Auto (lines for Gemma 3 270M, JSON for Gemma 4 E2B / Gemini)</option><option value="lines">Lines (best for small models)</option><option value="json">JSON (larger models)</option></select></label>
    <label>Custom model URL (optional) <input type="text" id="llAiUrl" placeholder="leave empty to use the default"></label>
    <label>HF Token (only for gated models) <input id="llAiTok" type="password" placeholder="hf_..."></label>
@@ -11660,19 +11838,26 @@ function ui() {
     e.onchange = () => { cfg[k] = chk ? e.checked : e.value.trim(); SS(k, chk ? (cfg[k] ? '1' : '0') : cfg[k]); after?.(); checkCache(); }; };
   bind('llAiOn', 'on', paint); bind('llAiSpeak', 'speak'); bind('llAiConf', 'confirm');
   bind('llAiHands', 'hands'); bind('llAiLang', 'lang'); bind('llAiEng', 'eng2', unload); bind('llAiUrl', 'curl'); bind('llAiTok', 'tok'); bind('llAiGKey', 'gkey'); bind('llAiGModel', 'gmodel'); bind('llAiFmt', 'fmt');
+  bind('llAiGThink', 'gthink'); bind('llAiShowThink', 'showthink'); bind('llAiVis', 'vis', unload); bind('llAiAud', 'aud', unload); bind('llAiMtp', 'mtp', unload); bind('llAiVF', 'vframes');
   $('llAiProv').value = cfg.prov;
   $('llAiProv').onchange = () => { const v = $('llAiProv').value;
     if (v === 'gemini') { if (!cfg.gkey) { $('llAiProv').value = 'local'; return say('Paste your Gemini API key (Google AI Studio) in the field below first, then pick Gemini API again.', 'sys'); }
       if (!confirm('Gemini API sends your question AND the tab data the assistant reads (tasks, trades, notes...) to Google. Your tokens and secrets are never sent. On the free tier, Google may use prompts to improve its products (check Google\'s terms). Continue?')) { $('llAiProv').value = 'local'; return; } }
     cfg.prov = v; SS('prov', v); if (v === 'gemini') { try { unload(); } catch (e) {} setSt('Ready (Gemini API)'); say('☁️ Gemini API is on. The on-device model was unloaded to free memory. Switch back any time.', 'sys'); } else { setSt('Ready'); say('📱 Back to the on-device model (private).', 'sys'); } checkCache(); };
   $('llAiRt').onclick = () => setRoute({ rules: 'mixed', mixed: 'ai', ai: 'rules' }[cfg.route]); setRoute(cfg.route, true);
-  const setMin = m => { cfg.min = m; SS('min', m ? '1' : '0'); box.classList.toggle('min', m); $('llAiMn').textContent = m ? '▢' : '–'; $('llAiMn').title = m ? 'Maximize' : 'Minimize'; if (!m) $('llAiLog').scrollTop = 1e9; };
-  $('llAiMn').onclick = () => setMin(!cfg.min); setMin(cfg.min);
+  const setMin = m => { cfg.min = m; SS('min', m ? '1' : '0'); box.classList.toggle('min', m && cfg.view === 'float'); $('llAiMn').textContent = m ? '▢' : '–'; $('llAiMn').title = m ? 'Maximize' : 'Minimize'; if (!m) $('llAiLog').scrollTop = 1e9; };
+  $('llAiMn').onclick = () => { if (cfg.view !== 'float') return setView('float'); setMin(!cfg.min); }; setMin(cfg.min);
+  $('llAiView').onclick = () => setView(VIEWS[(VIEWS.indexOf(cfg.view) + 1) % 3]); setView(cfg.view, true);
+  $('llAiThink').onclick = () => setThink(!cfg.think, true); paintThink();
+  $('llAiAtt').onclick = () => $('llAiAttIn').click(); $('llAiAttIn').onchange = e => { addAtts([...e.target.files]); e.target.value = ''; };
+  $('llAiRec').onclick = toggleRec;
+  box.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
+  box.addEventListener('drop', e => { if (e.dataTransfer?.files?.length) { e.preventDefault(); addAtts([...e.dataTransfer.files]); } });
   document.querySelectorAll('#llAiChips button').forEach(b => b.onclick = () => { setMin(false); handle(b.dataset.q); });
   const ta = $('llAiTxt'), grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(96, ta.scrollHeight) + 'px'; };
   ta.addEventListener('input', grow); ta.addEventListener('focus', () => setTimeout(() => ta.scrollIntoView({ block: 'nearest' }), 250));
-  $('llAiX').onclick = () => { stopVoice(); box.classList.remove('open'); };
-  $('llAiGo').onclick = () => { if (busy) return stopAI(); const e = $('llAiTxt'); const v = e.value; e.value = ''; e.style.height = 'auto'; sugUpdate(); handle(v); };
+  $('llAiX').onclick = () => { stopVoice(); box.classList.remove('open'); syncDock(); };
+  $('llAiGo').onclick = () => { if (busy) return stopAI(); const e = $('llAiTxt'); const v = e.value; e.value = ''; e.style.height = 'auto'; sugUpdate(); if (att.length) sendMedia(v); else handle(v); };
   $('llAiTxt').oninput = sugUpdate;
   $('llAiTxt').onkeydown = e => { if (e.key === 'Tab' && slashComplete()) { e.preventDefault(); sugUpdate(); return; }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (slashComplete()) { sugUpdate(); return; } $('llAiGo').click(); } };
@@ -11685,7 +11870,7 @@ function ui() {
   $('llAiPick').onclick = pickModel;
   $('llAiFile').onchange = async e => { const f = e.target.files?.[0]; if (f) await importPicked(f); e.target.value = ''; };
   $('llAiSelf').onclick = async () => { useModel(); loadOK = true; say('Running self-test (downloads the model first if needed)…', 'sys');
-    try { hooks(); bubble(await LLAI.selfTest({ choice: cfg.eng2, url: fixHfUrl(cfg.curl), token: cfg.tok }), 'ai', 'sys'); } catch (e) { say(fmtErr(e), 'sys'); } setProg(0); checkCache(); idle(); };
+    try { hooks(); bubble(await LLAI.selfTest({ choice: cfg.eng2, ...lopt() }), 'ai', 'sys'); } catch (e) { say(fmtErr(e), 'sys'); } setProg(0); checkCache(); idle(); };
   $('llAiReset').onclick = () => { window.LLAI?.resetBad(); say('Failure flags cleared.', 'sys'); checkCache(); };
   $('llAiTest').onclick = () => doLoad();
   $('llAiDel').onclick = async () => { await unload(); try { await LLAI.deleteAll(); } catch (e) {} checkCache(); say('Downloaded model deleted.', 'sys'); };

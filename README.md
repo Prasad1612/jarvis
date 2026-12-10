@@ -32,7 +32,7 @@ Plan your day, build habits, track goals, journal every trade, manage money and 
 | 📅 **Calendar** | Tasks, habits, trades and money in one monthly view |
 | 💪 **Strengths** | Strengths & weaknesses with a self-assessment radar |
 | 📝 **Notes** | Colourful sticky-note board |
-| 🤖 **Assistant** | Optional chat + voice helper with an on-device Gemma 3 270M model (see below) |
+| 🤖 **Assistant** | Optional chat + voice helper: on-device Gemma 3 270M or Gemma 4 E2B (thinking, picture, audio, video), or the Gemini API. Floating, right-side or full-screen chat (see below) |
 
 ### Quality-of-life
 - 📴 **Offline mode**: a header pill and banner show when the internet is gone. Keep editing; changes are saved on the device and uploaded to your Sheet automatically when you are back online
@@ -50,6 +50,32 @@ Plan your day, build habits, track goals, journal every trade, manage money and 
 ## 🤖 Assistant (optional, on-device AI)
 
 Tap the **🤖 AI** pill in the header to open the chat. It works on phone and desktop. Nothing leaves your device.
+
+### 🧠 Thinking, 📎 pictures / audio / video, and chat view
+
+**🧠 Think** (button under the chat, or `/think on|off`). Off by default, because thinking makes every answer slower.
+- **Gemini API**: asks Gemini to reason first and streams its thought summary live. Pick the effort (Low / Medium / High / Auto) in *Settings*. Gemini 3 models use a thinking level, Gemini 2.5 a token budget; if the model rejects one, the app tries the other automatically. With Think off, Gemini still runs with thinking switched off (fast).
+- **Gemma 4 E2B** (on device): the model is asked to reason inside `<thinking>` tags and answer inside `<answer>` tags, the same method as `gemma-webchat-claude.html`. Gemma's own `<|channel>thought` markers are understood too. If the model skips the tags, you still get the normal reply.
+- The thinking appears in a collapsible **🧠** box above the answer (open while thinking, folds when the answer starts). Untick *Show the thinking in chat* in Settings to hide it. Thinking is never saved into chat memory or downloads.
+- Gemma 3 270M ignores Think (too small to reason reliably).
+
+**Gemma 4 E2B with everything on** (Settings → Engine → *Gemma 4 E2B*, about 2.5 GB, needs WebGPU, best on a desktop).
+- Switches in Settings: 🖼️🎬 picture + video, 🎧 audio, ⚡ MTP speed-up (multi-token prediction). All are on by default. If the device or the model file cannot load one of them, the app drops only that one, tells you which, and keeps the rest.
+- Bigger brain: 4096-token context (6144 with picture/audio), a real system prompt, 8 earlier messages of history and longer answers (up to 1024 tokens, 2048 when thinking), instead of the tiny 270M limits.
+- After each answer the status line shows whether MTP really ran (rounds and accepted tokens).
+- The model stays loaded for 5 minutes when idle (it is slow to reload).
+- Default download is `gemma-4-E2B-it-web.litertlm`. If you want another build, paste its URL in *Custom model URL*, or load a `.litertlm` file from your device. MTP needs a model file that contains the drafter.
+
+**📎 Attach** (or drag a file onto the chat): pictures, audio and video, up to 6 files. **🔴 Record** records up to 30 s of sound for the model to listen to.
+- Pictures are shrunk to 768 px. Audio is converted to 16 kHz mono, first 30 s.
+- Video is read as evenly spaced **frames** (4, 6 or 8, set in Settings) plus its **soundtrack** (first 30 s). 8 pictures is the most the model takes in one question, so frames and pictures share that room.
+- Works with Gemma 4 E2B on device, or with the Gemini API (attachments are then sent to Google; the app says so each time).
+
+**Chat view** (button ◱ in the chat header, or `/side`, `/full`, `/float`):
+- ◱ **Floating** window (as before, with minimize)
+- ◨ **Right side**, top to bottom. On wide screens the app shrinks to sit beside it
+- ⛶ **Full screen** with a centred reading column
+Your choice is remembered.
 
 **Header and panel**
 - Switch on/off, 🗑️ clear chat, **–** minimize / **▢** maximize (remembered), ✕ close
@@ -69,7 +95,7 @@ Asking Gemma explicitly never changes your chosen mode.
 
 **Answer length:** ⚡ Quick · ⚖️ Normal · 🔬 Deep (long structured analysis). Save an answer with **/save**, open **📚 Saved**, or **/download** it as `.md`.
 
-**Slash commands:** `/gemma` (`/g`, `/ai`), `/quick`, `/normal`, `/deep`, `/save`, `/saved`, `/download`, `/stop`, `/clear`, `/help`.
+**Slash commands:** `/gemma` (`/g`, `/ai`), `/quick`, `/normal`, `/deep`, `/think`, `/side`, `/full`, `/float`, `/save`, `/saved`, `/download`, `/stop`, `/clear`, `/help`.
 
 **What it can do by rules (no model):** add / complete / delete tasks, goals, habits, money entries, notes, learning, quotes, watchlist stocks and checklists, open tabs, and summarize any tab. Changes ask you to confirm first (switchable) and can be undone. The model never edits your data on its own: when Gemma understands a sentence, it only rewrites it into a command, shows it to you ("🧭 Understood as: …") and always asks before saving.
 
