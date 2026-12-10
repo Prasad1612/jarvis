@@ -10881,7 +10881,7 @@ function extract(E, s, preset) {
   if (entHas(E, 'priority') && v.priority === undefined && /\b(high priority|urgent|important|low priority)\b/i.test(lc)) v.priority = mods(lc).pr;
   if (!(entHas(E, 'date') || entHas(E, 'deadline'))) rest = head.replace(/\s+/g, ' ').trim(); else if (entHas(E, 'deadline') && v.deadline !== undefined) { /* "by ..." already removed by mods */ }
   E.f.forEach(f => { if (f.t !== 'enum' || v[f.k] !== undefined) return; const hay = rest.toLowerCase(); let val;
-    for (const [r, x] of f.syn || []) if (r.test(hay)) { val = x; rest = rest.replace(r, ' '); break; }
+    for (const [r, x] of f.syn || []) if (r.test(hay)) { val = x; if (f.k !== 'kind') rest = rest.replace(r, ' '); break; }
     if (val === undefined && f.req !== undefined || val === undefined && f.o) { const hit = f.o.find(op => new RegExp('\\b' + op + '\\b').test(hay)); if (hit && (f.k !== 'type' || E === ENT.money || E === ENT.strength || E === ENT.rule) && !(f.k === 'category') && !(f.k === 'status' && E !== ENT.strategy && E !== ENT.style && E !== ENT.strength) && !(f.k === 'result' && /\bloss\b/.test(hit) && false)) { val = hit; rest = rest.replace(new RegExp('\\b' + hit + '\\b', 'i'), ' '); } }
     if (val !== undefined) v[f.k] = val; });
   if (E === ENT.money && v.amount === undefined) { const m = rest.match(/(?:rs\.?|₹|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:rs|rupees|₹|inr)?/i); if (m) { v.amount = +m[1].replace(/,/g, ''); rest = rest.replace(m[0], ' '); } }
@@ -10918,35 +10918,63 @@ const pagePath = tab => PAGE_PATH[tab] || tabLabel(tab).replace(/\b\w/g, c => c.
 const entBrief = E => { const req = E.f.filter(f => f.req), opt = E.f.filter(f => !f.req);
   return `📍 Page: ${pagePath(E.tab)}\n✳️ Must fill: ${req.map(f => f.l).join(', ') || '-'}\n➕ Optional: ${opt.map(f => f.l + (f.t === 'enum' ? ' (' + f.o.join('/') + ')' : '')).join(', ') || '-'}`; };
 function startAdd(ek, text, preset) {
-  const E = ENT[ek], v = extract(E, text, preset); form = { op: 'add', ek, v, stage: 'req', skipped: new Set(), opt: [], topic: String(text || '').replace(/\b(create|make|add|new)\b/gi, '').trim(), n: +((String(text).match(/\b(\d{1,2})\b/) || [])[1]) || 0 };
-  if (need().length && DRAFTABLE.has(ek)) return addCard();
+  const E = ENT[ek], v = extract(E, text, preset); form = { op: 'add', ek, v, stage: 'req', skipped: new Set(), opt: [], auto: [], topic: String(text || '').replace(/\b(create|make|add|new|generate|draft)\b/gi, '').trim(), n: +((String(text).match(/\b(\d{1,2})\b/) || [])[1]) || 0 };
+  if (need().length && DRAFTABLE.has(ek)) { if (ek === 'checklist') delete form.v.title; return autoDraft(); }   // the topic becomes a proper title
   return nextAsk();
 }
-function addCard() {
-  const E = ENT[form.ek], got = Object.keys(form.v).filter(k => form.v[k] !== undefined);
-  form.stage = 'card';
-  chips(`📝 New ${E.n}. Here is what this page needs:\n${entBrief(E)}` + (got.length ? '\n\nAlready understood:\n' + got.map(k => { const f = E.f.find(x => x.k === k); return `• ${f.l}: ${fmtV(f, form.v[k])}`; }).join('\n') : '') + '\n\nHow should I fill it?',
-    [{ label: '🤖 Draft with Gemma', fn: () => askLoad(() => aiDraft(), 'Gemma will draft the fields using this page\'s field list. You confirm before anything is saved.') }, { label: '✍️ Step by step', fn: () => { form.stage = 'req'; nextAsk(); } },
-      { label: '📄 Open page', fn: () => { const E2 = E; form = null; switchTab(E2.tab); say('Opened ' + pagePath(E2.tab) + '.', 'sys'); } }, { label: '❌ Cancel', fn: () => feed('cancel') }]);
+/* The assistant fills EVERYTHING itself (name, items, details) from the topic and your data, then only asks you to confirm.
+   Built-in banks give a complete draft instantly; Gemma (if loaded) rewrites it. No questions unless you tap "Change a field". */
+const CKBANK = [
+  [/option|ce\b|pe\b|theta|expiry/, ['Check India VIX and implied volatility', 'Pick expiry and a liquid strike', 'Decide max loss in rupees before entry', 'Check theta (time decay) and lot size', 'Avoid the first 5 minutes after open', 'Exit at target or stop, never average a loser', 'Write the trade in the journal']],
+  [/intraday|trading|trade|market|pre-?market|scalp|swing/, ['Check global cues and index futures', 'Mark support and resistance levels', 'Read the economic calendar and news', 'Pick 2 or 3 stocks from the watchlist', 'Write entry, stop-loss and target for each', 'Set the maximum loss for the day', 'Check position size before every entry', 'Trade only my own setup, no FOMO', 'Journal each trade with reason and emotion', 'Stop trading after the daily loss limit']],
+  [/review|weekly|analy|research|post/, ['Review all trades of the week', 'Check win rate and reward:risk', 'Note the biggest mistake and the best trade', 'Update rules or strategy notes', 'Mark levels for next week', 'Rate my discipline from 1 to 10']],
+  [/study|learn|exam|course|read/, ['Pick one topic for today', 'Study 45 minutes without the phone', 'Write 3 key points', 'Revise yesterday notes', 'Practise one example']],
+  [/health|fitness|gym|workout|sleep/, ['Drink a glass of water', 'Stretch for 5 minutes', 'Exercise for 30 minutes', 'Eat a protein-rich meal', 'Sleep before 11 pm']],
+  [/.*/, ['Wake up on time', 'Drink water and stretch', 'Pick the top 3 tasks for today', 'Walk or exercise 20 minutes', 'Review my goals', 'Check the calendar', 'Plan the evening']]];
+const RULEBANK = [['risk', 'Risk only a fixed small percentage of capital on any one trade'], ['risk', 'Never trade without a stop-loss placed before entry'], ['psych', 'After two losses in a row, stop trading for the day'], ['psych', 'No revenge trades: wait 15 minutes after a loss'], ['rule', 'Trade only setups written in my plan'], ['money', 'Withdraw a part of every profit week'], ['rule', 'Journal every trade before the market closes'], ['psych', 'Do not trade when angry, tired or distracted']];
+const cap1 = x => x ? x[0].toUpperCase() + x.slice(1) : x;
+const titleCase = x => String(x).replace(/\b\w/g, c => c.toUpperCase());
+function builtinDraft(ek, topic, n) {
+  const tp = String(topic || '').replace(/\b(please|me|a|an|the|some|new|for|on|of|about|my|check\s?lists?|items?|points?|steps?|\d{1,2})\b/gi, ' ').replace(/\s+/g, ' ').trim(), lt = (tp + ' ' + topic).toLowerCase(), hasTrades = DB.get('trades').length > 0;
+  switch (ek) {
+    case 'checklist': { const probe = tp ? lt : hasTrades || new Date().getHours() < 10 ? 'trading' : 'day'; const items = (CKBANK.find(([r]) => r.test(probe))[1]).slice(0, n || 10), kind = ckKind(probe);
+      const title = tp ? titleCase(tp) + (/check\s?list/i.test(tp) ? '' : ' Checklist') : kind === 'trading' ? 'Pre-Market Trading Checklist' : 'Daily Routine Checklist'; return { title: title.slice(0, 50), items, kind }; }
+    case 'rule': { const have = new Set(DB.get('reminders').map(x => String(x.text).toLowerCase())), want = /risk|stop|loss|size/.test(lt) ? 'risk' : /money|profit|withdraw/.test(lt) ? 'money' : /psych|emotion|fear|revenge|calm/.test(lt) ? 'psych' : '';
+      const r = RULEBANK.find(([t, x]) => !have.has(x.toLowerCase()) && (!want || t === want)) || RULEBANK.find(([t, x]) => !have.has(x.toLowerCase())) || RULEBANK[0]; return tp && tp.split(' ').length > 3 ? { text: cap1(tp), type: want || 'rule' } : { text: r[1], type: r[0] }; }
+    case 'quote': { const cat = qCat(lt), have = new Set(DB.get('motivationQuotes').map(x => String(x.text).toLowerCase())), t = (QBANK[cat] || QBANK.mindset).concat(...Object.values(QBANK)).find(x => !have.has(x.toLowerCase())) || QBANK.mindset[0]; return { text: t, category: cat }; }
+    case 'learning': return { title: tp ? cap1(tp) : 'Wait for confirmation before entering a trade', body: 'Written by the assistant from your topic. Edit it after the session with what you really saw.', category: /trad|market|stock|option/.test(lt) || hasTrades ? 'trading' : 'personal' };
+    case 'strategy': return { name: tp ? titleCase(tp) : 'Opening Range Breakout', type: /swing/.test(lt) ? 'swing' : /long/.test(lt) ? 'longterm' : 'intraday', status: 'testing', entry: 'Price closes above the first 15-minute high with rising volume', exit: 'Trail the stop below the last candle low, or exit at 1:2 reward', rr: '1:2', notes: 'Draft. Paper trade it for 20 trades before using real money.' };
+    case 'style': return { name: tp ? titleCase(tp) : 'Opening Range Breakout', style: /swing/.test(lt) ? 'swing' : /invest/.test(lt) ? 'investing' : 'intraday', cond: /bear/.test(lt) ? 'bearish' : /bull/.test(lt) ? 'bullish' : 'any', entry: 'Close above the first 15-minute high with volume', exit: 'Trail below the last candle low or exit at 1:2', risk: '1 percent of capital per trade', tf: '5 minute' };
+    case 'plan': { const last = DB.get('marketPlans').slice(-1)[0]; return { date: addDays(0), bias: /bull/.test(lt) ? 'bullish' : /bear/.test(lt) ? 'bearish' : 'neutral', levels: 'Mark previous day high and low and the nearest support and resistance', events: 'Check the news and economic calendar before the open', maxtrades: last?.maxtrades || 3 }; }
+    case 'strength': { const weak = /weak|improve|bad|mistake|fear|fomo|revenge|overtrad|impatien/.test(lt); return { title: tp ? cap1(tp) : weak ? 'Overtrading' : 'Patience', type: weak ? 'weakness' : 'strength', category: /disciplin|rule|overtrad/.test(lt) ? 'discipline' : /emotion|fear|fomo|revenge|anger/.test(lt) ? 'emotional' : /trad|setup|chart/.test(lt) ? 'trading' : 'mindset', desc: weak ? 'A habit that costs me money. I want to reduce it step by step.' : 'A skill that helps my results. I want to keep it strong.', action: weak ? 'Set a max trades limit in my plan and review it every evening.' : 'Keep doing it and note examples in the journal.' }; }
+    case 'goal': return { title: tp ? cap1(tp) : 'Follow my trading rules every day', why: 'Consistency builds results that last', priority: 'high' };
+    case 'knowledge': return { topic: tp ? cap1(tp) : 'Support turns into resistance after a break', text: 'Draft written by the assistant. Add your own chart example and what you observed.', action: 'Look for this on 3 charts this week' };
+  } return {};
 }
-const DRAFT_EX = { checklist: 'Title: Morning routine\nItems: wake up; walk 20 minutes; plan the day; review goals', rule: 'Text: Never trade without a stop loss\nCategory: risk', learning: 'Title: Gap ups need volume\nDetails: A gap up without volume often fades', quote: 'Text: Protect capital first, profits follow\nCategory: risk',
-  strategy: 'Name: Opening range breakout\nType: intraday\nEntry rule: Close above first 15 minute high\nExit rule: Trail below last candle low', goal: 'Title: Read 12 books\nWhy: Learn every day', plan: 'Bias: bullish\nKey levels: 24500 support, 24800 resistance\nEvents: RBI policy', strength: 'Title: Patience\nType: strength\nDescription: I wait for my setup', knowledge: 'Topic: Support becomes resistance\nDetails: Broken support often acts as resistance on retest', style: 'Name: Opening range breakout\nEntry rule: Close above first 15 minute high\nRisk rule: 1 percent per trade' };
+const gemmaReady = () => !!(window.NativeLLM || window.LLAI?.loaded);
+async function autoDraft() {
+  const ek = form.ek, E = ENT[ek], b = builtinDraft(ek, form.topic, form.n);
+  Object.keys(b).forEach(k => { if (form.v[k] === undefined) { form.v[k] = b[k]; form.auto.push(k); } });
+  form.drafted = true; form.stage = 'draft';
+  if (gemmaReady()) { say(`🤖 Gemma is writing your ${E.n}…`, 'sys'); await aiDraft(); if (!form || form.ek !== ek) return; }
+  form.stage = 'more'; if (!gemmaReady()) bubble('ℹ️ Built-in draft (instant). Tap 🔁 Gemma redraft below for an AI-written version.', 'ai', 'sys'); nextAsk();
+}
 async function aiDraft() {
-  if (!form || form.stage !== 'card') return; const E = ENT[form.ek], ek = form.ek, topic = form.topic || '';
-  const fs = E.f.filter(f => form.v[f.k] === undefined && ['text', 'list', 'enum'].includes(f.t) && (f.req || ['checklist', 'rule', 'learning', 'quote', 'strategy', 'knowledge', 'style', 'strength', 'plan', 'goal'].includes(ek))).slice(0, 6);
-  const cap = x => x[0].toUpperCase() + x.slice(1), tpl = fs.map(f => `${cap(f.l)}: ${f.t === 'list' ? 'item; item; item' : f.t === 'enum' ? f.o.join(' or ') : '...'}`).join('\n');
-  const prompt = `You help fill a form in a personal planner and trading journal app.\nPage: ${pagePath(E.tab)}. Form: ${E.n}. ${aboutTab(E.tab)}\nAbout: ${topic || 'a useful example for a stock market trader'}\n` + (form.n ? `Make exactly ${form.n} items.\n` : '') + `Reply with ONLY these lines, short and practical:\n${tpl}\nExample:\n${DRAFT_EX[ek] || tpl}`;
-  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 1400) }], { tokens: ek === 'checklist' ? 220 : 160, temp: .4, label: 'Draft ' + E.n });
+  if (!form) return; const E = ENT[form.ek], ek = form.ek, topic = form.topic || ''; form.stage = 'draft';
+  const isCk = ek === 'checklist', fs = E.f.filter(f => ['text', 'list', 'enum'].includes(f.t) && (f.req || form.auto.includes(f.k))).slice(0, 6);
+  const ctx = `Page: ${pagePath(E.tab)}. ${aboutTab(E.tab)} Needed: ${E.f.filter(f => f.req).map(f => f.l).join(', ')}.`;
+  const prompt = isCk ? `Write a checklist for a personal planner app${topic ? ' about: ' + topic : ' for a stock market trader'}.\nFirst line: a short title (no quotes). Then ${form.n || 8} short practical items, one per line, each starting with "- ".`
+    : `${ctx}\nWrite a good ${E.n}${topic ? ' about: ' + topic : ' for a stock market trader'}.\nAnswer with one line per field, in this form: Label: text\nLabels to write: ${fs.map(f => cap1(f.l)).join(', ')}.\nShort, specific, no placeholders.`;
+  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 900) }], { tokens: isCk ? 230 : 170, temp: .5, label: 'Draft ' + E.n });
   if (!r || r.error || !r.out || !form || form.ek !== ek) return;
-  const got = {}, byLab = {}; fs.forEach(f => { byLab[f.l.toLowerCase()] = f; byLab[f.k.toLowerCase()] = f; });
-  let curList = null; String(r.out).split('\n').forEach(line => { const m = line.match(/^\s*[-*•]?\s*([A-Za-z][A-Za-z &:/%-]{1,28}?)\s*:\s*(.*)$/); const f = m && byLab[m[1].trim().toLowerCase().replace(/\s+/g, ' ')];
-    if (f && m[2] !== undefined) { curList = f.t === 'list' ? f : null; const val = m[2].trim(); if (val && !/^(\.\.\.|item; item|<)/.test(val)) { const pv = parseVal(f, f.t === 'list' ? val.replace(/;/g, ',') : val); if (pv !== undefined && !(Array.isArray(pv) && !pv.length)) got[f.k] = pv; } }
-    else if (curList && /^\s*(?:[-*•]|\d+[.)])\s+/.test(line)) (got[curList.k] = got[curList.k] || []).push(line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()); });
-  if (got.items) got.items = [...new Set(got.items.filter(x => x.length >= 2 && x.length <= 100))].slice(0, form.n || 15);
-  if (E.f.some(f => f.k === 'items') && (!got.items || got.items.length < 3)) delete got.items;
-  const n = Object.keys(got).length; form.v = { ...form.v, ...got }; form.drafted = true; form.gotAI = Object.keys(got); form.stage = 'req';
-  if (!n) { say('The small model could not make a clean draft. Let us fill it step by step instead.', 'sys'); return nextAsk(); }
-  say(`🤖 Draft ready (${n} field${n > 1 ? 's' : ''}). Check it below. Nothing is saved yet.`, 'sys'); nextAsk();
+  const got = {}, bad = x => !x || /^(\.+|…|item|title|text|label|value)$/i.test(x.trim()) || /^<|\.\.\.$|item; item/i.test(x.trim());
+  if (isCk) { const lines = String(r.out).split('\n').map(x => x.trim()).filter(Boolean), items = lines.filter(x => /^(?:[-*•]|\d+[.)])\s+/.test(x)).map(x => x.replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim()).filter(x => x.length >= 3 && x.length <= 100 && !bad(x));
+    const t = lines.find(x => !/^(?:[-*•]|\d+[.)])\s+/.test(x)); const title = t && t.replace(/^(title|checklist)\s*:\s*/i, '').replace(/^["“*#\s]+|["”*#\s]+$/g, '');
+    if (title && !bad(title) && title.length <= 60 && !(form.topic && false)) got.title = title; const u = [...new Set(items)]; if (u.length >= 4) got.items = u.slice(0, form.n || 12); }
+  else { const byLab = {}; fs.forEach(f => { byLab[f.l.toLowerCase()] = f; byLab[f.k.toLowerCase()] = f; });
+    String(r.out).split('\n').forEach(line => { const m = line.match(/^\s*[-*•]?\s*\**([A-Za-z][A-Za-z &/%-]{1,28}?)\**\s*:\s*(.+)$/), f = m && byLab[m[1].trim().toLowerCase()]; if (!f || bad(m[2])) return; const pv = parseVal(f, f.t === 'list' ? m[2].replace(/;/g, ',') : m[2]); if (pv !== undefined && !(Array.isArray(pv) && !pv.length)) got[f.k] = pv; }); }
+  Object.keys(got).forEach(k => { if (form.auto.includes(k) || form.v[k] === undefined) form.v[k] = got[k]; });
+  const n = Object.keys(got).length; say(n ? `🤖 Gemma wrote ${n} field${n > 1 ? 's' : ''}; the built-in draft filled the rest.` : '🤖 Gemma gave nothing usable, so I kept the built-in draft.', 'sys');
 }
 const need = () => ENT[form.ek].f.filter(f => f.req && form.v[f.k] === undefined && f.def === undefined);
 function fillDefaults(E, v) { const o = { ...v }; E.f.forEach(f => { if (o[f.k] === undefined && f.def !== undefined) o[f.k] = resolveDef(f, o); }); return o; }
@@ -10966,8 +10994,8 @@ function nextAsk() {
     form.stage = 'more'; }
   if (form.stage === 'more') { const known = fillDefaults(E, form.v), opt = E.f.filter(f => !f.req && form.v[f.k] === undefined && !form.skipped.has(f.k));
     form.opt = opt; const sum = previewText(E, known);
-    return chips(`${sum}\n\nSave it now, or add more details (${opt.slice(0, 6).map(f => f.l).join(', ')}${opt.length > 6 ? '…' : ''})?`,
-      [{ label: '✅ Save', fn: () => feed('save') }, { label: '✏️ Change a field', fn: () => feed('change') }, ...(opt.length ? [{ label: '➕ Add details', fn: () => feed('more') }] : []), ...(form.drafted ? [{ label: '🔁 Redraft', fn: () => { form.stage = 'card'; form.v = Object.fromEntries(Object.entries(form.v).filter(([k]) => !form.gotAI?.includes(k))); askLoad(() => aiDraft(), 'Gemma will draft again.'); } }] : []), ...(E.edit ? [{ label: '🪟 Full form', fn: () => openForm(E) }] : []), { label: '❌ Cancel', fn: () => feed('cancel') }]); }
+    return chips(`${sum}\n\n` + (form.drafted ? 'Everything above was filled in for you. Save it?' : `Save it now, or add more details (${opt.slice(0, 6).map(f => f.l).join(', ')}${opt.length > 6 ? '…' : ''})?`),
+      [{ label: '✅ Save', fn: () => feed('save') }, { label: '✏️ Change a field', fn: () => feed('change') }, ...(form.drafted && DRAFTABLE.has(form.ek) ? [{ label: '🔁 Gemma redraft', fn: () => { form.auto.forEach(k => { delete form.v[k]; }); form.auto = []; const t = form.topic, n = form.n; Object.assign(form.v, {}); askLoad(async () => { const b = builtinDraft(form.ek, t, n); Object.keys(b).forEach(k => { if (form.v[k] === undefined) { form.v[k] = b[k]; form.auto.push(k); } }); await aiDraft(); if (form) { form.stage = 'more'; nextAsk(); } }, 'Gemma will write a new draft. Nothing is saved until you confirm.'); } }] : opt.length ? [{ label: '➕ Add details', fn: () => feed('more') }] : []), ...(E.edit ? [{ label: '🪟 Full form', fn: () => openForm(E) }] : []), { label: '❌ Cancel', fn: () => feed('cancel') }]); }
   if (form.stage === 'opt') { const f = form.opt.find(x => form.v[x.k] === undefined && !form.skipped.has(x.k)); if (!f) { form.stage = 'more'; return nextAsk(); } return askField(f); }
 }
 const previewText = (E, v) => `📋 ${E.n[0].toUpperCase() + E.n.slice(1)}:\n` + E.f.filter(f => v[f.k] !== undefined && v[f.k] !== '' && v[f.k] !== null).map(f => `• ${f.l}: ${fmtV(f, v[f.k])}`).join('\n');
@@ -11041,9 +11069,7 @@ function feed(text) {
     if (form.stage === 'value') { const f = form.cur, v = parseVal(f, text); if (v === undefined) { say(`I could not read that as ${f.t === 'date' ? 'a date' : f.t === 'num' ? 'a number' : f.t === 'enum' ? 'one of ' + f.o.join(' / ') : 'a value'}. Try again, or type cancel.`, 'sys'); return true; }
       const r = form.rec, ek = form.ek; form = null; confirmEdit(ek, r, { [f.k]: v }); return true; }
   }
-  if (form.stage === 'card') { if (/^(draft|gemma|ai|yes|y|draft it|draft with gemma)$/.test(l)) { askLoad(() => aiDraft(), 'Gemma will draft the fields using this page\'s field list.'); return true; }
-    if (/^(step|steps|manual|step by step|myself|i will|ask me)$/.test(l)) { form.stage = 'req'; nextAsk(); return true; }
-    const x = extract(E, text, {}); Object.keys(x).forEach(k => { if (entHas(E, k)) form.v[k] = x[k]; }); form.topic = (form.topic ? form.topic + ' ' : '') + text.trim(); say('Noted. Tap 🤖 Draft with Gemma or ✍️ Step by step.', 'sys'); return true; }
+  if (form.stage === 'draft') { say('One moment, the draft is being written…', 'sys'); return true; }
   if (form.stage === 'req' || form.stage === 'opt') { const f = form.cur; if (l === 'skip' && !f.req) { form.skipped.add(f.k); nextAsk(); return true; }
     if (l === 'skip') { say('That one is needed. ' + (f.ask || ''), 'sys'); return true; }
     const v = f.t === 'text' ? text.trim() : parseVal(f, text);
@@ -11159,7 +11185,7 @@ function memoryCmd(t) {
 function agent(raw, infoOnly) {
   let t = raw.trim().replace(/(?<![ap]\.m)[.!?]+$/i, ''); const l = t.toLowerCase(); let m;
   if (SECRET_ASK.test(t)) return false;
-  if (form && (form.stage === 'card' || form.stage === 'more') && (/^(add|create|new|log|edit|change|update|delete|remove|copy|show|list|open|help|what|how|why|which|mentor|remember|forget|follow|analy|review|undo|summar|tell|explain|spent|earned|complete|tick)\b/i.test(t) && !/^(change|edit)$/i.test(t))) form = null;
+  if (form && (form.stage === 'more') && (/^(add|create|new|log|edit|change|update|delete|remove|copy|show|list|open|help|what|how|why|which|mentor|remember|forget|follow|analy|review|undo|summar|tell|explain|spent|earned|complete|tick)\b/i.test(t) && !/^(change|edit)$/i.test(t))) form = null;
   if (form) { if (/^(add|create|delete|remove|edit|show|list|open|undo|help|summar\w+|copy)\b/i.test(t) && (entOf(t, false) || /^(undo|help|open)\b/i.test(t)) && !/^(skip|save)$/i.test(t) && !(form.stage === 'req' || form.stage === 'opt') ) { form = null; } else if (/^(undo|help)$/i.test(t)) { form = null; } else if (/^(add|create|delete|remove|edit|show|list|open|copy)\s/i.test(t) && entOf(t, false) && (form.cur?.t !== 'text')) { form = null; } else if (feed(t)) return true; }
   const mr = memoryCmd(t); if (mr !== null) return true;
   { const b = l.replace(/^(?:help (?:me )?(?:with|on)|about|the|my|open)\s+/g, '').replace(/\s+(?:tab|page|options?|menu|help|section)$/, '').trim(); const k = b && entOf(b, false);
@@ -11243,7 +11269,7 @@ async function handle(text, opt) {
     forceAI = !aiOnlyAsk;                                                             // /gemma, /quick, /deep, "ai ...": the answer is ALWAYS Gemma's output, in every mode
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
-    if (agent(ask, true)) return;                                                     // app how-to, pending, follow-ups, mentor: answered from your data, never guessed by the 270M model
+    if (aiOnlyAsk && agent(ask, true)) return;                                        // /gemma is ALWAYS the model's own answer; only the AI-only route lets the built-in info answers go first
     if (!forceAI && cfg.route !== 'ai') { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
     if (aiOnlyAsk && mode !== 'deep' && looksAction(ask) && !isQ(ask)) return askLoad(() => understand(ask), 'The AI will try to understand this as a command.');
     if (!forceAI && wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');

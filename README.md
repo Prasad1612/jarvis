@@ -317,7 +317,8 @@ This is a personal journaling and planning tool. It is **not** financial advice,
 
 The on-device Gemma 3 270M model is too small to plan or fill forms, so the app does the work itself and uses Gemma only to draft text.
 
-- **Create** (`add trade`, `create checklist`, `add strategy`, `add market plan`, `add rule`, `add strength`, `add learning`, `add goal` …): the assistant first shows what that page needs (page path, must-fill and optional fields, allowed values). Then you pick **Draft with Gemma** (Gemma gets the page's field list and a sample, you confirm before saving), **Step by step** (one short question per missing field, with tap buttons), or **Open page**.
+- **Create** (`add trade`, `create checklist`, `add strategy`, `add market plan`, `add rule`, `add strength`, `add learning`, `add goal` …): for pages where text can be written for you, the assistant fills in everything itself (name, items, rules, details) from your topic and data, shows the full result, and only asks you to confirm. Built-in drafts appear instantly; if Gemma is loaded it writes the text on top, and 🔁 Gemma redraft makes a new version. ✏️ Change a field edits one item before saving. Things the app cannot invent (trade symbol and prices, money amount, watchlist symbol) are asked one short question at a time.
+- **`/gemma …` is always Gemma's own answer**, never a built-in reply.
 - **Edit / Copy / Delete**: `edit trade RELIANCE review followed plan`, `set goal X deadline 5 jan`, `copy strategy X`, `delete rule X`. If several records match you pick one; every change shows a before → after preview and asks first; `undo` reverts the last change.
 - **Tab menu**: type a tab name such as `checklist` for Create / Edit / Copy / Delete / List / Analyse / Guide / Open page.
 - **Explain**: `what fields does a trade need`, `how to edit a goal`. Answers come from the app's own field list, even under `/gemma`.
