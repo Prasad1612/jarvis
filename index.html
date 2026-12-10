@@ -10216,11 +10216,13 @@ function buildContext(tab, ctxTokens, mode) {   // what the small model may know
   const M = MODES[mode] || MODES.normal, now = new Date();
   const budget = Math.max(500, Math.min(M.chars, Math.floor((ctxTokens - M.tokens - 150) * 3.2)));
   const d = tabData(tab), fl = d.lines.split('\n');
+  // Prefer agent card + live data; keep instructions short so 270M stays on-task
+  const agentMax = Math.min(1000, Math.floor(budget * 0.45));
   const parts = [
-    `You are Life Ledger Assistant, a friendly helper running privately on the user's device (Gemma AI) inside a personal planner app (tasks, goals, habits, money, diary, trading, checklists) that helps the user stay organised and motivated. When the question is about the user's planner, answer from the DATA and never invent their tasks, numbers or dates; if it is not in the DATA, say so. For anything else, answer normally and briefly.` + (mode === 'deep' ? ' You may add practical advice beyond the DATA.' : ''),
-    `Today: ${addDays(0)} (${now.toLocaleDateString('en-US', { weekday: 'long' })}). Screen open: "${tabLabel(activeTab())}".`,
-    ...(mode !== 'quick' && tabBrief(tab) ? [`TAB INFO: ${tabBrief(tab)}`] : []),
-    `DATA "${tabLabel(tab)}":\n` + d.lines + (fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 400) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
+    `You are Life Ledger Assistant on the user's device. Answer from PAGE/DATA only for planner facts; never invent numbers or names. For create/edit/delete, give the exact chat command from PAGE. Be brief.` + (mode === 'deep' ? ' Deep mode: add practical next steps.' : ''),
+    `Today: ${addDays(0)} (${now.toLocaleDateString('en-US', { weekday: 'long' })}). Open: "${tabLabel(activeTab())}".`,
+    `PAGE (create/edit/delete/copy + fields):\n` + pageAgentCtx(tab, agentMax),
+    `DATA "${tabLabel(tab)}":\n` + d.lines + (fl.length < 2 && tab !== 'settings' ? '\n' + pageText(tab, 280) : '') + (mode !== 'quick' && d.pos.length ? '\nGood: ' + d.pos.join('; ') : '') + (mode !== 'quick' && d.neg.length ? '\nWatch: ' + d.neg.join('; ') : '')
   ];
   if (M.map) parts.push((() => { const seen = new Set(), out = []; for (const k in TABS) { if (k === 'settings' || k === 'log' || k === 'motivation') continue; const ln = tabData(k).lines.split('\n')[0].slice(0, 140); if (seen.has(ln)) continue; seen.add(ln); out.push(`${tabLabel(k)}: ${ln}`); } return 'ALL TABS (summary):\n' + out.join('\n'); })());
   let out = ''; for (const part of parts) { const room = budget - out.length - 2; if (room < 80) break; out += part.slice(0, room) + '\n\n'; }
@@ -10553,22 +10555,59 @@ AI lists: "create 10 intraday checklist" (asks before saving). Keep long answers
 let idleT = null, chatHist = [], busy = false;
 /* How much prior chat the model sees: small on-device models keep it short; E2B / Gemini get a longer thread for follow-ups. */
 function chatBudget() {
-  if (useGem()) return { turns: 8, chars: 900 };                         // Gemini: last ~8 exchanges
+  // turns = max recent exchanges kept in full; chars = max chars per message; window = total char budget for history
+  if (useGem()) return { turns: 10, chars: 900, window: 6000, keepFull: 6 };      // Gemini: long window
   const id = window.LLAI?.activeId || cfg.eng2 || '';
-  if (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700 };  // Gemma 4 E2B: last ~8
-  return { turns: 4, chars: 280 };                                       // Gemma 3 270M: last ~3–4
+  if (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700, window: 4500, keepFull: 5 };  // Gemma 4 E2B
+  return { turns: 4, chars: 280, window: 1200, keepFull: 3 };                    // Gemma 3 270M
+}
+/* Pack long chats: keep the newest turns in full; fold older ones into a short summary so follow-ups still work without blowing the context. */
+function optimizeContext(messages, budget) {
+  const b = budget || chatBudget();
+  const list = (messages || []).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '').trim() })).filter(m => m.content);
+  if (!list.length) return [];
+  // hard cap each message
+  list.forEach(m => { m.content = m.content.slice(0, b.chars); });
+  const keepN = Math.max(2, (b.keepFull || 3) * 2);
+  if (list.length <= keepN) {
+    // still fit to window
+    let total = list.reduce((n, m) => n + m.content.length, 0);
+    while (total > b.window && list.length > 2) { const drop = list.shift(); total -= drop.content.length; }
+    return list;
+  }
+  const old = list.slice(0, -keepN), recent = list.slice(-keepN);
+  const bits = [];
+  for (let i = 0; i < old.length; i += 2) {
+    const u = old[i], a = old[i + 1];
+    const us = (u && u.role === 'user' ? u.content : (u?.content || '')).replace(/\s+/g, ' ').slice(0, 80);
+    const as = (a ? a.content : '').replace(/\s+/g, ' ').slice(0, 100);
+    if (us || as) bits.push((us ? 'U: ' + us : '') + (as ? ' → A: ' + as : ''));
+  }
+  const summary = bits.slice(-6).join(' | ').slice(0, Math.min(900, Math.floor(b.window * 0.25)));
+  const packed = [];
+  if (summary) packed.push({ role: 'user', content: '(Earlier in this chat, compressed)\n' + summary }, { role: 'assistant', content: 'Understood. I will use that earlier context when relevant.' });
+  packed.push(...recent);
+  let total = packed.reduce((n, m) => n + m.content.length, 0);
+  while (total > b.window && packed.length > 4) {
+    // drop from the front of the "recent" block first (after the summary pair)
+    const idx = packed[0].content.startsWith('(Earlier') ? 2 : 0;
+    if (idx >= packed.length - 2) break;
+    const drop = packed.splice(idx, 1)[0];
+    total -= drop.content.length;
+  }
+  return packed;
 }
 function histForAI(mode, howto) {
   if (howto) return [];
   const b = chatBudget();
-  let n = b.turns * 2;                                                   // each turn = user + assistant
+  let n = b.turns * 2;
   if (mode === 'quick') n = Math.min(n, 4);
-  if (mode === 'deep') n = Math.min(n + 2, b.turns * 2 + 2);
-  return chatHist.slice(-n).map(m => ({ role: m.role, content: String(m.content || '').slice(0, b.chars) }));
+  if (mode === 'deep') n = Math.min(n + 4, b.turns * 2 + 4);
+  return optimizeContext(chatHist.slice(-n), b);
 }
 function pushChat(userText, aiText) {
   const b = chatBudget(), u = String(userText || '').slice(0, b.chars * 2), a = String(aiText || '').slice(0, b.chars);
-  chatHist = [...chatHist, { role: 'user', content: u }, { role: 'assistant', content: a }].slice(-(Math.max(chatBudget().turns, 8) * 2));
+  chatHist = [...chatHist, { role: 'user', content: u }, { role: 'assistant', content: a }].slice(-(Math.max(b.turns, 12) * 2));
 }
 const setSt = s => { if ($('llAiSt')) $('llAiSt').textContent = s; };
 const setProg = pct => { const b = $('llAiBar'), f = $('llAiBarF'); if (!b || !f) return; b.style.display = pct > 0 && pct < 100 ? 'block' : 'none'; f.style.width = (pct || 0) + '%'; };
@@ -10603,7 +10642,17 @@ async function gen(build, o = {}) {              // one place that talks to the 
   busy = true; stopped = false; clearTimeout(idleT);
   try {
     if (!useGem()) await load();
-    const messages = typeof build === 'function' ? build() : build; let out = '';
+    let messages = typeof build === 'function' ? build() : build;
+    // Keep system + last user intact; compress long chat history to fit the model window
+    try {
+      const sys = messages.filter(m => m.role === 'system');
+      const rest = messages.filter(m => m.role !== 'system');
+      const last = rest.slice(-1);
+      const prior = rest.slice(0, -1);
+      const packed = optimizeContext(prior, chatBudget());
+      messages = [...sys, ...packed, ...last];
+    } catch (e) {}
+    let out = '';
     if (useGem()) out = await geminiGen(messages, o);
     else if (window.NativeLLM) {
       const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n'), rest = messages.filter(m => m.role !== 'system');
@@ -10830,7 +10879,10 @@ async function runAI(q, mode = cfg.mode, noGuide) {
   let sys = howto ? `You are Life Ledger Assistant. Answer using ONLY the APP GUIDE below. Be short and give exact tab and button names. If the guide does not cover it, say you are not sure.\nAPP GUIDE:\n` + gd.map(x => `[${x.n}] ${x.a} ${appDetail(x.t, q)}\nExample - Q: ${x.q[0]} A: ${x.q[1]}`).join('\n')
     : plan ? buildContext(tab, window.LLAI?.ctx || 1024, mode)
     : (() => { const sp = SPEC[tab] || SPEC.dashboard, ex = sp.ex.slice(0, 2).map(e => '"' + e[1] + '"').join(', ');
-        return `You are Life Ledger Assistant, the built-in helper of a personal planner app (tasks, goals, habits, money, diary, trading psychology, watchlist, checklists). Your purpose: help the user stay organised, disciplined and motivated. Answer the user's exact question directly, in English (use another language only if the user wrote a full sentence in it; a single word like "Hai", "Hi" or "Hello" is a greeting, so reply in English), short and friendly. Use the recent chat messages when the user is following up ("that", "it", "what about", "and also", short replies). Do not change the subject and never invent the user's data. You cannot change data yourself: if the user wants to add or change something, tell them the command to type, for example ${ex}. ${tabCtx(tab)} If you do not know, say so briefly. Today is ${addDays(0)}.`; })();
+        return `You are Life Ledger Assistant inside a personal planner (tasks, goals, habits, money, diary, trading, checklists). Answer the user's question directly, in English (single-word greetings like "Hi" → reply in English), short and friendly. Use recent chat for follow-ups ("that", "it", "and also"). Never invent the user's data. You cannot change data yourself — if they want to create/edit/delete/copy, give the exact command from PAGE below (or say which field is still missing). PAGE has every field and action for the open tab.
+PAGE:
+${tabCtx(tab)}
+Examples of commands on this app: ${ex}. If unsure, say so briefly. Today is ${addDays(0)}.`; })();
   const mentor = !howto && (MENTOR_Q.test(q) || /\b(mentor|coach)\b/i.test(q));
   if (mentor) { sys += '\n' + MENTOR; if (!plan) { try { sys += '\nUser trading data:\n' + (tabData('journal').lines + '\n' + tabData('trading').lines).slice(0, 420); } catch (e) {} } }
   const hist = histForAI(mode, howto);
@@ -11420,9 +11472,76 @@ function tabDossier(tab, brief) {
   if (E && !brief) out.push(`💬 In chat you can say: add ${E.n} · edit ${E.n} <name> · copy ${E.n} <name> · delete ${E.n} <name> · summarize ${tabLabel(tab)}`);
   return out.join('\n\n');
 }
-const tabCtx = (tab, max = 850) => { const E = ENT[TAB_ENT[tab]]; let t = `Screen: ${pagePath(tab)}. Purpose: ${MOTIVE[tab] || aboutTab(tab)} ${typeof SCENE !== 'undefined' ? SCENE[tab] || '' : ''}`;
-  if (E) t += ` Form fields: ${E.f.map(f => f.l + (f.req ? '*' : '') + (f.t === 'enum' ? '(' + f.o.join('/') + ')' : '')).join(', ')}.`;
-  try { t += ' Data: ' + tabData(tab).lines.replace(/\s+/g, ' ').slice(0, 220); } catch (e) {} return redact(t).slice(0, max); };
+/* Dense per-tab agent card: purpose, must/optional fields, create/edit/copy/delete/list commands, sample line, live data.
+   Sized so Gemma 3 270M still fits; larger models get a bigger slice via max. */
+const pageAgentCtx = (tab, max = 900) => {
+  tab = tab || activeTab();
+  const ek = TAB_ENT[tab], E = ek && ENT[ek], m = APPMAP[tab] || {}, lines = [];
+  lines.push('TAB ' + (typeof pagePath === 'function' ? pagePath(tab) : tab) + ' [' + tab + ']');
+  lines.push('PURPOSE: ' + (MOTIVE[tab] || aboutTab(tab) || m.w || '').replace(/\s+/g, ' ').slice(0, 160));
+  if (typeof SCENE !== 'undefined' && SCENE[tab]) lines.push('SCENE: ' + String(SCENE[tab]).replace(/\s+/g, ' ').slice(0, 120));
+  if (E) {
+    const fmt = f => {
+      let s = f.k + (f.req ? '*' : '');
+      if (f.t === 'enum' && f.o) s += '(' + f.o.join('|') + ')';
+      else if (f.t === 'num') s += '#';
+      else if (f.t === 'date') s += '@date';
+      else if (f.t === 'time') s += '@time';
+      else if (f.t === 'sym') s += '@sym';
+      else if (f.t === 'list') s += '[]';
+      return s;
+    };
+    const req = E.f.filter(f => f.req), opt = E.f.filter(f => !f.req);
+    lines.push('ENTITY: ' + E.n + (ek ? ' (' + ek + ')' : ''));
+    if (req.length) lines.push('MUST: ' + req.map(fmt).join(', '));
+    if (opt.length) lines.push('OPT: ' + opt.map(fmt).join(', '));
+    const S = SAMPLE[ek];
+    const createEx = S ? S.say : ('add ' + E.n + ' …');
+    lines.push('CREATE: ' + createEx);
+    lines.push('EDIT: edit ' + E.n + ' <name> <field> <value>  |  set ' + E.n + ' <name> …');
+    lines.push('COPY: copy ' + E.n + ' <name>   DELETE: delete ' + E.n + ' <name>');
+    lines.push('LIST: show ' + E.n + 's  |  summarize ' + tab);
+    if (m.c) lines.push('UI: ' + String(m.c).replace(/\s+/g, ' ').slice(0, 100));
+    if (m.e) lines.push('UI-EDIT: ' + String(m.e).replace(/\s+/g, ' ').slice(0, 80));
+    if (m.d) lines.push('UI-DEL: ' + String(m.d).replace(/\s+/g, ' ').slice(0, 60));
+  } else {
+    if (m.w) lines.push('ABOUT: ' + String(m.w).replace(/\s+/g, ' ').slice(0, 140));
+    if (m.c) lines.push('CREATE: ' + String(m.c).replace(/\s+/g, ' ').slice(0, 120));
+    if (m.e) lines.push('EDIT: ' + String(m.e).replace(/\s+/g, ' ').slice(0, 80));
+    if (m.d) lines.push('DELETE: ' + String(m.d).replace(/\s+/g, ' ').slice(0, 60));
+    lines.push('OPEN: open ' + tab + ' tab  |  summarize ' + tab);
+  }
+  lines.push('AGENT: parse user words → fill form → validate → ask Yes/No before save. undo reverts last change. Never invent numbers/names not in the message or DATA.');
+  try {
+    const rows = E ? eGet(E) : [];
+    if (E && rows.length) {
+      const recent = rows.slice(-5).reverse().map(r => eLab(E, r).slice(0, 48));
+      lines.push('DATA n=' + rows.length + ': ' + recent.join(' · '));
+    } else {
+      const d = tabData(tab);
+      const snap = (d.lines || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (snap) lines.push('DATA: ' + snap);
+      else lines.push('DATA: (empty on this tab)');
+    }
+  } catch (e) { lines.push('DATA: (unavailable)'); }
+  // chat command examples from SPEC if present
+  try {
+    const sp = typeof SPEC !== 'undefined' && SPEC[tab];
+    if (sp && sp.ex && sp.ex.length) lines.push('EX: ' + sp.ex.slice(0, 3).map(e => Array.isArray(e) ? e[1] || e[0] : e).join(' | ').slice(0, 160));
+  } catch (e) {}
+  return redact(lines.join('\n')).slice(0, max);
+};
+const tabCtx = (tab, max) => {
+  // Budget by engine: small model gets a tight card; E2B / Gemini get more room for the same facts
+  if (max == null) {
+    if (typeof useGem === 'function' && useGem()) max = 1400;
+    else {
+      const id = window.LLAI?.activeId || cfg.eng2 || '';
+      max = (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) ? 1200 : 950;
+    }
+  }
+  return pageAgentCtx(tab, max);
+};
 const PAGE_RX = /\b(this|current|present|open|active)\s+(page|tab|screen|section)\b|\b(page|tab)\s+(details?|info|overview|guide)\b|\bwhere am i\b|\bwhat (?:can|do) i (?:do|get) (?:here|in this)\b/i;
 function entMenu(ek) {
   const E = ENT[ek], n = (() => { try { return eGet(E).length; } catch (e) { return 0; } })();
@@ -11541,10 +11660,20 @@ const fmtMode = () => cfg.fmt !== 'auto' ? cfg.fmt : (useGem() || /E2B|E4B/i.tes
 let gemAbort = null;
 const b64 = u8 => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
 async function geminiGen(messages, o) {
-  const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n'), rest = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] }));
+  // Always stream (SSE) so the chat bubble fills live — same path for normal replies and 🧠 Think.
+  const sys = messages.filter(m => m.role === 'system').map(m => m.content).join('\n');
+  let rest = messages.filter(m => m.role !== 'system').map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] }));
+  // Gemini requires alternating user/model and must start with user
+  while (rest.length && rest[0].role !== 'user') rest.shift();
+  const cleaned = [];
+  for (const m of rest) {
+    if (cleaned.length && cleaned[cleaned.length - 1].role === m.role) cleaned[cleaned.length - 1].parts[0].text += '\n' + m.parts[0].text;
+    else cleaned.push(m);
+  }
+  rest = cleaned;
   const thinkOn = !!(o.think && !o.json), tk = o.tokens || 160;
   const body = { contents: rest.length ? rest : [{ role: 'user', parts: [{ text: 'Hello' }] }], generationConfig: { temperature: o.temp ?? .3, maxOutputTokens: thinkOn ? Math.max(4096, tk * 8) : Math.max(384, tk * 3) } };
-  if (o.media && ((o.media.images && o.media.images.length) || o.media.audio)) {       // pictures / video frames / audio go inline with the last question
+  if (o.media && ((o.media.images && o.media.images.length) || o.media.audio)) {
     const last = body.contents[body.contents.length - 1];
     last.parts = [...(o.media.images || []).map(u => ({ inlineData: { mimeType: u[0] === 0x89 ? 'image/png' : 'image/jpeg', data: b64(u) } })), ...(o.media.audio ? [{ inlineData: { mimeType: 'audio/wav', data: b64(o.media.audio) } }] : []), ...last.parts];
   }
@@ -11552,41 +11681,70 @@ async function geminiGen(messages, o) {
   if (sys || !o.json) body.systemInstruction = { parts: [{ text: (sys || '') + (o.json ? '' : LANG) }] };
   if (o.json) body.generationConfig.responseMimeType = 'application/json';
   gemAbort = new AbortController();
-  // OFF (default): thinking makes "Hai" take ~1 minute, so switch it off / to minimal.  ON (🧠 Think): ask for the thought summaries and stream them live.
-  // If the model rejects a setting (HTTP 400 mentioning thinking), the next variant is tried: Gemini 3 uses thinkingLevel, Gemini 2.5 uses thinkingBudget.
   const EFF = { low: [{ thinkingLevel: 'low' }, { thinkingBudget: 1024 }], medium: [{ thinkingLevel: 'medium' }, { thinkingBudget: 4096 }], high: [{ thinkingLevel: 'high' }, { thinkingBudget: 12000 }], dynamic: [{ thinkingBudget: -1 }] }[cfg.gthink] || [{ thinkingBudget: -1 }];
   const g25 = /gemini-2\.5/i.test(cfg.gmodel || ''), eff = (g25 ? EFF.slice().reverse() : EFF).map(t => ({ ...t, includeThoughts: true }));
   const ladder = thinkOn ? [...eff, { includeThoughts: true }, null] : [{ thinkingBudget: 0 }, { thinkingLevel: 'minimal' }, { thinkingLevel: 'low' }, null];
-  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.gmodel || 'gemini-3.8-flash') + (thinkOn ? ':streamGenerateContent?alt=sse' : ':generateContent');
-  let r, j;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(cfg.gmodel || 'gemini-3.8-flash') + ':streamGenerateContent?alt=sse';
+  let r, j, lastErr = '';
   for (const tc of ladder) {
     const b2 = JSON.parse(JSON.stringify(body)); if (tc) b2.generationConfig.thinkingConfig = tc;
     r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cfg.gkey }, body: JSON.stringify(b2), signal: gemAbort.signal });
     if (r.ok) break;
     j = await r.json().catch(() => ({})); if (Array.isArray(j)) j = j[0] || {};
-    if (r.status !== 400 || !/think/i.test(String(j.error?.message || ''))) break;
+    lastErr = String(j.error?.message || r.status);
+    if (r.status !== 400 || !/think/i.test(lastErr)) break;
   }
-  if (!r.ok) throw new Error('Gemini API: ' + String(j.error?.message || r.status).split(cfg.gkey).join('[hidden]').slice(0, 200) + (r.status === 404 ? ' (check the model name in Settings)' : r.status === 429 ? ' (free quota reached, try later)' : r.status === 400 || r.status === 403 ? ' (check the API key)' : ''));
-  if (thinkOn) {                                                                       // server-sent events: thought parts first, then the answer
-    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', ans = '', thoughts = '';
-    try {
-      for (;;) {
-        const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
-        let i; while ((i = buf.search(/\r?\n\r?\n/)) >= 0) {
-          const ev = buf.slice(0, i); buf = buf.slice(i).replace(/^\r?\n\r?\n/, '');
-          const line = ev.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join(''); if (!line) continue;
+  if (!r.ok) throw new Error('Gemini API: ' + lastErr.split(cfg.gkey).join('[hidden]').slice(0, 200) + (r.status === 404 ? ' (check the model name in Settings)' : r.status === 429 ? ' (free quota reached, try later)' : r.status === 400 || r.status === 403 ? ' (check the API key)' : ''));
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = '', ans = '', thoughts = '';
+  try {
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      // SSE events end with a blank line; also accept NDJSON-style chunks without "data:" for robustness
+      let i;
+      while ((i = buf.search(/\r?\n\r?\n/)) >= 0) {
+        const ev = buf.slice(0, i); buf = buf.slice(i).replace(/^\r?\n\r?\n/, '');
+        const lines = ev.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const payloads = [];
+        for (const line of lines) {
+          if (line.startsWith('data:')) payloads.push(line.slice(5).trim());
+          else if (line.startsWith('{')) payloads.push(line);
+        }
+        for (const line of payloads) {
+          if (!line || line === '[DONE]') continue;
           let c; try { c = JSON.parse(line); } catch (e) { continue; }
           if (c.error) throw new Error('Gemini API: ' + String(c.error.message || 'error').split(cfg.gkey).join('[hidden]').slice(0, 200));
-          for (const p of (c.candidates?.[0]?.content?.parts || [])) { if (!p.text) continue; if (p.thought) { thoughts += p.text; o.onThought?.(thoughts, true); } else { ans += p.text; o.onChunk?.(ans); } }
+          for (const p of (c.candidates?.[0]?.content?.parts || [])) {
+            if (!p.text) continue;
+            if (p.thought) { thoughts += p.text; o.onThought?.(thoughts, true); }
+            else { ans += p.text; o.onChunk?.(ans); }
+          }
         }
       }
-    } catch (e) { if (gemAbort.signal.aborted) return ans.trim(); throw e; }
-    if (!ans.trim() && !gemAbort.signal.aborted) throw new Error('Gemini used its whole token budget thinking and gave no answer. Lower the thinking effort in Settings, or switch 🧠 Think off.');
-    return ans.trim();
+    }
+    // flush trailing partial event
+    if (buf.trim()) {
+      const line = buf.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5).trim()).join('') || buf.trim();
+      try {
+        const c = JSON.parse(line);
+        for (const p of (c.candidates?.[0]?.content?.parts || [])) {
+          if (!p.text) continue;
+          if (p.thought) { thoughts += p.text; o.onThought?.(thoughts, false); }
+          else { ans += p.text; o.onChunk?.(ans); }
+        }
+      } catch (e) {}
+    }
+  } catch (e) {
+    if (gemAbort.signal.aborted) return ans.trim();
+    throw e;
   }
-  j = await r.json().catch(() => ({}));
-  const t = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
-  if (t) o.onChunk?.(t); return t;
+  if (!ans.trim() && !gemAbort.signal.aborted) {
+    if (thinkOn) throw new Error('Gemini used its whole token budget thinking and gave no answer. Lower the thinking effort in Settings, or switch 🧠 Think off.');
+    throw new Error('Gemini returned an empty reply. Try again, or change the model name in Settings.');
+  }
+  if (thoughts) o.onThought?.(thoughts, false);
+  return ans.trim();
 }
 function brainExamplesJson(tab) {
   const ek = TAB_ENT[tab] && SAMPLE[TAB_ENT[tab]] ? TAB_ENT[tab] : 'task', S = SAMPLE[ek], key = ENT[ek].ti, tgt = String(S.f[key] || Object.values(S.f)[0] || '');
@@ -11594,7 +11752,7 @@ function brainExamplesJson(tab) {
 }
 function brainPromptJson(tab) {
   const own = TAB_ENT[tab], others = ['task', 'goal', 'habit', 'money', 'note', 'learning', 'checklist'].filter(k => k !== own), ents = own ? [own, ...others] : ['task', 'goal', 'habit', 'money', 'note', 'learning', 'checklist', 'quote', 'watch', 'trade'];
-  return `You are the Life Ledger assistant. ${SCENE[tab] || SCENE.dashboard}\nReturn ONE JSON object: {"action": add|edit|delete|copy|complete|list|analyse|explain|open|mentor|chat, "entity": one of the entities, "target": name of an EXISTING item, "fields": {only keys of that entity}}.\nEntities and their fields: ${ents.map(schemaLine).join('; ')}\nCopy the user's own words for titles and names. Never invent dates, amounts or names. A question or unclear request is action chat.\nContext: ${JSON.stringify(jsonCtx(tab))}\n${brainExamplesJson(tab)}`;
+  return `You are the Life Ledger assistant. ${SCENE[tab] || SCENE.dashboard}\nReturn ONE JSON object: {"action": add|edit|delete|copy|complete|list|analyse|explain|open|mentor|chat, "entity": one of the entities, "target": name of an EXISTING item, "fields": {only keys of that entity}}.\nEntities and their fields: ${ents.map(schemaLine).join('; ')}\nCopy the user's own words for titles and names. Never invent dates, amounts or names. A question or unclear request is action chat.\nPAGE:\n${pageAgentCtx(tab, 650)}\nContext: ${JSON.stringify(jsonCtx(tab))}\n${brainExamplesJson(tab)}`;
 }
 
 /* ---------- BRAIN v2: typo repair, per-tab scenarios, JSON intent (every value CHECKED by code), human-readable replies ----------
@@ -11651,7 +11809,7 @@ function brainExamples(tab) {                 // sample answers in plain "Label:
 function brainPrompt(tab) {
   const own = TAB_ENT[tab], others = ['task', 'goal', 'habit', 'money', 'note', 'learning', 'checklist'].filter(k => k !== own);
   const ents = own ? [own, ...others] : ['task', 'goal', 'habit', 'money', 'note', 'learning', 'checklist', 'quote', 'watch', 'trade'];
-  return `You are the Life Ledger assistant. ${SCENE[tab] || SCENE.dashboard}\nTurn the user's request into plain lines. Lines allowed: Action (add, edit, delete, copy, complete, list, analyse, explain, open, mentor or chat), Item (${ents.join(', ')}), Target (name of an EXISTING item), then "Label: value" lines for fields: ${(own ? ENT[own].f : []).map(f => f.l).join(', ')}.\nCopy the user's own words for titles and names. Never invent dates, amounts or names. A question or unclear request is Action: chat.\nContext: ${JSON.stringify(jsonCtx(tab))}\n${brainExamples(tab)}`;
+  return `You are the Life Ledger assistant. ${SCENE[tab] || SCENE.dashboard}\nTurn the user's request into plain lines. Lines allowed: Action (add, edit, delete, copy, complete, list, analyse, explain, open, mentor or chat), Item (${ents.join(', ')}), Target (name of an EXISTING item), then "Label: value" lines for fields: ${(own ? ENT[own].f : []).map(f => f.l).join(', ')}.\nCopy the user's own words for titles and names. Never invent dates, amounts or names. A question or unclear request is Action: chat.\nPAGE:\n${pageAgentCtx(tab, 700)}\nContext: ${JSON.stringify(jsonCtx(tab))}\n${brainExamples(tab)}`;
 }
 function parseLines(out) {                     // "Action: add / Item: task / Title: buy milk" -> the object the checker understands
   const j = { fields: {} }; let any = false;
