@@ -10544,15 +10544,18 @@ async function gen(build, o = {}) {              // one place that talks to the 
 }
 function stopAI() { stopped = true; try { window.LLAI?.abort(); } catch (e) {} try { window.NativeLLM?.cancel?.(); } catch (e) {} setSt('Stopping…'); }
 const setBusyUI = on => { const b = $('llAiGo'); if (b) { b.textContent = on ? '⏹' : '➤'; b.classList.toggle('stop', on); b.title = on ? 'Stop' : 'Send'; } };
+const loopy = (full, tokens) => { const L = String(full).split('\n').map(x => x.trim().toLowerCase()).filter(x => x.length > 3), c = {}; for (const x of L) { c[x] = (c[x] || 0) + 1; if (c[x] >= 3) return true; }
+  return full.length > Math.max(600, (tokens || 160) * 7); };      // small models can loop forever (and the native Android engine ignores the token limit): cut repeats and runaway length
 async function streamAI(build, o = {}) {         // live AI bubble with timer; returns { d, out, error }
   if (busy) { say('Still answering. Tap ⏹ to stop it first.', 'sys'); return null; }
   const d = bubble('…', 'ai', 'ai'); d.firstChild.textContent = TAGS.ai + (o.label ? ' · ' + o.label : '');
-  const t0 = Date.now(); let first = false; setBusyUI(true);
+  const t0 = Date.now(); let first = false, cut = false; setBusyUI(true);
   const tick = setInterval(() => setSt((first ? 'Writing… ' : 'Reading your data… ') + Math.round((Date.now() - t0) / 1000) + 's  (⏹ to stop)'), 500);
   try {
-    const out = await gen(build, { tokens: o.tokens, temp: o.temp, onChunk: full => { first = true; d.body.textContent = full; $('llAiLog').scrollTop = 1e9; } });
+    const out = await gen(build, { tokens: o.tokens, temp: o.temp, onChunk: full => { first = true; d.body.textContent = full; $('llAiLog').scrollTop = 1e9; if (!cut && loopy(full, o.tokens)) { cut = true; stopAI(); } } });
     if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = '⏹ Stopped.'; setSt('Ready'); return { d, out: '', error: true }; }
-    d.body.textContent = out + (stopped ? '\n\n⏹ (stopped early)' : ''); setSt('Ready'); return { d, out };
+    let fin = out; if (cut) { const seen = new Set(); fin = out.split('\n').slice(0, -1).filter(x => { const k = x.trim().toLowerCase(); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join('\n').trim() || out; }
+    d.body.textContent = fin + (cut ? '\n\n✂️ The model started repeating itself, so I stopped it.' : stopped ? '\n\n⏹ (stopped early)' : ''); setSt('Ready'); return { d, out: fin };
   } catch (e) {
     setProg(0); const msg = fmtErr(e); setSt('Model error: ' + msg); d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys;
     d.body.textContent = `Model error: ${msg}\n\n(Commands and "summarize this tab" still work.)`; speak('The model had a problem.'); return { d, out: '', error: true };
@@ -10985,14 +10988,14 @@ async function aiDraft() {
   if (!form) return; const E = ENT[form.ek], ek = form.ek, topic = form.topic || ''; form.stage = 'draft';
   const isCk = ek === 'checklist', fs = E.f.filter(f => ['text', 'list', 'enum'].includes(f.t) && (f.req || form.auto.includes(f.k))).slice(0, 6);
   const ctx = `Page: ${pagePath(E.tab)}. ${aboutTab(E.tab)} Needed: ${E.f.filter(f => f.req).map(f => f.l).join(', ')}.`;
-  const prompt = isCk ? `Write a checklist for a personal planner app${topic ? ' about: ' + topic : ' for a stock market trader'}.\nFirst line: a short title (no quotes). Then ${form.n || 8} short practical items, one per line, each starting with "- ".`
+  const ckTitle = form.v.title || (topic ? titleCase(topic) : 'Daily routine');
+  const prompt = isCk ? `List ${form.n || 8} different action steps for the checklist "${ckTitle}"${/trad|market|option|intraday/i.test(ckTitle + topic) ? ' (for a stock market trader)' : ''}.\nEach step starts with a verb, is under 10 words, and is on its own line starting with "- ". Never repeat a step.`
     : `${ctx}\nWrite a good ${E.n}${topic ? ' about: ' + topic : ' for a stock market trader'}.\nAnswer with one line per field, in this form: Label: text\nLabels to write: ${fs.map(f => cap1(f.l)).join(', ')}.\nShort, specific, no placeholders.`;
-  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 900) }], { tokens: isCk ? 230 : 170, temp: .5, label: 'Draft ' + E.n });
+  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 900) }], { tokens: isCk ? 160 : 150, temp: .5, label: 'Draft ' + E.n });
   if (!r || r.error || !r.out || !form || form.ek !== ek) return;
   const got = {}, bad = x => !x || /^(\.+|…|item|title|text|label|value)$/i.test(x.trim()) || /^<|\.\.\.$|item; item/i.test(x.trim());
   if (isCk) { const lines = String(r.out).split('\n').map(x => x.trim()).filter(Boolean), items = lines.filter(x => /^(?:[-*•]|\d+[.)])\s+/.test(x)).map(x => x.replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim()).filter(x => x.length >= 3 && x.length <= 100 && !bad(x));
-    const t = lines.find(x => !/^(?:[-*•]|\d+[.)])\s+/.test(x)); const title = t && t.replace(/^(title|checklist)\s*:\s*/i, '').replace(/^["“*#\s]+|["”*#\s]+$/g, '');
-    if (title && !bad(title) && title.length <= 60 && !(form.topic && false)) got.title = title; const u = [...new Set(items)]; if (u.length >= 4) got.items = u.slice(0, form.n || 12); }
+    const u = [...new Set(items.filter(x => x.split(/\s+/).length >= 2 && !/^(a|an|the)\s/i.test(x)))]; if (u.length >= 4) got.items = u.slice(0, form.n || 12); }
   else { const byLab = {}; fs.forEach(f => { byLab[f.l.toLowerCase()] = f; byLab[f.k.toLowerCase()] = f; });
     String(r.out).split('\n').forEach(line => { const m = line.match(/^\s*[-*•]?\s*\**([A-Za-z][A-Za-z &/%-]{1,28}?)\**\s*:\s*(.+)$/), f = m && byLab[m[1].trim().toLowerCase()]; if (!f || bad(m[2])) return; const pv = parseVal(f, f.t === 'list' ? m[2].replace(/;/g, ',') : m[2]); if (pv !== undefined && !(Array.isArray(pv) && !pv.length)) got[f.k] = pv; }); }
   Object.keys(got).forEach(k => { if (form.auto.includes(k) || form.v[k] === undefined) form.v[k] = got[k]; });
