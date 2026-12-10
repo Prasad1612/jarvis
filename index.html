@@ -10553,13 +10553,14 @@ const loopy = (full, tokens) => { const L = String(full).split('\n').map(x => x.
   return full.length > Math.max(600, (tokens || 160) * 7); };      // small models can loop forever (and the native Android engine ignores the token limit): cut repeats and runaway length
 async function streamAI(build, o = {}) {         // live AI bubble with timer; returns { d, out, error }
   if (busy) { say('Still answering. Tap ⏹ to stop it first.', 'sys'); return null; }
-  const d = bubble('…', 'ai', 'ai'); d.firstChild.textContent = TAGS.ai + (o.label ? ' · ' + o.label : '');
+  const d = bubble('…', 'ai', 'ai'); d.firstChild.textContent = TAGS.ai + (o.label ? ' · ' + o.label : ''); if (o.hide) d.body.textContent = '✍️ Gemma is working on it…';
   const t0 = Date.now(); let first = false, cut = false; setBusyUI(true);
   const tick = setInterval(() => setSt((first ? 'Writing… ' : 'Reading your data… ') + Math.round((Date.now() - t0) / 1000) + 's  (⏹ to stop)'), 500);
   try {
-    const out = await gen(build, { tokens: o.tokens, temp: o.temp, onChunk: full => { first = true; d.body.textContent = full; $('llAiLog').scrollTop = 1e9; if (!cut && loopy(full, o.tokens)) { cut = true; stopAI(); } } });
+    const out = await gen(build, { tokens: o.tokens, temp: o.temp, onChunk: full => { first = true; if (!o.hide) d.body.textContent = full; $('llAiLog').scrollTop = 1e9; if (!cut && loopy(full, o.tokens)) { cut = true; stopAI(); } } });
     if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = '⏹ Stopped.'; setSt('Ready'); return { d, out: '', error: true }; }
     let fin = out; if (cut) { const seen = new Set(); fin = out.split('\n').slice(0, -1).filter(x => { const k = x.trim().toLowerCase(); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join('\n').trim() || out; }
+    if (o.hide && !stopped) { try { d.remove(); } catch (e) {} setSt('Ready'); return { d, out: fin }; }   // raw JSON is for the app, not for you: the readable result is shown instead
     d.body.textContent = fin + (cut ? '\n\n✂️ The model started repeating itself, so I stopped it.' : stopped ? '\n\n⏹ (stopped early)' : ''); setSt('Ready'); return { d, out: fin };
   } catch (e) {
     setProg(0); const msg = fmtErr(e); setSt('Model error: ' + msg); d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys;
@@ -11012,20 +11013,21 @@ async function aiDraft() {
   if (!form) return; const E = ENT[form.ek], ek = form.ek, topic = form.topic || ''; form.stage = 'draft';
   const fs = E.f.filter(f => ['text', 'list', 'enum'].includes(f.t) && (f.req || form.auto.includes(f.k))).slice(0, 7);
   const ckTitle = form.v.title || (topic ? titleCase(topic) : 'Daily routine'), isCk = ek === 'checklist';
-  const prompt = `${tabCtx(E.tab, 420)}\nTask: fill this JSON for a new ${E.n}${topic ? ' about "' + topic + '"' : isCk ? ' called "' + ckTitle + '"' : ' for a stock market trader'}.\nKeys: ${jsonHelp(fs)}.\n` + (isCk ? `Give ${form.n || 8} different steps, each starts with a verb.\n` : '') + `Write real useful content, no placeholders, no repeats. Reply with the JSON only.\n${jsonShape(fs)}`;
-  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 1100) }], { tokens: isCk ? 200 : 170, temp: .4, label: 'Draft ' + E.n + ' (JSON)' });
+  const prompt = `${tabCtx(E.tab, 420)}\nTask: fill this JSON for a new ${E.n}${topic ? ' about "' + topic + '"' : isCk ? ' called "' + ckTitle + '"' : ' for a stock market trader'}.\nKeys: ${jsonHelp(fs)}.\n` + (isCk ? `Give ${form.n || 8} different steps, each starts with a verb.\n` : '') + `Write real useful content, no placeholders, no repeats. Reply with the JSON only.\nExample for a different topic (write NEW content, do not copy it): ${sampleJson(ek, fs) || jsonShape(fs)}\nYour JSON:`;
+  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 1100) }], { tokens: isCk ? 200 : 170, temp: .4, label: 'Draft ' + E.n, hide: true });
   if (!r || r.error || !r.out || !form || form.ek !== ek) return;
   let got = readJsonFields(r.out, fs);
   if (isCk && !got.items) { const items = String(r.out).split('\n').map(x => x.trim()).filter(x => /^(?:[-*•]|\d+[.)])\s+/.test(x)).map(x => x.replace(/^(?:[-*•]|\d+[.)])\s+/, '').replace(/\*\*/g, '').trim()).filter(x => x.length >= 3 && x.length <= 100 && x.split(/\s+/).length >= 2 && !/^(a|an|the)\s/i.test(x)); const u = [...new Set(items)]; if (u.length >= 4) got.items = u.slice(0, form.n || 12); }
+  Object.keys(got).forEach(k => { if (sameAsSample(ek, k, got[k]) && !new RegExp(String(got[k]).slice(0, 20).replace(/[.*+?^${}()|[\]\\]/g, ''), 'i').test(topic)) delete got[k]; });   // copied the sample: reject
   if (!topic && got.title) delete got.title;
   Object.keys(got).forEach(k => { if (form.auto.includes(k) || form.v[k] === undefined) { form.v[k] = got[k]; form.gotAI = (form.gotAI || []).concat(k); } });
-  const n = Object.keys(got).length; say(n ? `🤖 Gemma filled ${n} field${n > 1 ? 's' : ''} (${Object.keys(got).join(', ')}). The app checked each value against the form. The built-in draft filled the rest.` : '🤖 Gemma gave nothing usable, so I kept the built-in draft.', 'sys');
+  const n = Object.keys(got).length; say(n ? `🤖 Gemma filled ${n} field${n > 1 ? 's' : ''} (${Object.keys(got).join(', ')}). The app checked each value against the form. The built-in draft filled the rest.` : '🤖 Gemma\'s draft came back empty, so I used the built-in draft below. Tap 🔁 Gemma redraft to try again.', 'sys');
 }
 /* /gemma edit: Gemma reads the record as JSON and returns ONLY the fields to change; the app validates them, shows before → after, and you confirm */
 async function aiPatch(ek, r, instruction) {
   const E = ENT[ek], fs = (E.editFields || E.f).filter(f => !(E.noEdit || []).includes(f.k) && f.t !== 'list').slice(0, 10), cur = {}; fs.forEach(f => { if (r[f.k] !== undefined && r[f.k] !== null && r[f.k] !== '') cur[f.k] = String(r[f.k]).slice(0, 60); });
-  const prompt = `${tabCtx(E.tab, 360)}\nCurrent ${E.n} JSON: ${JSON.stringify(cur)}\nKeys you may change: ${jsonHelp(fs)}.\nUser request: "${redact(instruction).slice(0, 200)}"\nReply with a JSON object containing ONLY the keys that must change and their new values.`;
-  const o = await streamAI(() => [{ role: 'user', content: prompt.slice(0, 1000) }], { tokens: 90, temp: .1, label: 'Edit ' + E.n + ' (JSON)' });
+  const prompt = `${tabCtx(E.tab, 360)}\nCurrent ${E.n} JSON: ${JSON.stringify(cur)}\nKeys you may change: ${jsonHelp(fs)}.\nUser request: "${redact(instruction).slice(0, 200)}"\nReply with a JSON object containing ONLY the keys that must change and their new values.\nExample: current {"time":"6 pm","priority":"low"}, request "make it high priority" -> {"priority":"high"}`;
+  const o = await streamAI(() => [{ role: 'user', content: prompt.slice(0, 1000) }], { tokens: 90, temp: .1, label: 'Edit ' + E.n, hide: true });
   if (!o || o.error || !o.out) return null; const got = readJsonFields(o.out, fs), ch = {}; Object.keys(got).forEach(k => { if (JSON.stringify(got[k]) !== JSON.stringify(r[k])) ch[k] = got[k]; }); return Object.keys(ch).length ? ch : null;
 }
 const need = () => ENT[form.ek].f.filter(f => f.req && form.v[f.k] === undefined && f.def === undefined);
@@ -11319,6 +11321,31 @@ function agent(raw, infoOnly) {
   return false;
 }
 
+/* SAMPLE JSON for every tab: the model copies the SHAPE of these (a 270M model learns from examples far better than from rules).
+   say = what a user might type, f = the JSON the app wants back. Values from the sample are rejected if the model just copies them. */
+const SAMPLE = {
+  task: { say: 'add task buy milk tomorrow 6 pm high priority', f: { title: 'buy milk', date: 'tomorrow', time: '6 pm', priority: 'high' } },
+  goal: { say: 'add goal run 5k by 31 march high priority', f: { title: 'run 5k', deadline: '31 march', priority: 'high' } },
+  habit: { say: 'add habit read 20 pages at 9 pm target 5 days', f: { name: 'read 20 pages', time: '9 pm', target: 5 } },
+  money: { say: 'spent 250 on lunch via upi', f: { type: 'expense', amount: 250, desc: 'lunch', mode: 'upi' } },
+  learning: { say: 'add trading learning: never average a losing trade', f: { title: 'never average a losing trade', category: 'trading' } },
+  quote: { say: 'add risk quote: protect capital first', f: { text: 'protect capital first', category: 'risk' } },
+  rule: { say: 'add risk rule: always place a stop loss', f: { text: 'always place a stop loss', type: 'risk' } },
+  trade: { say: 'log trade infy long entry 1500 exit 1520 qty 10', f: { symbol: 'INFY', direction: 'long', entry: 1500, exit: 1520, qty: 10 } },
+  strategy: { say: 'add swing strategy gap fill', f: { name: 'gap fill', type: 'swing' } },
+  plan: { say: 'market plan for today bullish max trades 3', f: { bias: 'bullish', maxtrades: 3 } },
+  strength: { say: 'add weakness overtrading', f: { title: 'overtrading', type: 'weakness' } },
+  watch: { say: 'add tcs to watchlist because breakout', f: { symbol: 'TCS', reason: 'breakout' } },
+  style: { say: 'add intraday style opening breakout bullish', f: { name: 'opening breakout', style: 'intraday', cond: 'bullish' } },
+  knowledge: { say: 'market note: volume confirms a breakout', f: { topic: 'volume confirms a breakout' } },
+  checklist: { say: 'create checklist morning: wake up, stretch, plan', f: { title: 'Morning', items: ['wake up', 'stretch', 'plan'], kind: 'day' } },
+  note: { say: 'note: call the bank', f: { body: 'call the bank' } },
+  diary: { say: 'diary i felt calm today', f: { text: 'i felt calm today' } }
+};
+const sampleJson = (ek, fs) => { const s = SAMPLE[ek]; if (!s) return ''; const o = {}; (fs || ENT[ek].f).forEach(f => { if (s.f[f.k] !== undefined) o[f.k] = s.f[f.k]; }); return JSON.stringify(o); };
+const sameAsSample = (ek, k, val) => { const x = SAMPLE[ek]?.f[k]; if (x === undefined) return false; const a = JSON.stringify(x).toLowerCase(), b = JSON.stringify(val).toLowerCase();
+  if (a === b) return true; if (Array.isArray(x) && Array.isArray(val)) return val.filter(i => x.map(y => y.toLowerCase()).includes(String(i).toLowerCase())).length >= Math.ceil(x.length / 2); return false; };
+
 /* ---------- BRAIN v2: typo repair, per-tab scenarios, JSON intent (every value CHECKED by code), human-readable replies ----------
    Flow: user text -> typo repair -> rules (instant) -> otherwise Gemma returns a small JSON {action, entity, target, fields}
    -> code validates it against the tab's real form fields and against the user's own words (a 270M model must not invent data)
@@ -11365,10 +11392,15 @@ function jsonCtx(tab) {
   if (ek) { const E = ENT[ek]; o.entity = ek; try { const rows = eGet(E); o.count = rows.length; o.recent = rows.slice(-5).reverse().map(r => eLab(E, r).slice(0, 40)); } catch (e) {} }
   return o;
 }
+function brainExamples(tab) {                 // sample JSON for THIS tab's own item, so the model copies the exact shape
+  const ek = TAB_ENT[tab] && SAMPLE[TAB_ENT[tab]] ? TAB_ENT[tab] : 'task', S = SAMPLE[ek], key = ENT[ek].ti, tgt = String(S.f[key] || Object.values(S.f)[0] || '');
+  const ex = [[S.say, { action: 'add', entity: ek, fields: S.f }], ['delete ' + ENT[ek].n + ' ' + tgt, { action: 'delete', entity: ek, target: tgt }], ['what is a stop loss?', { action: 'chat' }]];
+  return ex.map(([u, j]) => 'User: ' + u + '\nJSON: ' + JSON.stringify(j)).join('\n');
+}
 function brainPrompt(tab) {
   const own = TAB_ENT[tab], others = ['task', 'goal', 'habit', 'money', 'note', 'learning', 'checklist'].filter(k => k !== own);
   const ents = own ? [schemaLine(own), ...others.map(k => k + '(' + ENT[k].f.filter(f => f.req).map(f => f.k).join(',') + ')')] : ['task', 'goal', 'habit', 'money', 'note', 'learning', 'checklist', 'quote', 'watch', 'trade'].map(k => schemaLine(k));
-  return `You are the Life Ledger assistant. ${SCENE[tab] || SCENE.dashboard}\nConvert the user's request into ONE JSON object, nothing else.\nKeys: action (add|edit|delete|copy|complete|list|analyse|explain|open|mentor|chat), entity, target (name of an EXISTING item), fields (only names from the entity list).\nEntities: ${ents.join('; ')}\nContext: ${JSON.stringify(jsonCtx(tab))}\nRules: copy the user's own words for titles and names. Never invent dates, amounts or names. A question or unclear request is action chat.\nUser: add task call mom tomorrow 6 pm high priority\nJSON: {"action":"add","entity":"task","fields":{"title":"call mom","date":"tomorrow","time":"6 pm","priority":"high"}}\nUser: delete the goal run 5k\nJSON: {"action":"delete","entity":"goal","target":"run 5k"}\nUser: what is a stop loss?\nJSON: {"action":"chat"}`;
+  return `You are the Life Ledger assistant. ${SCENE[tab] || SCENE.dashboard}\nConvert the user's request into ONE JSON object, nothing else.\nKeys: action (add|edit|delete|copy|complete|list|analyse|explain|open|mentor|chat), entity, target (name of an EXISTING item), fields (only names from the entity list).\nEntities: ${ents.join('; ')}\nContext: ${JSON.stringify(jsonCtx(tab))}\nRules: copy the user's own words for titles and names. Never invent dates, amounts or names. A question or unclear request is action chat.\n${brainExamples(tab)}`;
 }
 const parseJSONLoose = s => { s = String(s || ''); const i = s.indexOf('{'); if (i < 0) return null; let t = s.slice(i); const k = t.lastIndexOf('}'); t = k > 0 ? t.slice(0, k + 1) : t;
   for (const c of [t, t + '}', t + '}}', t.replace(/,\s*}/g, '}')]) { try { const o = JSON.parse(c); if (o && typeof o === 'object') return o; } catch (e) {} } return null; };
