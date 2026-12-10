@@ -10371,19 +10371,20 @@ function pageDefault(tab, t) {                  // plain text typed while ON a t
 async function aiRewrite(text, tab) {            // the model's only job here: rewrite plain language into ONE command the rules can run (or ASK)
   if (busy) return null; const sp = SPEC[tab] || SPEC.dashboard, g = SPEC.dashboard;
   const ex = sp.ex.concat(tab === 'dashboard' ? [] : g.ex.slice(0, 1)).map(([i, o]) => `Input: ${i}\nOutput: ${o}`).join('\n');
-  const cl = [...new Set(sp.cmds.concat(tab === 'dashboard' ? [] : g.cmds, ['open <tab> tab']))];
+  const cl = [...new Set(sp.cmds.concat(tab === 'dashboard' ? [] : g.cmds, ['open <tab> tab', 'add trade <symbol> long entry <price> qty <n>', 'add strategy <name>', 'add rule <text>', 'add market plan bias bullish', 'add strength <title>', 'edit <trade|goal|strategy|...> <name>', 'delete <thing> <name>', 'copy <thing> <name>']))];
   const sys = `You turn a request into ONE command for Life Ledger, a personal planner app. Current tab: ${tabLabel(tab)}. ${aboutTab(tab)}\nAllowed commands:\n${cl.map(x => '- ' + x).join('\n')}\nRules: pick the command that matches what the user means, even if the wording is casual. Keep the user's own words for titles. Do not invent dates or amounts. Reply with the command only. If the request is a question or none of the commands fit, reply: ASK\n${ex}`;
   let out = ''; setBusyUI(true); setSt('Understanding your request…');
   try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: 'Input: ' + redact(text).slice(0, 300) + '\nOutput:' }], { tokens: 48, temp: .1 }); }
   catch (e) { setSt('Model error: ' + fmtErr(e)); return null; } finally { setBusyUI(false); }
   let line = String(out).split('\n').map(x => x.trim()).find(Boolean) || ''; line = line.replace(/^output:\s*/i, '').replace(/^[`"'“]+|[`"'”]+$/g, '').split(/\s+Input:/i)[0].trim();
   setSt('Ready'); if (!line || /^ASK\b/i.test(line)) return null;
-  const c = parseRules(line); return c && !/^(help|greet|who|thanks|undo)$/.test(c.tool) ? { c, line } : null;
+  const c = parseRules(line); if (c) return !/^(help|greet|who|thanks|undo)$/.test(c.tool) ? { c, line } : null;
+  return /^(add|create|new|log|edit|change|update|delete|remove|copy|duplicate)\b/i.test(line) && entOf(line, false) ? { agentLine: line, line } : null;
 }
 async function understand(text) {
   const tab = findTabIn(text) || activeTab(), r = await aiRewrite(text, tab);
   if (!r) return runAI(text, cfg.mode, true);                                  // not a command: answer normally
-  bubble('🧭 Understood as: ' + r.line, 'ai', 'sys');
+  bubble('🧭 Understood as: ' + r.line, 'ai', 'sys'); if (r.agentLine) { if (agent(r.line)) return; return say('I could not run that.', 'sys'); }
   return runCmd({ ...r.c, force: true });                                     // AI-made commands always ask before changing anything
 }
 function runCmd(c) {
@@ -10485,6 +10486,12 @@ const HELP = `COMMANDS (instant, ⚙️ rule-based):
 • set task X priority high · rename habit X to Y · "call mom friday" while on Daily Plans adds a task (each tab understands plain text typed on it)
 • plain sentences like "remind me to pay rent on 5 jan": the AI rewrites them into a command and asks before saving
 • open money tab · undo
+EVERY TAB (create, edit, copy, delete, explain, analyse):
+• add trade / add strategy / add market plan / add rule / add strength / add checklist: I show what the page needs, then Gemma drafts or I ask each field, and you confirm
+• log trade RELIANCE long entry 2500 exit 2550 qty 10 sl 2480 setup breakout
+• edit trade RELIANCE review followed plan · set goal X deadline 5 jan · copy strategy X · delete rule X
+• type a tab name (for example "checklist") for its menu · "what fields does a trade need" · "how to edit a goal"
+• "what is pending today" · "follow ups" · "mentor": reads your journal · remember that I trade only the first hour
 
 AI (🤖 on-device Gemma): type /gemma your question (/g autocompletes). Modes: /quick /normal /deep.
 AI lists: "create 10 intraday checklist" (asks before saving). Keep long answers: /save /saved /download.`;
@@ -10738,6 +10745,454 @@ async function aiChecklist(text) {                 // AI drafts the items, YOU c
     [{ label: '✅ Save to Checklists', fn: () => say(attempt(() => TOOLS.add_checklist.run({ title, kind, items }))) }, { label: '🔁 Try again', fn: () => aiChecklist(text) }, { label: '❌ No', fn: () => say('Not saved.', 'sys') }], 'rule');
 }
 
+/* ---------- AGENT LAYER: do what the user says in every tab (create / edit / copy / delete / explain / analyse / mentor), ask follow-up questions, remember ----------
+   The 270M model cannot plan or fill forms, so ALL of this is plain code. Gemma is only used (optionally) to rewrite odd wording into a sentence this layer understands. */
+const FT = (k, t, o = {}) => ({ k, l: o.l || k, t, ...o });
+const ENT = {
+  task: { tab: 'daily', db: 'tasks', n: 'task', al: 'tasks?|to-?dos?', ti: 'title', edit: 'openEditTask', mk: r => r.title,
+    f: [FT('title', 'text', { req: 1, ask: 'What is the task?', al: 'name' }), FT('date', 'date', { def: () => addDays(0), ask: 'Which date? (today, tomorrow, monday, 5 jan)', al: 'on|due' }), FT('time', 'time', { ask: 'What time? (for example 6 pm)', al: 'at' }),
+      FT('priority', 'enum', { o: ['high', 'medium', 'low'], def: 'medium', ask: 'Priority?' }), FT('desc', 'text', { l: 'notes', al: 'description|details?|notes?' })],
+    build: v => ({ done: false, type: 'personal', repeat: 'none', customDays: '', desc: '', ...v, period: v.time ? periodNow(+v.time.slice(0, 2)) : '' }) },
+  goal: { tab: 'goals', db: 'goals', n: 'goal', al: 'goals?', ti: 'title', edit: 'openEditGoal', mk: r => r.title + (r.progress ? ' (' + r.progress + '%)' : ''),
+    f: [FT('title', 'text', { req: 1, ask: 'What is the goal?' }), FT('deadline', 'date', { l: 'deadline', ask: 'By which date? (for example 31 december)', al: 'by|due|deadline' }), FT('priority', 'enum', { o: ['high', 'medium', 'low'], def: 'medium' }),
+      FT('category', 'text', { def: 'personal', al: 'category' }), FT('why', 'text', { al: 'why|reason' }), FT('targetVal', 'text', { l: 'target', al: 'target' }), FT('progress', 'num', { def: 0, l: 'progress', al: 'progress' })],
+    build: v => ({ progressHistory: [], status: 'active', steps: '', milestones: [], linkedHabits: [], ...v }) },
+  habit: { tab: 'habits', db: 'habits', n: 'habit', al: 'habits?', ti: 'name', edit: 'openEditHabit', mk: r => r.name,
+    f: [FT('name', 'text', { req: 1, ask: 'What is the habit?', al: 'title' }), FT('target', 'num', { def: 7, l: 'target days per week', al: 'target|days per week' }), FT('time', 'time', { ask: 'At what time?', al: 'at' }), FT('category', 'text', { def: 'personal', al: 'category' }), FT('notes', 'text', { al: 'notes?' })],
+    build: v => ({ completions: {}, ...v }) },
+  money: { tab: 'money', db: 'money', n: 'money entry', al: 'expenses?|income|transactions?|money entry|money entries|spending|payments?', ti: 'desc', edit: 'openEditMoney', dup: 'openDuplicateMoney', mk: r => `${r.type === 'income' ? '+' : '-'}${r.amount} ${r.desc || ''} (${r.date || ''})`,
+    f: [FT('type', 'enum', { o: ['expense', 'income'], req: 1, def: 'expense', ask: 'Expense or income?', syn: [[/earn|salary|received|bonus|refund|credit/, 'income'], [/spen[dt]|paid|bought|cost|debit/, 'expense']] }), FT('amount', 'num', { req: 1, ask: 'How much? (number)', al: 'amount|rs|rupees|for' }),
+      FT('desc', 'text', { req: 1, ask: 'What was it for?', al: 'on|desc|description|for' }), FT('date', 'date', { def: () => addDays(0), ask: 'Which date?', al: 'date' }), FT('category', 'text', { al: 'category' }), FT('mode', 'text', { def: 'upi', l: 'payment mode', al: 'mode|via' }), FT('notes', 'text', { al: 'notes?' })],
+    build: v => ({ ...v, category: v.category || catOf(v.desc || ''), notes: v.notes || 'via AI' }) },
+  learning: { tab: 'learning', db: 'learnings', n: 'learning', al: 'learnings?|lessons?', ti: 'title', edit: 'openEditLearning', mk: r => r.title,
+    f: [FT('title', 'text', { req: 1, ask: 'What did you learn? (short title)' }), FT('body', 'text', { l: 'details', al: 'details?|body|because' }), FT('category', 'text', { def: 'personal', al: 'category' }), FT('source', 'text', { def: 'via assistant', al: 'source' })],
+    build: v => ({ tags: [], date: addDays(0), ...v }) },
+  quote: { tab: 'motivation', db: 'motivationQuotes', n: 'quote', al: 'quotes?|mantras?', ti: 'text', mk: r => '"' + r.text + '"',
+    f: [FT('text', 'text', { req: 1, ask: 'What is the quote?' }), FT('author', 'text', { al: 'by|author' }), FT('category', 'enum', { o: ['discipline', 'risk', 'trading', 'psychology', 'mindset', 'life', 'motivation'], def: v => qCat(String(v.text || '').toLowerCase()) })],
+    build: v => ({ ...v }) },
+  rule: { tab: 'psychology', db: 'reminders', n: 'psychology rule', al: 'rules?|psychology rules?|reminders?|trading rules?', ti: 'text', edit: 'openEditReminder', mk: r => r.text,
+    f: [FT('text', 'text', { req: 1, ask: 'What is the rule? (one clear sentence)' }), FT('type', 'enum', { o: ['risk', 'money', 'psych', 'rule'], def: 'rule', l: 'category', ask: 'Category: risk, money, psych or rule?', syn: [[/psycholog/, 'psych']] })],
+    build: v => ({ ...v }) },
+  trade: { tab: 'journal', db: 'trades', n: 'trade', al: 'trades?|trade journal( entry)?', ti: 'symbol', edit: 'openEditTrade', dup: 'openDuplicateTrade', mk: r => `${r.symbol} ${r.direction || ''} ${r.date || ''} ${r.result === 'ongoing' ? '(open)' : 'pnl ' + (r.pnl ?? 0)}`,
+    f: [FT('symbol', 'sym', { req: 1, ask: 'Which symbol? (for example RELIANCE)' }), FT('direction', 'enum', { o: ['long', 'short'], req: 1, ask: 'Long (buy) or short (sell)?', syn: [[/\b(buy|bought|bullish)\b/, 'long'], [/\b(sell|sold|bearish)\b/, 'short']] }),
+      FT('entry', 'num', { req: 1, ask: 'Entry price?', al: 'entry|bought at|buy at|entered' }), FT('qty', 'num', { req: 1, ask: 'Quantity?', al: 'qty|quantity|lots?|shares?' }), FT('exit', 'num', { ask: 'Exit price? (skip if the trade is still open)', al: 'exit|sold at|sell at|exited' }),
+      FT('sl', 'num', { l: 'stop loss', ask: 'Stop-loss price? (skip if none; a mentor will remind you to use one)', al: 'sl|stop ?loss|stoploss' }), FT('targetPrice', 'num', { l: 'target price', al: 'target|tp' }),
+      FT('result', 'enum', { o: ['win', 'loss', 'be', 'ongoing'], l: 'result', syn: [[/\b(won|profit)\b/, 'win'], [/\b(lost|losing)\b/, 'loss'], [/break ?even/, 'be'], [/\b(open|running|live position)\b/, 'ongoing']] }),
+      FT('strategy', 'text', { al: 'strategy' }), FT('setup', 'text', { al: 'setup|reason' }), FT('review', 'text', { al: 'review|lesson' }), FT('emotion', 'text', { al: 'emotion|felt|feeling' }), FT('date', 'date', { def: () => addDays(0), al: 'date|on' }),
+      FT('mode', 'enum', { o: ['live', 'paper'], def: 'live', syn: [[/\bpaper\b/, 'paper']] })],
+    build: v => { const e = +v.entry, x = v.exit === '' || v.exit == null ? null : +v.exit, q = +v.qty || 0, open = x == null; const pnl = open ? 0 : +((v.direction === 'short' ? e - x : x - e) * q).toFixed(2);
+      return { ...v, exit: open ? null : x, sl: v.sl || null, targetPrice: v.targetPrice || null, symbol: String(v.symbol).toUpperCase(), setup: v.setup || '', review: v.review || '', emotion: v.emotion || '', strategy: v.strategy || '', pnl, result: v.result || (open ? 'ongoing' : pnl > 0 ? 'win' : pnl < 0 ? 'loss' : 'be') }; } },
+  strategy: { tab: 'trading', db: 'strategies', n: 'strategy', al: 'strateg(?:y|ies)|trading plans?', ti: 'name', edit: 'openEditStrategy', dup: 'openDuplicateStrategy', mk: r => r.name + ' [' + (r.status || '') + ']',
+    f: [FT('name', 'text', { req: 1, ask: 'Strategy name?' }), FT('type', 'enum', { o: ['intraday', 'swing', 'longterm'], def: 'intraday' }), FT('status', 'enum', { o: ['active', 'testing', 'paused'], def: 'testing' }), FT('entry', 'text', { l: 'entry rule', al: 'entry' }), FT('exit', 'text', { l: 'exit rule', al: 'exit' }),
+      FT('winrate', 'num', { l: 'win rate %', al: 'win ?rate' }), FT('rr', 'text', { l: 'risk:reward', al: 'rr|risk ?reward|r:r' }), FT('notes', 'text', { al: 'notes?' })],
+    build: v => ({ rules: [], followDays: {}, ...v }) },
+  plan: { tab: 'marketplan', db: 'marketPlans', n: 'market plan', al: 'market plans?|pre-?plans?|trading plan for', ti: 'date', edit: 'openEditMarketPlan', dup: 'openDuplicateMarketPlan', mk: r => `${r.date} ${r.bias || ''}`,
+    f: [FT('date', 'date', { def: () => addDays(0), req: 1, ask: 'Which trading date?', al: 'date|for|on' }), FT('bias', 'enum', { o: ['bullish', 'bearish', 'neutral'], req: 1, ask: 'Market bias: bullish, bearish or neutral?' }), FT('levels', 'text', { l: 'key levels', al: 'levels?|support|resistance' }),
+      FT('bull', 'text', { l: 'bullish case', al: 'bull case|bullish case' }), FT('bear', 'text', { l: 'bearish case', al: 'bear case|bearish case' }), FT('neutral', 'text', { l: 'neutral case', al: 'neutral case' }), FT('events', 'text', { al: 'events?|news' }),
+      FT('maxtrades', 'num', { l: 'max trades', ask: 'Maximum trades for the day?', al: 'max ?trades|maximum trades' }), FT('actual', 'text', { l: 'what actually happened', al: 'actual' }), FT('followed', 'enum', { o: ['yes', 'partial', 'no'], l: 'followed plan?', al: 'followed' }),
+      FT('lessons', 'text', { al: 'lessons?' }), FT('pnl', 'num', { l: 'P&L', al: 'pnl|p&l|profit' }), FT('emotion', 'num', { l: 'emotion rating 1-5', al: 'emotion' })],
+    build: v => ({ ...v }) },
+  strength: { tab: 'strengths', db: 'strengths', n: 'strength / weakness', al: 'strengths?|weakness(?:es)?|swot', ti: 'title', edit: 'openEditSW', mk: r => `${r.title} (${r.type || ''})`,
+    f: [FT('title', 'text', { req: 1, ask: 'What is it? (short title)' }), FT('type', 'enum', { o: ['strength', 'weakness'], req: 1, ask: 'Is it a strength or a weakness?', syn: [[/weak|improve|bad at/, 'weakness'], [/strong|good at/, 'strength']] }),
+      FT('category', 'enum', { o: ['trading', 'mindset', 'discipline', 'technical', 'emotional', 'social', 'financial', 'health', 'other'], def: 'other' }), FT('rating', 'num', { def: 5, l: 'rating 1-10', al: 'rating' }), FT('status', 'enum', { o: ['active', 'improving', 'mastered'], def: 'active' }), FT('desc', 'text', { l: 'description', al: 'description|details?' }), FT('action', 'text', { l: 'action plan', al: 'action' })],
+    build: v => ({ ...v }) },
+  watch: { tab: 'watchlist', db: 'watchlist', n: 'watchlist stock', al: 'watch ?list|watch list stocks?|stocks?', ti: 'symbol', edit: 'openEditWatch', dup: 'openDuplicateWatch', mk: r => `${r.symbol} (${r.date || ''})${r.reason ? ' - ' + r.reason : ''}`,
+    f: [FT('symbol', 'sym', { req: 1, ask: 'Which stock symbol?' }), FT('reason', 'text', { ask: 'Why are you watching it?', al: 'because|reason|for' }), FT('date', 'date', { def: () => addDays(0), al: 'date|on' })],
+    build: v => ({ bias: 0, eve: '', outcome: '', move: '', ...v, symbol: String(v.symbol).toUpperCase() }) },
+  style: { tab: 'styles', db: 'tradeStyles', n: 'trading style', al: 'trading styles?|styles?', ti: 'name', edit: 'openEditStyle', dup: 'openDuplicateStyle', mk: r => `${r.name} [${r.style || ''}/${r.status || ''}]`,
+    f: [FT('name', 'text', { req: 1, ask: 'Name of the trading style / setup?' }), FT('style', 'enum', { o: ['intraday', 'swing', 'investing'], def: 'intraday' }), FT('cond', 'enum', { o: ['bullish', 'bearish', 'sideways', 'any'], def: 'any', l: 'market condition', al: 'condition' }),
+      FT('status', 'enum', { o: ['testing', 'active', 'paused', 'retired'], def: 'testing' }), FT('plan', 'text', { al: 'plan' }), FT('entry', 'text', { l: 'entry rule', al: 'entry' }), FT('exit', 'text', { l: 'exit rule', al: 'exit' }), FT('risk', 'text', { l: 'risk rule', al: 'risk' }), FT('tf', 'text', { l: 'timeframe', al: 'timeframe|tf' }), FT('notes', 'text', { al: 'notes?' })],
+    build: v => ({ inst: 'stocks', opt: '', rating: 0, confidence: 5, improvements: [], results: [], ...v }) },
+  knowledge: { tab: 'knowledge', db: 'mktKnowledge', n: 'market note', al: 'market notes?|knowledge|market knowledge', ti: 'topic', edit: 'openEditKnowledge', dup: 'openDuplicateKnowledge', mk: r => r.topic,
+    f: [FT('topic', 'text', { req: 1, ask: 'One-line topic of the note?' }), FT('text', 'text', { l: 'details', al: 'details?|text|explain' }), FT('type', 'text', { def: 'learning', al: 'type' }), FT('action', 'text', { l: 'action / next step', al: 'action' }), FT('importance', 'num', { def: 3, l: 'importance 1-5', al: 'importance' })],
+    build: v => ({ tags: [], status: 'new', reviews: 0, lastReviewed: '', nextReview: addDays(1), date: addDays(0), ...v }) },
+  checklist: { tab: 'checklists', db: 'checklists', n: 'checklist', al: 'check ?lists?', ti: 'title', edit: 'openEditChecklist', dup: 'openDuplicateChecklist', mk: r => `${r.title} (${(r.items || []).filter(i => i.done).length}/${(r.items || []).length})`,
+    f: [FT('title', 'text', { req: 1, ask: 'Checklist title?' }), FT('items', 'list', { req: 1, l: 'items', ask: 'List the items, separated by commas.', al: 'items?|with' }), FT('kind', 'enum', { o: ['day', 'trading', 'analysis'], def: 'day', syn: [[/trad|intraday|swing|option/, 'trading'], [/analy|research/, 'analysis']] })],
+    build: v => mkChecklist(v.title, v.kind || 'day', v.items || []), noEdit: ['items'] },
+  note: { tab: 'stickynotes', db: 'lifeos_stickynotes', n: 'sticky note', al: 'sticky notes?|notes?|memo', ti: 'body', mk: r => (r.title ? r.title + ': ' : '') + String(r.body || '').slice(0, 50),
+    f: [FT('body', 'text', { req: 1, ask: 'What should the note say?', al: 'text|body' }), FT('title', 'text', { al: 'title' })],
+    get: () => { try { return JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]'); } catch (e) { return []; } },
+    set: a => typeof saveStickyNotes === 'function' ? saveStickyNotes(a) : localStorage.setItem('lifeos_stickynotes', JSON.stringify(a)),
+    build: v => { const cols = ['#fde68a', '#86efac', '#93c5fd', '#f9a8d4', '#fdba74', '#d8b4fe']; return { title: '', color: cols[Math.floor(Math.random() * cols.length)], created: new Date().toLocaleDateString('en-IN'), rot: 0, ...v }; } },
+  diary: { tab: 'diary', db: 'diary', n: 'diary entry', al: 'diary|diary entry|diary page', ti: 'date', mk: r => `${r.date} ${r.title || ''} ${r.mood || ''}`.trim(),
+    f: [FT('text', 'text', { req: 1, ask: 'What do you want to write in your diary?', al: 'text' }), FT('part', 'enum', { o: ['morning', 'afternoon', 'evening', 'night'], def: () => periodNow(new Date().getHours()), l: 'part of day' })],
+    create: v => TOOLS.add_diary.run({ text: v.text }), noEdit: ['text', 'part'], editFields: [FT('title', 'text', { al: 'title' }), FT('mood', 'text', { al: 'mood' })] }
+};
+const ENT_ORDER = ['checklist', 'plan', 'knowledge', 'style', 'strategy', 'trade', 'rule', 'strength', 'watch', 'quote', 'learning', 'goal', 'habit', 'money', 'diary', 'note', 'task'];
+const TAB_ENT = { daily: 'task', goals: 'goal', habits: 'habit', money: 'money', learning: 'learning', motivation: 'quote', psychology: 'rule', marketplan: 'plan', watchlist: 'watch', checklists: 'checklist', styles: 'style', knowledge: 'knowledge', trading: 'strategy', journal: 'trade', strengths: 'strength', stickynotes: 'note', diary: 'diary' };
+const entHas = (E, k) => E.f.some(f => f.k === k);
+const eGet = E => E.get ? E.get() : DB.get(E.db), eSet = (E, a) => E.set ? E.set(a) : DB.set(E.db, a);
+const eLab = (E, r) => { try { return E.mk(r); } catch (e) { return String(r[E.ti] || r.id); } };
+const entOf = (s, def) => { s = ' ' + String(s).toLowerCase() + ' ';
+  { const h = s.trim().split(/\s+/).slice(0, 4).join(' '); for (const k of ENT_ORDER) if (new RegExp('^(?:(?:a|an|the|my|new|all)\\s+)*(?:' + ENT[k].al + ')\\b', 'i').test(h)) return k; }   // the thing named first wins
+  for (const k of ENT_ORDER) if (new RegExp('\\b(?:' + ENT[k].al + ')\\b', 'i').test(s)) return k;
+  const t = findTabIn(s); return def === false ? null : (t && TAB_ENT[t]) || (def ? TAB_ENT[activeTab()] : null) || null; };
+const VERB = { add: /^(?:please\s+|pls\s+|can you\s+|could you\s+|i want to\s+|i need to\s+|let'?s\s+)?(add|create|make|new|log|record|save|insert|enter|put|write|start)\b\s*/i,
+  edit: /^(?:please\s+|can you\s+|could you\s+|i want to\s+|i need to\s+)?(edit|change|update|modify|rename|set|correct|fix|alter|revise|mark|move|reschedule|postpone)\b\s*/i,
+  del: /^(?:please\s+|can you\s+|could you\s+|i want to\s+|i need to\s+)?(delete|remove|erase|discard|drop|trash|get rid of)\b\s*/i,
+  copy: /^(?:please\s+|can you\s+|could you\s+|i want to\s+)?(copy|duplicate|clone|repeat)\b\s*/i,
+  list: /^(?:please\s+)?(show|list|display|see|view|give me|what are|which are|read|find|search)\b\s*/i };
+const FILL = /\b(a|an|the|my|new|one|please|pls|called|named|titled|entry|record|item|for me|to my|in my|into|to the|in the|to|in|into)\b/gi;
+const MEM_KEY = 'mem';
+const mem = (() => { let m = {}; try { m = JSON.parse(LS(MEM_KEY) || '{}'); } catch (e) {} return { facts: [], ...m }; })();
+const memSave = () => { try { SS(MEM_KEY, JSON.stringify({ ent: mem.ent, id: mem.id, tab: mem.tab, facts: (mem.facts || []).slice(-30) })); } catch (e) {} };
+const remember_ = (ek, r) => { mem.ent = ek; mem.id = r?.id || mem.id; mem.tab = ENT[ek]?.tab || mem.tab; memSave(); };
+let form = null;
+
+/* tappable quick replies (never blocks typing; typing goes to the current question) */
+function chips(text, opts, src = 'rule') {
+  const d = bubble(text, 'ai', src), row = document.createElement('div'); row.className = 'llai-btns';
+  opts.forEach(o => { const b = document.createElement('button'); b.textContent = o.label; b.onclick = () => { row.innerHTML = '<i>' + esc(o.label) + '</i>'; o.fn(); }; row.appendChild(b); });
+  d.appendChild(row); $('llAiLog').scrollTop = 1e9; speak(text); return d;
+}
+const fmtV = (f, v) => v === '' || v == null ? '-' : f.t === 'list' ? (Array.isArray(v) ? v.join(', ') : v) : String(v);
+const resolveDef = (f, v) => typeof f.def === 'function' ? f.def(v) : f.def;
+
+/* ---- read values out of a sentence: "log trade RELIANCE long entry 2500 exit 2550 qty 10 setup breakout" ---- */
+function labelRx(E, skipKeys) {
+  const parts = []; E.f.forEach(f => { if (skipKeys && skipKeys.includes(f.k)) return; [f.l, f.k, ...(f.al ? f.al.split('|') : [])].forEach(a => { if (a) parts.push(a.replace(/[%&]/g, '').toLowerCase()); }); });
+  return [...new Set(parts)].filter(Boolean).sort((a, b) => b.length - a.length);
+}
+function parseVal(f, s) {
+  s = String(s).trim().replace(/^(?:is|as|to|at|of|=|:)\s+/i, '').replace(/[.,;]+$/, '').trim(); if (!s) return undefined;
+  if (f.t === 'num') { const m = s.match(/-?\d[\d,]*(?:\.\d+)?/); return m ? +m[0].replace(/,/g, '') : undefined; }
+  if (f.t === 'enum') { const l = s.toLowerCase(); for (const [rx, v] of f.syn || []) if (rx.test(l)) return v;
+    if (f.k === 'emotion') return undefined;
+    return f.o.find(o => l === o || l.startsWith(o) || new RegExp('\\b' + o + '\\b').test(l)); }
+  if (f.t === 'date') { const o = mods(s), d = dateOf(s.replace(/^(on|by|due)\s+/i, '')) || (o.date !== addDays(0) || /\btoday\b/i.test(s) ? o.date : ''); return d || undefined; }
+  if (f.t === 'time') { const o = mods('at ' + s.replace(/^at\s+/i, '')); return o.time || undefined; }
+  if (f.t === 'sym') { const m = s.match(/[A-Za-z][A-Za-z0-9&-]{1,19}/); return m ? m[0].toUpperCase() : undefined; }
+  if (f.t === 'list') return s.split(/\s*(?:,|;|\band\b|\n)\s*/).map(x => x.trim()).filter(Boolean);
+  return s.replace(/^["“]|["”]$/g, '');
+}
+const STOPSYM = new Set('trade trades long short buy sell entry exit qty quantity sl stop loss target win loss new add log record create make my the a an for in on at'.split(' '));
+function extract(E, s, preset) {
+  const v = { ...(preset || {}) }, lc = s; let head = s;
+  const rx = labelRx(E), lab = rx.length ? new RegExp('(?:^|\\s)(' + rx.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\?/g, '?').replace(/ /g, '\\s+')).join('|') + ')(?![A-Za-z0-9])(?=\\s*(?:=|:|\\bis\\b|\\bas\\b|\\bto\\b|\\bat\\b|\\bof\\b)?\\s*\\S)', 'ig') : null;
+  const hits = []; if (lab) { let m; while ((m = lab.exec(lc))) hits.push({ i: m.index + (m[0].length - m[1].length), w: m[1].toLowerCase(), e: m.index + m[0].length }); }
+  const own = (w) => E.f.find(f => [f.l, f.k, ...(f.al ? f.al.split('|') : [])].some(a => a && a.replace(/[%&]/g, '').toLowerCase().replace(/\?/g, '') === w.replace(/\s+/g, ' ')) || new RegExp('^(?:' + (f.al || '(?!)') + ')$', 'i').test(w)) ;
+  if (hits.length) { head = lc.slice(0, hits[0].i); hits.forEach((h, n) => { const f = own(h.w); if (!f) return; const seg = lc.slice(h.e, n + 1 < hits.length ? hits[n + 1].i : undefined); const pv = parseVal(f, seg);
+      if (pv !== undefined && !(f.t === 'text' && ['on', 'for', 'at', 'by'].includes(h.w) && v[f.k] !== undefined)) v[f.k] = pv; }); }
+  // plain-language bits in the free text before the first label
+  const o = mods(head); let rest = o.s;
+  if (entHas(E, 'date') && v.date === undefined && (o.date !== addDays(0) || /\btoday\b/i.test(head))) v.date = o.date;
+  if (entHas(E, 'deadline') && v.deadline === undefined && o.date !== addDays(0)) v.deadline = o.date;
+  if (entHas(E, 'time') && v.time === undefined && o.time) v.time = o.time;
+  if (entHas(E, 'priority') && v.priority === undefined && /\b(high priority|urgent|important|low priority)\b/i.test(lc)) v.priority = mods(lc).pr;
+  if (!(entHas(E, 'date') || entHas(E, 'deadline'))) rest = head.replace(/\s+/g, ' ').trim(); else if (entHas(E, 'deadline') && v.deadline !== undefined) { /* "by ..." already removed by mods */ }
+  E.f.forEach(f => { if (f.t !== 'enum' || v[f.k] !== undefined) return; const hay = rest.toLowerCase(); let val;
+    for (const [r, x] of f.syn || []) if (r.test(hay)) { val = x; rest = rest.replace(r, ' '); break; }
+    if (val === undefined && f.req !== undefined || val === undefined && f.o) { const hit = f.o.find(op => new RegExp('\\b' + op + '\\b').test(hay)); if (hit && (f.k !== 'type' || E === ENT.money || E === ENT.strength || E === ENT.rule) && !(f.k === 'category') && !(f.k === 'status' && E !== ENT.strategy && E !== ENT.style && E !== ENT.strength) && !(f.k === 'result' && /\bloss\b/.test(hit) && false)) { val = hit; rest = rest.replace(new RegExp('\\b' + hit + '\\b', 'i'), ' '); } }
+    if (val !== undefined) v[f.k] = val; });
+  if (E === ENT.money && v.amount === undefined) { const m = rest.match(/(?:rs\.?|₹|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:rs|rupees|₹|inr)?/i); if (m) { v.amount = +m[1].replace(/,/g, ''); rest = rest.replace(m[0], ' '); } }
+  if (E === ENT.money && v.type === undefined && /\b(salary|income|earned|received|bonus|refund)\b/i.test(head)) v.type = 'income';
+  rest = rest.replace(FILL, ' ').replace(/^\s*(?:on|that|:|-|,)\s*/i, '').replace(/\s+/g, ' ').trim();
+  const prim = E.f.find(f => f.req && (f.t === 'text' || f.t === 'sym') && v[f.k] === undefined);
+  if (prim && rest) { if (prim.t === 'sym') { const toks = rest.split(/\s+/); const i = toks.findIndex(t => /^[A-Za-z][A-Za-z0-9&-]{1,19}$/.test(t) && !STOPSYM.has(t.toLowerCase())); if (i >= 0) v[prim.k] = toks[i].toUpperCase(); }
+    else v[prim.k] = rest.replace(/^["“]|["”]$/g, ''); }
+  if (E === ENT.checklist && v.title && v.items === undefined) { const m = String(v.title).match(/^(.*?)\s*[:\-]\s*(.+)$/); if (m) { v.title = m[1]; v.items = parseVal({ t: 'list' }, m[2]); } }
+  return v;
+}
+
+/* ---- finding the record you mean ---- */
+function cands(E, q) {
+  const rows = eGet(E); q = String(q || '').toLowerCase().trim(); if (!q) return [];
+  const w = q.split(/\s+/).filter(x => !GSTOP.has(x) || x.length > 3); if (!w.length) return [];
+  return rows.map(r => { const t = (eLab(E, r) + ' ' + (r[E.ti] || '') + ' ' + (r.date || '') + ' ' + (r.symbol || '')).toLowerCase(); const sc = t === q ? 3 : w.filter(a => t.includes(a)).length / w.length; return { r, sc }; })
+    .filter(x => x.sc >= 0.5).sort((a, b) => b.sc - a.sc).map(x => x.r);
+}
+function resolveRec(E, q, then, what) {
+  q = String(q || '').trim(); const rows = eGet(E);
+  if (!q || /^(it|that|this|the same|same one|last one|the last one|previous|that one)$/i.test(q)) { const r = (mem.ent === ENT_KEY(E) && rows.find(x => x.id === mem.id)) || (!q ? null : rows[rows.length - 1]); if (r) return then(r); }
+  if (!q) { if (!rows.length) return say(`You have no ${E.n}s yet. Say "add ${E.n}" to create one.`); return chips(`Which ${E.n} do you want to ${what}?`, rows.slice(-6).reverse().map(r => ({ label: eLab(E, r).slice(0, 38), fn: () => then(r) }))); }
+  const c = cands(E, q); if (!c.length) { const near = rows.slice(-5).reverse(); return near.length ? chips(`I could not find a ${E.n} like "${q}". Did you mean one of these?`, near.map(r => ({ label: eLab(E, r).slice(0, 38), fn: () => then(r) }))) : say(`You have no ${E.n}s yet.`); }
+  if (c.length === 1 || eLab(E, c[0]).toLowerCase() === q.toLowerCase()) return then(c[0]);
+  return chips(`${c.length} ${E.n}s match "${q}". Which one?`, c.slice(0, 6).map(r => ({ label: eLab(E, r).slice(0, 38), fn: () => then(r) })));
+}
+const ENT_KEY = E => Object.keys(ENT).find(k => ENT[k] === E);
+
+/* ---- create ---- */
+const DRAFTABLE = new Set(['checklist', 'quote', 'learning', 'knowledge', 'strategy', 'rule', 'plan', 'strength', 'style', 'goal']);
+const PAGE_PATH = { checklists: 'Market › Checklists', watchlist: 'Market › Watchlist', styles: 'Market › Trading Styles', knowledge: 'Market › Market Knowledge' };
+const pagePath = tab => PAGE_PATH[tab] || tabLabel(tab).replace(/\b\w/g, c => c.toUpperCase());
+const entBrief = E => { const req = E.f.filter(f => f.req), opt = E.f.filter(f => !f.req);
+  return `📍 Page: ${pagePath(E.tab)}\n✳️ Must fill: ${req.map(f => f.l).join(', ') || '-'}\n➕ Optional: ${opt.map(f => f.l + (f.t === 'enum' ? ' (' + f.o.join('/') + ')' : '')).join(', ') || '-'}`; };
+function startAdd(ek, text, preset) {
+  const E = ENT[ek], v = extract(E, text, preset); form = { op: 'add', ek, v, stage: 'req', skipped: new Set(), opt: [], topic: String(text || '').replace(/\b(create|make|add|new)\b/gi, '').trim(), n: +((String(text).match(/\b(\d{1,2})\b/) || [])[1]) || 0 };
+  if (need().length && DRAFTABLE.has(ek)) return addCard();
+  return nextAsk();
+}
+function addCard() {
+  const E = ENT[form.ek], got = Object.keys(form.v).filter(k => form.v[k] !== undefined);
+  form.stage = 'card';
+  chips(`📝 New ${E.n}. Here is what this page needs:\n${entBrief(E)}` + (got.length ? '\n\nAlready understood:\n' + got.map(k => { const f = E.f.find(x => x.k === k); return `• ${f.l}: ${fmtV(f, form.v[k])}`; }).join('\n') : '') + '\n\nHow should I fill it?',
+    [{ label: '🤖 Draft with Gemma', fn: () => askLoad(() => aiDraft(), 'Gemma will draft the fields using this page\'s field list. You confirm before anything is saved.') }, { label: '✍️ Step by step', fn: () => { form.stage = 'req'; nextAsk(); } },
+      { label: '📄 Open page', fn: () => { const E2 = E; form = null; switchTab(E2.tab); say('Opened ' + pagePath(E2.tab) + '.', 'sys'); } }, { label: '❌ Cancel', fn: () => feed('cancel') }]);
+}
+const DRAFT_EX = { checklist: 'Title: Morning routine\nItems: wake up; walk 20 minutes; plan the day; review goals', rule: 'Text: Never trade without a stop loss\nCategory: risk', learning: 'Title: Gap ups need volume\nDetails: A gap up without volume often fades', quote: 'Text: Protect capital first, profits follow\nCategory: risk',
+  strategy: 'Name: Opening range breakout\nType: intraday\nEntry rule: Close above first 15 minute high\nExit rule: Trail below last candle low', goal: 'Title: Read 12 books\nWhy: Learn every day', plan: 'Bias: bullish\nKey levels: 24500 support, 24800 resistance\nEvents: RBI policy', strength: 'Title: Patience\nType: strength\nDescription: I wait for my setup', knowledge: 'Topic: Support becomes resistance\nDetails: Broken support often acts as resistance on retest', style: 'Name: Opening range breakout\nEntry rule: Close above first 15 minute high\nRisk rule: 1 percent per trade' };
+async function aiDraft() {
+  if (!form || form.stage !== 'card') return; const E = ENT[form.ek], ek = form.ek, topic = form.topic || '';
+  const fs = E.f.filter(f => form.v[f.k] === undefined && ['text', 'list', 'enum'].includes(f.t) && (f.req || ['checklist', 'rule', 'learning', 'quote', 'strategy', 'knowledge', 'style', 'strength', 'plan', 'goal'].includes(ek))).slice(0, 6);
+  const cap = x => x[0].toUpperCase() + x.slice(1), tpl = fs.map(f => `${cap(f.l)}: ${f.t === 'list' ? 'item; item; item' : f.t === 'enum' ? f.o.join(' or ') : '...'}`).join('\n');
+  const prompt = `You help fill a form in a personal planner and trading journal app.\nPage: ${pagePath(E.tab)}. Form: ${E.n}. ${aboutTab(E.tab)}\nAbout: ${topic || 'a useful example for a stock market trader'}\n` + (form.n ? `Make exactly ${form.n} items.\n` : '') + `Reply with ONLY these lines, short and practical:\n${tpl}\nExample:\n${DRAFT_EX[ek] || tpl}`;
+  const r = await streamAI(() => [{ role: 'user', content: redact(prompt).slice(0, 1400) }], { tokens: ek === 'checklist' ? 220 : 160, temp: .4, label: 'Draft ' + E.n });
+  if (!r || r.error || !r.out || !form || form.ek !== ek) return;
+  const got = {}, byLab = {}; fs.forEach(f => { byLab[f.l.toLowerCase()] = f; byLab[f.k.toLowerCase()] = f; });
+  let curList = null; String(r.out).split('\n').forEach(line => { const m = line.match(/^\s*[-*•]?\s*([A-Za-z][A-Za-z &:/%-]{1,28}?)\s*:\s*(.*)$/); const f = m && byLab[m[1].trim().toLowerCase().replace(/\s+/g, ' ')];
+    if (f && m[2] !== undefined) { curList = f.t === 'list' ? f : null; const val = m[2].trim(); if (val && !/^(\.\.\.|item; item|<)/.test(val)) { const pv = parseVal(f, f.t === 'list' ? val.replace(/;/g, ',') : val); if (pv !== undefined && !(Array.isArray(pv) && !pv.length)) got[f.k] = pv; } }
+    else if (curList && /^\s*(?:[-*•]|\d+[.)])\s+/.test(line)) (got[curList.k] = got[curList.k] || []).push(line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()); });
+  if (got.items) got.items = [...new Set(got.items.filter(x => x.length >= 2 && x.length <= 100))].slice(0, form.n || 15);
+  if (E.f.some(f => f.k === 'items') && (!got.items || got.items.length < 3)) delete got.items;
+  const n = Object.keys(got).length; form.v = { ...form.v, ...got }; form.drafted = true; form.gotAI = Object.keys(got); form.stage = 'req';
+  if (!n) { say('The small model could not make a clean draft. Let us fill it step by step instead.', 'sys'); return nextAsk(); }
+  say(`🤖 Draft ready (${n} field${n > 1 ? 's' : ''}). Check it below. Nothing is saved yet.`, 'sys'); nextAsk();
+}
+const need = () => ENT[form.ek].f.filter(f => f.req && form.v[f.k] === undefined && f.def === undefined);
+function fillDefaults(E, v) { const o = { ...v }; E.f.forEach(f => { if (o[f.k] === undefined && f.def !== undefined) o[f.k] = resolveDef(f, o); }); return o; }
+function askField(f, why) {
+  const E = ENT[form.ek], opts = [];
+  if (f.t === 'enum') (f.o).forEach(o => opts.push({ label: o, fn: () => feed(o) }));
+  if (f.t === 'date') [['Today', 'today'], ['Tomorrow', 'tomorrow'], ['Next week', 'next week']].forEach(([l, v]) => opts.push({ label: l, fn: () => feed(v) }));
+  if (f.t === 'time') [['9 am', '9 am'], ['1 pm', '1 pm'], ['6 pm', '6 pm']].forEach(([l, v]) => opts.push({ label: l, fn: () => feed(v) }));
+  if (!f.req) opts.push({ label: '⏭ Skip', fn: () => feed('skip') });
+  opts.push({ label: '❌ Cancel', fn: () => feed('cancel') });
+  form.cur = f; const q = (why ? why + '\n' : '') + (f.ask || `${f.l}?`) + (f.t === 'enum' ? ` (${f.o.join(' / ')})` : '');
+  return chips(q, opts);
+}
+function nextAsk() {
+  const E = ENT[form.ek];
+  if (form.stage === 'req') { const m = need(); if (m.length) return askField(m[0], form.ask1 ? '' : `📝 New ${E.n}: I need a few details.`) , void (form.ask1 = 1);
+    form.stage = 'more'; }
+  if (form.stage === 'more') { const known = fillDefaults(E, form.v), opt = E.f.filter(f => !f.req && form.v[f.k] === undefined && !form.skipped.has(f.k));
+    form.opt = opt; const sum = previewText(E, known);
+    return chips(`${sum}\n\nSave it now, or add more details (${opt.slice(0, 6).map(f => f.l).join(', ')}${opt.length > 6 ? '…' : ''})?`,
+      [{ label: '✅ Save', fn: () => feed('save') }, { label: '✏️ Change a field', fn: () => feed('change') }, ...(opt.length ? [{ label: '➕ Add details', fn: () => feed('more') }] : []), ...(form.drafted ? [{ label: '🔁 Redraft', fn: () => { form.stage = 'card'; form.v = Object.fromEntries(Object.entries(form.v).filter(([k]) => !form.gotAI?.includes(k))); askLoad(() => aiDraft(), 'Gemma will draft again.'); } }] : []), ...(E.edit ? [{ label: '🪟 Full form', fn: () => openForm(E) }] : []), { label: '❌ Cancel', fn: () => feed('cancel') }]); }
+  if (form.stage === 'opt') { const f = form.opt.find(x => form.v[x.k] === undefined && !form.skipped.has(x.k)); if (!f) { form.stage = 'more'; return nextAsk(); } return askField(f); }
+}
+const previewText = (E, v) => `📋 ${E.n[0].toUpperCase() + E.n.slice(1)}:\n` + E.f.filter(f => v[f.k] !== undefined && v[f.k] !== '' && v[f.k] !== null).map(f => `• ${f.l}: ${fmtV(f, v[f.k])}`).join('\n');
+function openForm(E) { form = null; try { switchTab(E.tab); const fn = { task: 'openAddTask', goal: 'openAddGoal', habit: 'openAddHabit', money: 'openAddMoney', trade: 'openAddTrade', strategy: 'openAddStrategy', plan: 'openAddMarketPlan', strength: 'openAddSW', rule: 'openAddReminder', learning: 'openAddLearning' }[ENT_KEY(E)];
+  if (fn && typeof window[fn] === 'function') window[fn](); say(`Opened the ${tabLabel(E.tab)} tab` + (fn ? ' and its form.' : '. Use its + button to open the form.'), 'sys'); } catch (e) { say('Opened the tab. Use its + button.', 'sys'); } }
+function finishAdd() {
+  const E = ENT[form.ek], ek = form.ek, v = fillDefaults(E, form.v); form = null; let rec;
+  try { if (E.create) { say(attempt(() => E.create(v))); remember_(ek); return followHint(ek); }
+    const row = { id: DB.id(), createdAt: new Date().toISOString(), ...E.build(v) }; rec = row;
+    write(E.db, () => { if (E.set) eSet(E, eGet(E).concat([row])); else DB.push(E.db, row); }); } catch (e) { return say('❌ ' + fmtErr(e)); }
+  remember_(ek, rec); say(`✅ Saved ${E.n}: ${eLab(E, rec)}\nSay "undo" to revert.`); followHint(ek, rec);
+}
+function followHint(ek, r) {                                // proactive next step after saving (inform / follow up)
+  const tips = { trade: () => (!r || !r.sl ? '⚠️ No stop-loss on this trade. Add one: "edit trade ' + (r?.symbol || '') + ' sl <price>".' : '') + (r && r.result !== 'ongoing' && !r.review ? ' Next: write a review ("edit trade ' + (r.symbol) + ' review <what you learned>").' : ''),
+    task: () => 'Next: "complete task <name>" when it is done.', goal: () => 'Next: set progress ("set goal ' + (r?.title || '') + ' to 25%") and add a first small step.', habit: () => 'Next: tick it daily: "tick habit ' + (r?.name || '') + '".', plan: () => 'After the day, come back and fill "actual", "followed plan" and "lessons".',
+    watch: () => 'Next: after the session, record the outcome in the Watchlist tab.', strategy: () => 'Next: log trades with this strategy name so Analytics can score it.', money: () => 'Next: ask "how much did I spend on ' + (r?.category || 'food') + ' this month".' };
+  const t = tips[ek]?.(); if (t) bubble('💡 ' + t.trim(), 'ai', 'sys');
+}
+
+/* ---- edit ---- */
+function startEdit(ek, text) {
+  const E = ENT[ek]; let q = text, change = null, m;
+  const fields = E.editFields || E.f.filter(f => !(E.noEdit || []).includes(f.k));
+  const E2 = E.editFields ? { ...E, f: fields } : E;
+  if ((m = text.match(/^(.+?)\s+(?:to|as|into)\s+(.+)$/i)) && !labelRx(E2).some(x => new RegExp('\\b' + x + '\\b', 'i').test(m[1])) && !/^\d+\s*%?$/.test(m[2]) && !/^(done|complete|completed|finished)$/i.test(m[2])) { q = m[1]; change = { [E.ti]: parseVal(E.f.find(f => f.k === E.ti) || { t: 'text' }, m[2]) }; }   // rename: "rename trade A to B"
+  else { const rx = labelRx(E2); const t0 = extract(E2, text.replace(/\s+to\s+/gi, ' '), {}); const ks = Object.keys(t0).filter(k => k !== E.ti || labelRx(E2).includes(k)); const lbl = new RegExp('\\b(' + rx.join('|') + ')\\b', 'i').exec(text);
+    if (lbl) { q = text.slice(0, lbl.index).replace(/\b(the|my|of|for|'s)\b/gi, ' ').replace(/\s+/g, ' ').trim(); const vv = extract(E2, text.slice(lbl.index), {}); delete vv[E.ti]; const tk = fields.filter(f => vv[f.k] !== undefined).map(f => f.k); if (tk.length) change = Object.fromEntries(tk.map(k => [k, vv[k]])); else if (ks.length) change = null; } }
+  if (!change && /\b(done|complete|completed|finished)\b/i.test(text) && entHas(E, 'title')) { q = text.replace(/\b(as |to )?(done|complete|completed|finished)\b/gi, '').trim(); if (E === ENT.task) change = { done: true }; if (E === ENT.goal) change = { progress: 100, status: 'completed' }; }
+  q = q.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
+  return resolveRec(E, q, r => { if (change) return confirmEdit(ek, r, change); form = { op: 'edit', ek, rec: r, stage: 'field' }; askEditField(); }, 'edit');
+}
+function askEditField() {
+  const E = ENT[form.ek], fields = (E.editFields || E.f).filter(f => !(E.noEdit || []).includes(f.k));
+  chips(`✏️ Editing ${E.n}: ${eLab(E, form.rec)}\nWhich field do you want to change?`, [...fields.slice(0, 14).map(f => ({ label: f.l, fn: () => feed(f.k) })), ...(E.edit ? [{ label: '🪟 Full form', fn: () => { const r = form.rec; form = null; callOpen(E.edit, r.id); } }] : []), { label: '❌ Cancel', fn: () => feed('cancel') }]);
+}
+const callOpen = (fn, id) => { try { const E = null; window[fn](id); say('Opened the edit form. Change it there and press Save.', 'sys'); } catch (e) { say('I could not open the form. Open the tab and use the ✏️ button.', 'sys'); } };
+function confirmEdit(ek, r, change) {
+  const E = ENT[ek], desc = Object.entries(change).map(([k, v]) => { const f = E.f.find(x => x.k === k) || { l: k, t: 'text' }; return `${f.l}: ${fmtV(f, r[k])} → ${fmtV(f, v)}`; }).join('\n');
+  if (E === ENT.trade && ('entry' in change || 'exit' in change || 'qty' in change)) { const n = E.build({ ...r, ...change }); change = { ...change, pnl: n.pnl, result: change.result || n.result }; }
+  if (E === ENT.task && change.time) change = { ...change, period: periodNow(+change.time.slice(0, 2)) };
+  if (E === ENT.money && change.desc && !change.category) change = { ...change, category: catOf(change.desc) };
+  choice(`Change ${E.n} "${eLab(E, r)}"?\n${desc}`, [{ label: '✅ Yes, change it', fn: () => { try { write(E.db, () => E.set ? eSet(E, eGet(E).map(x => x.id === r.id ? { ...x, ...change } : x)) : DB.update(E.db, r.id, change)); remember_(ek, r); say(`✅ Updated.\nSay "undo" to revert.`); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }]);
+}
+/* ---- delete / copy ---- */
+function startDelete(ek, q) {
+  const E = ENT[ek]; q = q.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
+  if (/^(all|everything)\b/i.test(q)) return say(`For safety I delete one ${E.n} at a time. Say "delete ${E.n} <name>".`);
+  return resolveRec(E, q, r => choice(`⚠️ Delete ${E.n} "${eLab(E, r)}"?`, [{ label: '🗑 Yes, delete', fn: () => { try { write(E.db, () => E.set ? eSet(E, eGet(E).filter(x => x.id !== r.id)) : DB.remove(E.db, r.id)); say('Deleted. Say "undo" to bring it back.'); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled. Nothing was deleted.', 'sys') }], 'rule', true), 'delete');
+}
+function startCopy(ek, q) {
+  const E = ENT[ek]; q = q.replace(FILL, ' ').replace(/\s+/g, ' ').trim();
+  return resolveRec(E, q, r => choice(`Make a copy of ${E.n} "${eLab(E, r)}"?`, [{ label: '✅ Copy it', fn: () => { try { const c = JSON.parse(JSON.stringify(r)); c.id = DB.id(); c.createdAt = new Date().toISOString(); if (E.ti && typeof c[E.ti] === 'string' && !/^\d{4}-/.test(c[E.ti]) && E !== ENT.watch) c[E.ti] += ' (copy)';
+      if (c.done) c.done = false; if (c.completions) c.completions = {}; if (E === ENT.task || E === ENT.money || E === ENT.watch || E === ENT.plan || E === ENT.trade) c.date = addDays(0); if (c.items) c.items = c.items.map(i => ({ ...i, id: DB.id(), done: false }));
+      write(E.db, () => E.set ? eSet(E, eGet(E).concat([c])) : DB.push(E.db, c)); remember_(ek, c); say(`✅ Copied: ${eLab(E, c)}` + (E.dup ? '\nTip: for a copy form with every field open, use the copy button on the card.' : '') + '\nSay "undo" to revert.'); } catch (e) { say('❌ ' + fmtErr(e)); } } }, { label: '❌ No', fn: () => say('Cancelled.', 'sys') }]), 'copy');
+}
+function listRecs(ek, q) {
+  const E = ENT[ek], rows = eGet(E), w = String(q || '').replace(FILL, ' ').replace(/\b(all|show|list|display|see|view|give|me|what|are|which|have|i|do|recent|latest)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  let r = rows; if (w) { const c = cands(E, w); if (c.length) r = c; }
+  if (!r.length) return say(`No ${E.n}s yet. Say "add ${E.n}" and I will ask you the details.`);
+  say(`📃 ${r.length} ${E.n}${r.length > 1 ? 's' : ''} (${tabLabel(E.tab)} tab):\n` + r.slice(-10).reverse().map(x => '• ' + eLab(E, x)).join('\n') + (r.length > 10 ? `\n…and ${r.length - 10} older. Open the ${tabLabel(E.tab)} tab for all.` : ''));
+}
+
+/* ---- the question-answer loop for forms ---- */
+function feed(text) {
+  if (!form) return false; const l = text.trim().toLowerCase().replace(/[.!]+$/, '');
+  if (/^(cancel|stop|abort|never ?mind|forget it|no)$/.test(l)) { form = null; say('Cancelled. Nothing was changed.', 'sys'); return true; }
+  const E = ENT[form.ek];
+  if (form.op === 'edit') {
+    if (form.stage === 'field') { const fields = (E.editFields || E.f).filter(f => !(E.noEdit || []).includes(f.k)); const f = fields.find(x => x.k === l || x.l.toLowerCase() === l) || fields.find(x => l.includes(x.l.toLowerCase()) || l.includes(x.k.toLowerCase()));
+      if (!f) { say('Which field? Tap one, or type its name.', 'sys'); return true; } form.cur = f; form.stage = 'value'; return askEditValue(f), true; }
+    if (form.stage === 'value') { const f = form.cur, v = parseVal(f, text); if (v === undefined) { say(`I could not read that as ${f.t === 'date' ? 'a date' : f.t === 'num' ? 'a number' : f.t === 'enum' ? 'one of ' + f.o.join(' / ') : 'a value'}. Try again, or type cancel.`, 'sys'); return true; }
+      const r = form.rec, ek = form.ek; form = null; confirmEdit(ek, r, { [f.k]: v }); return true; }
+  }
+  if (form.stage === 'card') { if (/^(draft|gemma|ai|yes|y|draft it|draft with gemma)$/.test(l)) { askLoad(() => aiDraft(), 'Gemma will draft the fields using this page\'s field list.'); return true; }
+    if (/^(step|steps|manual|step by step|myself|i will|ask me)$/.test(l)) { form.stage = 'req'; nextAsk(); return true; }
+    const x = extract(E, text, {}); Object.keys(x).forEach(k => { if (entHas(E, k)) form.v[k] = x[k]; }); form.topic = (form.topic ? form.topic + ' ' : '') + text.trim(); say('Noted. Tap 🤖 Draft with Gemma or ✍️ Step by step.', 'sys'); return true; }
+  if (form.stage === 'req' || form.stage === 'opt') { const f = form.cur; if (l === 'skip' && !f.req) { form.skipped.add(f.k); nextAsk(); return true; }
+    if (l === 'skip') { say('That one is needed. ' + (f.ask || ''), 'sys'); return true; }
+    const v = f.t === 'text' ? text.trim() : parseVal(f, text);
+    if (v === undefined || v === '') { say(`I could not read that as ${f.t === 'date' ? 'a date, try "tomorrow" or "5 jan"' : f.t === 'num' ? 'a number' : f.t === 'time' ? 'a time, try "6 pm"' : f.t === 'enum' ? 'one of ' + f.o.join(' / ') : 'a value'}. Try again, or type cancel.`, 'sys'); return true; }
+    form.v[f.k] = v; if (form.one) { form.one = 0; form.stage = 'more'; } nextAsk(); return true; }
+  if (form.stage === 'more') {
+    if (/^(save|yes|y|ok|okay|done|confirm|do it|go ahead|save it|save now)$/.test(l)) { finishAdd(); return true; }
+    if (/^(more|details?|add details|add more)$/.test(l)) { form.stage = 'opt'; nextAsk(); return true; }
+    if (/^(edit|change|change a field|modify)$/.test(l)) { const fs = E.f.filter(f => !(E.noEdit || []).includes(f.k) || f.t === 'list'); chips('Which field do you want to change?', [...fs.slice(0, 10).map(f => ({ label: f.l, fn: () => feed('field:' + f.k) })), { label: '⬅️ Back', fn: () => nextAsk() }]); return true; }
+    if (/^field:/.test(l)) { const f = E.f.find(x => x.k === l.slice(6)); if (f) { form.cur = f; form.stage = 'opt'; form.one = 1; form.v[f.k] = undefined; askField(f); } return true; }
+    const x = extract(E, text, {}); const ks = Object.keys(x).filter(k => entHas(E, k)); if (ks.length && ks.some(k => k !== E.ti || labelRx(E).includes(k))) { ks.forEach(k => { if (k !== E.ti || form.v[k] === undefined) form.v[k] = x[k]; }); say('Got it.', 'sys'); nextAsk(); return true; }
+    say('Tap ✅ Save, ➕ Add details or ❌ Cancel. (You can also type e.g. "setup breakout".)', 'sys'); return true; }
+  return false;
+}
+function askEditValue(f) {
+  const opts = f.t === 'enum' ? f.o.map(o => ({ label: o, fn: () => feed(o) })) : f.t === 'date' ? [['Today', 'today'], ['Tomorrow', 'tomorrow']].map(([l, v]) => ({ label: l, fn: () => feed(v) })) : [];
+  chips(`New ${f.l}?` + (f.t === 'enum' ? ` (${f.o.join(' / ')})` : ''), [...opts, { label: '❌ Cancel', fn: () => feed('cancel') }]);
+}
+
+/* ---- explain: fields, options, steps (from the schema + APPMAP, never from the model) ---- */
+function entGuide(ek, q) {
+  const E = ENT[ek], m = APPMAP[E.tab] || {}, l = String(q || '').toLowerCase(), req = E.f.filter(f => f.req), opt = E.f.filter(f => !f.req), out = [];
+  out.push(`📌 ${E.n[0].toUpperCase() + E.n.slice(1)} · ${tabLabel(E.tab)} tab` + (m.w ? '\n' + m.w : ''));
+  const ask = /\b(edit|change|update|modify|rename)\b/.test(l) ? 'e' : /\b(copy|duplicate|clone)\b/.test(l) ? 'x' : /\b(delete|remove)\b/.test(l) ? 'd' : /\b(mentor|coach|improve|tip|advice|guide)\b/.test(l) ? 'g' : 'c';
+  if (ask === 'c') { out.push('Must fill: ' + (req.map(f => f.l).join(', ') || 'nothing'));
+    out.push('Optional: ' + (opt.map(f => f.l + (f.t === 'enum' ? ` (${f.o.join('/')})` : '') + (f.def !== undefined && typeof f.def !== 'function' ? ` [default ${f.def}]` : '')).join(', ') || 'none')); }
+  const base = E.n.split(' ')[0] === 'money' ? 'money' : E.n;
+  const ex = { task: 'add task pay rent tomorrow at 6 pm high priority', goal: 'add goal read 12 books by 31 december', habit: 'add habit meditate target 5', money: 'spent 250 on lunch', trade: 'log trade RELIANCE long entry 2500 exit 2550 qty 10 sl 2480', strategy: 'add strategy breakout type swing status testing', plan: 'add market plan bias bullish levels 24500 maxtrades 3', rule: 'add rule never trade without stop loss type risk', strength: 'add weakness overtrading category discipline', watch: 'add RELIANCE to watchlist because breakout', learning: 'add learning gap ups need volume', quote: 'add quote calm mind wins by me', style: 'add trading style ORB status testing', knowledge: 'add market note support becomes resistance', checklist: 'create checklist Morning: wake up, walk, plan', note: 'add note call the bank', diary: 'diary today was calm' }[ek];
+  if (ask === 'c') out.push(`💬 In chat: "${ex}", or just say "add ${E.n}" and I will ask each field.`);
+  if (ask === 'c' && m.c) out.push('🖱 In the app: ' + m.c);
+  if (ask === 'e') out.push(`💬 In chat: "edit ${E.n} <name>" (I ask which field), or one line: "set ${E.n} <name> ${(E.f.find(f => f.k !== E.ti && !f.req) || E.f[1] || E.f[0]).l} <value>".` + (m.e ? '\n🖱 In the app: ' + m.e : ''));
+  if (ask === 'x') out.push(`💬 In chat: "copy ${E.n} <name>".` + '\n🖱 In the app: ' + (m.x || 'use the ✏️ edit and add a new one; this tab has no copy button.'));
+  if (ask === 'd') out.push(`💬 In chat: "delete ${E.n} <name>" (I ask first, "undo" brings it back).` + (m.d ? '\n🖱 In the app: ' + m.d : ''));
+  if (ask === 'g' || ek === 'trade' || ek === 'strategy' || ek === 'plan' || ek === 'rule') if (m.g) out.push('🎓 Mentor tip: ' + m.g);
+  return out.join('\n');
+}
+
+/* ---- pending today / follow-up inform (real numbers from your data, no model) ---- */
+function pendingToday() {
+  const td = addDays(0), tasks = DB.get('tasks'), open = tasks.filter(t => !t.done && t.date === td), od = tasks.filter(t => !t.done && t.date < td), hb = DB.get('habits').filter(h => !h.completions?.[td]);
+  const out = [`📋 Pending for today (${td}):`];
+  out.push(open.length ? `Tasks to do today (${open.length}):\n` + open.sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).slice(0, 10).map(t => `• ${t.time ? t.time + ' ' : ''}${t.title}${t.priority === 'high' ? ' 🔥' : ''}`).join('\n') : '✅ No open tasks for today.');
+  if (od.length) out.push(`⚠️ Overdue (${od.length}):\n` + od.slice(0, 6).map(t => `• ${t.date} ${t.title}`).join('\n'));
+  if (hb.length) out.push(`🔥 Habits not ticked yet (${hb.length}): ` + hb.slice(0, 8).map(h => h.name).join(', '));
+  const pl = DB.get('marketPlans').find(p => p.date === td); out.push(pl ? `🗺 Market plan for today: bias ${pl.bias || '-'}.` : '🗺 No market plan for today yet. Say "add market plan".');
+  return out.join('\n\n');
+}
+function followUps() {
+  const td = addDays(0), items = [], tr = DB.get('trades');
+  const od = DB.get('tasks').filter(t => !t.done && t.date < td).length; if (od) items.push(`${od} overdue task(s): say "overdue" to see them.`);
+  const nr = tr.filter(t => t.result !== 'ongoing' && !String(t.review || '').trim()); if (nr.length) items.push(`${nr.length} closed trade(s) have no review. Example: "edit trade ${nr[nr.length - 1].symbol} review <lesson>".`);
+  const ns = tr.filter(t => !t.sl); if (ns.length) items.push(`${ns.length} trade(s) have no stop-loss recorded.`);
+  const open = tr.filter(t => t.result === 'ongoing'); if (open.length) items.push(`${open.length} trade(s) still marked open: ${open.slice(-3).map(t => t.symbol).join(', ')}. Close them with "edit trade <symbol> exit <price>".`);
+  const gl = DB.get('goals').filter(g => g.status !== 'completed' && g.deadline && g.deadline < addDays(14) && (+g.progress || 0) < 50); if (gl.length) items.push(`${gl.length} goal(s) are near the deadline with under 50% progress: ${gl.slice(0, 3).map(g => g.title).join(', ')}.`);
+  if (!DB.get('marketPlans').some(p => p.date === td)) items.push('No market plan for today.'); if (!DB.get('diary').some(d => d.date === td)) items.push('Diary is empty today.');
+  const hb = DB.get('habits').filter(h => !h.completions?.[td]); if (hb.length) items.push(`${hb.length} habit(s) not ticked: ${hb.slice(0, 4).map(h => h.name).join(', ')}.`);
+  return items.length ? '🔔 Follow-ups:\n' + items.map(x => '• ' + x).join('\n') : '✅ Nothing needs follow-up right now. Nice work.';
+}
+
+/* ---- trading mentor: reads YOUR journal, plan and rules. Education only, never a buy/sell call ---- */
+function mentorReport(focus) {
+  const tr = DB.get('trades'), closed = tr.filter(t => t.result !== 'ongoing'), plans = DB.get('marketPlans'), rules = DB.get('reminders'), out = ['🎓 Trading mentor (based on your own journal):'];
+  if (!tr.length) return out.concat(['You have no trades logged yet. Start by logging every trade: "log trade <symbol> long entry <price> qty <n> sl <price>". A journal is the base of improvement.', rules.length ? `You have ${rules.length} psychology rule(s). Read them before each session.` : 'Write 3 rules first: "add rule never trade without stop loss type risk".', '⚠️ Educational guidance only, not financial advice.']).join('\n');
+  const w = closed.filter(t => t.pnl > 0), l = closed.filter(t => t.pnl < 0), net = closed.reduce((s, t) => s + (+t.pnl || 0), 0), wr = closed.length ? Math.round(w.length / closed.length * 100) : 0;
+  const aw = w.length ? w.reduce((s, t) => s + t.pnl, 0) / w.length : 0, al = l.length ? Math.abs(l.reduce((s, t) => s + t.pnl, 0) / l.length) : 0, rr = al ? aw / al : 0, exp = closed.length ? net / closed.length : 0;
+  out.push(`Trades: ${tr.length} (${closed.length} closed, ${tr.length - closed.length} open). Win rate ${wr}%. Net P&L ${net.toFixed(2)}. Avg win ${aw.toFixed(2)}, avg loss ${al.toFixed(2)}${rr ? ', reward:risk ' + rr.toFixed(2) : ''}. Expectancy per trade ${exp.toFixed(2)}.`);
+  const good = [], bad = [], todo = [];
+  if (closed.length >= 5) { if (exp > 0) good.push('Positive expectancy: your average trade makes money.'); else bad.push('Negative expectancy: on average each trade loses money. Reduce size until this turns.'); }
+  if (rr && rr < 1 && wr < 60) bad.push(`Average loss (${al.toFixed(0)}) is bigger than average win (${aw.toFixed(0)}) with a ${wr}% win rate: cut losers faster or hold winners longer.`); if (rr >= 1.5) good.push('Good reward:risk. Winners are larger than losers.');
+  const nsl = tr.filter(t => !t.sl).length; if (nsl) { bad.push(`${nsl} of ${tr.length} trades have no stop-loss.`); todo.push('Decide the stop-loss BEFORE entry and log it on every trade.'); } else good.push('Every trade has a stop-loss recorded. Great discipline.');
+  const nrv = closed.filter(t => !String(t.review || '').trim()).length; if (nrv) { bad.push(`${nrv} closed trade(s) have no review.`); todo.push('Write one line of review after each trade: what went right, what to fix.'); }
+  let streak = 0, ms = 0; closed.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach(t => { if (t.pnl < 0) { streak++; ms = Math.max(ms, streak); } else streak = 0; }); if (ms >= 3) { bad.push(`Longest losing streak: ${ms}.`); todo.push('After 2 losses in a row, stop for the day. Write why before the next trade.'); }
+  const byDay = {}; tr.forEach(t => { byDay[t.date] = (byDay[t.date] || 0) + 1; }); const busy = Object.entries(byDay).filter(([d, n]) => { const p = plans.find(x => x.date === d); return p && p.maxtrades && n > p.maxtrades; });
+  if (busy.length) { bad.push(`You broke your own max-trades limit on ${busy.length} day(s).`); todo.push('Honour the max trades you set in the Market Plan.'); }
+  const emo = {}; l.forEach(t => { const e = String(t.emotion || '').toLowerCase().trim(); if (e) emo[e] = (emo[e] || 0) + 1; }); const topE = Object.entries(emo).sort((a, b) => b[1] - a[1])[0]; if (topE) bad.push(`Most common emotion on losing trades: "${topE[0]}" (${topE[1]}x).`);
+  const st = {}; closed.forEach(t => { const k = t.strategy || 'no strategy'; (st[k] = st[k] || { n: 0, p: 0 }); st[k].n++; st[k].p += +t.pnl || 0; }); const sts = Object.entries(st).filter(([, v]) => v.n >= 2).sort((a, b) => b[1].p - a[1].p);
+  if (sts.length > 1) { good.push(`Best strategy so far: ${sts[0][0]} (${sts[0][1].p.toFixed(0)} over ${sts[0][1].n} trades).`); if (sts[sts.length - 1][1].p < 0) bad.push(`Weakest: ${sts[sts.length - 1][0]} (${sts[sts.length - 1][1].p.toFixed(0)}). Pause or fix it.`); }
+  const fp = plans.filter(p => p.followed); if (fp.length) { const y = fp.filter(p => p.followed === 'yes').length; (y / fp.length >= .7 ? good : bad).push(`You followed your plan fully on ${y} of ${fp.length} reviewed days.`); } else todo.push('Fill "followed plan" and "lessons" in the Market Plan after each day.');
+  if (!rules.length) todo.push('Add your psychology rules: "add rule …". Read them before the market opens.');
+  if (!plans.some(p => p.date === addDays(0))) todo.push('Write today\'s market plan before trading: "add market plan".');
+  if (good.length) out.push('✅ Going well:\n' + good.map(x => '• ' + x).join('\n')); if (bad.length) out.push('⚠️ Needs work:\n' + bad.map(x => '• ' + x).join('\n'));
+  out.push('🎯 Next steps:\n' + (todo.slice(0, 4).length ? todo.slice(0, 4) : ['Keep following your rules. Review the journal every weekend.']).map((x, i) => `${i + 1}. ${x}`).join('\n'));
+  out.push('Question for you: which single rule would have saved you the most money this month?\n⚠️ Educational guidance only. I never tell you what to buy or sell, and not financial advice.');
+  return out.join('\n\n');
+}
+const MENTOR_PERSONAL = /\b(mentor|coach)\b|\b(my|me|i)\b.*\b(trad(?:es|ing|er)|losing|lose|losses|win ?rate|mistakes?|overtrad\w*|discipline|journal|risk|improve|performance|stop ?loss|revenge)\b|\b(trad(?:es|ing)|journal)\b.*\b(review|feedback|analy\w+|advice|improve|performance)\b|\bwhy am i losing\b/i;
+
+function entMenu(ek) {
+  const E = ENT[ek], n = (() => { try { return eGet(E).length; } catch (e) { return 0; } })();
+  chips(`📍 ${pagePath(E.tab)} · ${E.n}s\n${APPMAP[E.tab]?.w || ''}\nYou have ${n} ${E.n}${n === 1 ? '' : 's'}.\n${entBrief(E)}\n\nWhat do you want to do?`,
+    [{ label: '➕ Create', fn: () => startAdd(ek, '') }, { label: '✏️ Edit', fn: () => startEdit(ek, '') }, { label: '📑 Copy', fn: () => startCopy(ek, '') }, { label: '🗑 Delete', fn: () => startDelete(ek, '') }, { label: '📃 List', fn: () => listRecs(ek, '') },
+      { label: '📊 Analyse', fn: () => say(ek === 'trade' || ek === 'strategy' || ek === 'rule' ? mentorReport('') : formatAnalysis(E.tab)) }, { label: '❓ Guide', fn: () => say(entGuide(ek, 'how to add')) }, { label: '📄 Open page', fn: () => { switchTab(E.tab); say('Opened ' + pagePath(E.tab) + '.', 'sys'); } }]);
+}
+const RULE_OK = new Set(['task', 'goal', 'habit', 'money', 'diary', 'note', 'learning', 'watch', 'quote']);
+function agentFirst(raw) {                      // sentences the old regex rules would misread (e.g. "add trade" -> a task called "trade") go to the agent first
+  const t = raw.trim().replace(/[.!?]+$/, ''); const V = VERB.copy.test(t) ? 'copy' : VERB.del.test(t) ? 'del' : VERB.edit.test(t) ? 'edit' : VERB.add.test(t) ? 'add' : null; if (!V) return false;
+  const body = t.replace(VERB[V], '').trim(), ek = entOf(body, false); if (!ek) return false;
+  const rest = body.replace(new RegExp('\\b(?:' + ENT[ek].al + ')\\b', 'i'), ' ').replace(FILL, ' ').trim();
+  if (ek === 'checklist' && V === 'add' && rest && !/[:,]/.test(rest)) return true;
+  return V === 'copy' || !RULE_OK.has(ek) || !rest;
+}
+/* ---- what the assistant remembers about you ---- */
+function memoryCmd(t) {
+  let m;
+  if ((m = t.match(/^(?:please\s+)?remember(?:\s+that)?\s+(.{3,200})$/i))) { mem.facts.push({ t: m[1].trim(), at: addDays(0) }); memSave(); return say('🧠 I will remember: ' + m[1].trim() + '\nAsk "what do you remember" any time.'); }
+  if (/^(what do you remember|what (?:have )?you remember(?:ed)?|show (?:my )?memory|my memory)\??$/i.test(t)) return say(mem.facts.length ? '🧠 I remember:\n' + mem.facts.slice(-15).map((f, i) => `${i + 1}. ${f.t} (${f.at})`).join('\n') + (mem.ent ? `\n\nLast thing we worked on: ${ENT[mem.ent]?.n || mem.ent}.` : '') : '🧠 Nothing saved yet. Say "remember that I trade only the first hour".');
+  if (/^(forget everything|clear (?:my )?memory|forget all)$/i.test(t)) { mem.facts = []; mem.ent = mem.id = mem.tab = undefined; memSave(); return say('🧠 Memory cleared.'); }
+  if ((m = t.match(/^forget\s+(?:that\s+)?(.+)$/i))) { const n = mem.facts.length; mem.facts = mem.facts.filter(f => !f.t.toLowerCase().includes(m[1].toLowerCase())); memSave(); return say(n === mem.facts.length ? 'I had nothing like that.' : '🧠 Forgotten.'); }
+  return null;
+}
+
+/* ---- the one entry point: returns true when the agent handled the sentence ---- */
+function agent(raw, infoOnly) {
+  let t = raw.trim().replace(/(?<![ap]\.m)[.!?]+$/i, ''); const l = t.toLowerCase(); let m;
+  if (SECRET_ASK.test(t)) return false;
+  if (form && (form.stage === 'card' || form.stage === 'more') && (/^(add|create|new|log|edit|change|update|delete|remove|copy|show|list|open|help|what|how|why|which|mentor|remember|forget|follow|analy|review|undo|summar|tell|explain|spent|earned|complete|tick)\b/i.test(t) && !/^(change|edit)$/i.test(t))) form = null;
+  if (form) { if (/^(add|create|delete|remove|edit|show|list|open|undo|help|summar\w+|copy)\b/i.test(t) && (entOf(t, false) || /^(undo|help|open)\b/i.test(t)) && !/^(skip|save)$/i.test(t) && !(form.stage === 'req' || form.stage === 'opt') ) { form = null; } else if (/^(undo|help)$/i.test(t)) { form = null; } else if (/^(add|create|delete|remove|edit|show|list|open|copy)\s/i.test(t) && entOf(t, false) && (form.cur?.t !== 'text')) { form = null; } else if (feed(t)) return true; }
+  const mr = memoryCmd(t); if (mr !== null) return true;
+  { const b = l.replace(/^(?:help (?:me )?(?:with|on)|about|the|my|open)\s+/g, '').replace(/\s+(?:tab|page|options?|menu|help|section)$/, '').trim(); const k = b && entOf(b, false);
+    if (k && new RegExp('^(?:' + ENT[k].al + ')$', 'i').test(b)) { entMenu(k); return true; } }
+  if (/^(what('s| is| are)?\s+(my\s+)?(pending|left|remaining|due|to ?do)(\s+(for|today|now))*|what should i do (today|next|now)|what('s| is) (left|pending) (today|now)|pending( tasks?)?( today)?|what do i have( to do)? today|my day|today'?s? (plan|pending|tasks))\??$/i.test(l)) { say(pendingToday()); return true; }
+  if (/\b(follow ?ups?|what (?:did|do) i (?:miss|forget)|anything (?:i )?(?:missed|pending)|reminders? for me|notify me|inform me|what needs (?:my )?attention)\b/i.test(l) && !VERB.add.test(l)) { say(followUps()); return true; }
+  if (MENTOR_PERSONAL.test(l) && !/\b(how (?:do|to|can) i (?:add|edit|create|delete|log|use)|where)\b/i.test(l) && !VERB.add.test(l) && !VERB.edit.test(l) && !VERB.del.test(l) && /(\?|mentor|coach|review|feedback|analy|improve|advice|tell me|help me|how am i|why)/i.test(l)) { say(mentorReport(l)); return true; }
+  // explain / how-to about an entity: "what fields does a trade need", "how to edit a goal", "explain strategy", "options for task"
+  if ((/^(how|what|which|where|explain|tell me|guide|show me how|help me with|can you explain)\b/i.test(l) || /\?$/.test(l)) && !/\bhow (many|much)\b/i.test(l)) {
+    const ek = entOf(l, false), hasOp = /\b(add|create|make|edit|change|update|modify|rename|delete|remove|copy|duplicate|clone|log|record|fill|fields?|options?|available|need|required|steps?|use|work|do i|to)\b/i.test(l);
+    if (ek && hasOp && !/\b(my|pending|overdue|summary|progress|total)\b.*\b(today|this|week|month)\b/i.test(l)) { say(entGuide(ek, l)); return true; } }
+  // analysis of a tab's data
+  if ((m = l.match(/^(?:please\s+)?(?:analy[sz]e|analysis of|review|check|how (?:is|are) (?:my )?)\s*(?:my\s+|the\s+)?(.+?)\s*(?:analysis|performance|doing)?$/i)) && !/\bmoney|spend\b/.test(l)) { const ek = entOf(m[1], false); if (ek === 'trade' || ek === 'strategy' || ek === 'rule') { say(mentorReport(l)); return true; } if (ek) { say(formatAnalysis(ENT[ek].tab)); return true; } }
+  if (infoOnly) return false;
+  // CRUD verbs
+  const V = VERB.copy.test(t) ? 'copy' : VERB.del.test(t) ? 'del' : VERB.edit.test(t) ? 'edit' : VERB.add.test(t) ? 'add' : VERB.list.test(t) ? 'list' : null; if (!V) return false;
+  const body = t.replace(VERB[V], '').trim();
+  let ek = entOf(body, false);
+  if (!ek && V === 'add') { ek = TAB_ENT[activeTab()] || null; if (!ek) return false; if (!body) return startAdd(ek, '') || true; }
+  if (!ek) { const t2 = findTabIn(body); ek = t2 && TAB_ENT[t2]; if (!ek) return false; }
+  if (V === 'edit' && /^(set|change|update)\s+(?:the\s+)?(theme|mode|language|speak|voice|route)/i.test(t)) return false;
+  const E = ENT[ek]; let rest = body.replace(new RegExp('\\b(?:' + E.al + ')\\b', 'i'), ' ').replace(/\s+/g, ' ').trim();
+  if (V === 'list') { if (!/\b(my|all|every|recent|latest|list)\b/i.test(l) && !/s\b/.test(body.split(/\s+/).pop())) return false; listRecs(ek, rest); return true; }
+  if (V === 'add') {
+    if (E === ENT.watch) { const mm = body.match(/^([A-Za-z][\w&-]{1,15})\s+(?:to|in|into|on)\s+(?:my\s+|the\s+)?watch ?list\b\s*(?:because|for|:|-)?\s*(.*)$/i); if (mm) return startAdd(ek, '', { symbol: mm[1].toUpperCase(), ...(mm[2] ? { reason: mm[2] } : {}) }) || true; }
+    if (E === ENT.money && !/\b(expense|income|spent|earned|salary)\b/i.test(body) && !/\d/.test(body)) return startAdd(ek, rest) || true;
+    startAdd(ek, rest); return true; }
+  if (V === 'edit') { startEdit(ek, rest.replace(/^(?:of|for)\s+/i, '')); return true; }
+  if (V === 'del') { startDelete(ek, rest); return true; }
+  if (V === 'copy') { startCopy(ek, rest); return true; }
+  return false;
+}
+
 /* ---------- slash commands + autocomplete ---------- */
 const SLASH = [
   { n: 'gemma', a: ['g', 'ai'], d: 'Ask Gemma: always an AI answer' }, { n: 'quick', a: ['q'], d: '⚡ short + fastest' }, { n: 'normal', a: ['n'], d: '⚖️ balanced' }, { n: 'deep', a: ['d'], d: '🔬 detailed analysis' },
@@ -10769,6 +11224,7 @@ async function handle(text, opt) {
   if (!opt?.again && YES.test(l) && lastReq) return handle(lastReq, { again: true });          // "do it" with nothing waiting: run my last request
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
+  if (form && !/^\//.test(text) && agent(text)) return;                                   // answering a follow-up question (add / edit form)
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
   let ask = null, mode = cfg.mode, m, aiOnlyAsk = false, forceAI = false;
   if ((m = text.match(/^\/([\w?]+)\s*([\s\S]*)$/))) {
@@ -10782,11 +11238,12 @@ async function handle(text, opt) {
     else if (c.n === 'clear') return $('llAiClrBtn').click();
     else return say(HELP);
   } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
-  else if (cfg.route === 'ai' && !opt?.rule) { ask = text; aiOnlyAsk = true; }         // AI only: everything that is not a slash command goes to Gemma
+  else if (cfg.route === 'ai' && !opt?.rule) { if (agent(text)) return; ask = text; aiOnlyAsk = true; }   // the built-in agent does the work first; Gemma only chats         // AI only: everything that is not a slash command goes to Gemma
   if (ask !== null) {
     forceAI = !aiOnlyAsk;                                                             // /gemma, /quick, /deep, "ai ...": the answer is ALWAYS Gemma's output, in every mode
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
+    if (agent(ask, true)) return;                                                     // app how-to, pending, follow-ups, mentor: answered from your data, never guessed by the 270M model
     if (!forceAI && cfg.route !== 'ai') { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
     if (aiOnlyAsk && mode !== 'deep' && looksAction(ask) && !isQ(ask)) return askLoad(() => understand(ask), 'The AI will try to understand this as a command.');
     if (!forceAI && wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
@@ -10794,7 +11251,10 @@ async function handle(text, opt) {
     return askLoad(() => runAI(ask, mode, true), 'This goes to the AI model (' + MODES[mode].name + ').');
   }
   // 2) rules: instant, all tabs
-  const c = parseRules(text) || pageDefault(activeTab(), text);
+  if (agentFirst(text) && agent(text)) return;
+  let c = parseRules(text);
+  if (!c && agent(text)) return;                       // create / edit / copy / delete / explain / mentor for every tab, with follow-up questions
+  if (!c) c = pageDefault(activeTab(), text);
   if (c?.tool === 'help') return say(HELP);
   if (!(c && TOOLS[c.tool]?.w) && SECRET_ASK.test(text)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
   if (c?.tool === 'ai_quotes') return aiQuotes(c.args.text, !!(window.NativeLLM || window.LLAI?.loaded || loadOK));

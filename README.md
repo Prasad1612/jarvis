@@ -312,3 +312,16 @@ Keep regular backups. Clearing browser data erases the local copy.
 ## ⚠️ Disclaimer
 
 This is a personal journaling and planning tool. It is **not** financial advice, and nothing in it recommends any trade or investment.
+
+## Assistant does the work (all tabs)
+
+The on-device Gemma 3 270M model is too small to plan or fill forms, so the app does the work itself and uses Gemma only to draft text.
+
+- **Create** (`add trade`, `create checklist`, `add strategy`, `add market plan`, `add rule`, `add strength`, `add learning`, `add goal` …): the assistant first shows what that page needs (page path, must-fill and optional fields, allowed values). Then you pick **Draft with Gemma** (Gemma gets the page's field list and a sample, you confirm before saving), **Step by step** (one short question per missing field, with tap buttons), or **Open page**.
+- **Edit / Copy / Delete**: `edit trade RELIANCE review followed plan`, `set goal X deadline 5 jan`, `copy strategy X`, `delete rule X`. If several records match you pick one; every change shows a before → after preview and asks first; `undo` reverts the last change.
+- **Tab menu**: type a tab name such as `checklist` for Create / Edit / Copy / Delete / List / Analyse / Guide / Open page.
+- **Explain**: `what fields does a trade need`, `how to edit a goal`. Answers come from the app's own field list, even under `/gemma`.
+- **Inform / follow up**: `what is pending today`, `follow ups` (overdue tasks, trades without review or stop-loss, goals near deadline, missing plan or diary).
+- **Trading mentor**: `mentor review my trading` reads your journal, plans and rules (win rate, reward:risk, stop-loss and review gaps, losing streaks, plan breaks) and gives next steps. Education only, never a buy/sell call.
+- **Memory**: `remember that I trade only the first hour`, `what do you remember`, `forget …`. The last item you worked on is used for "it / that".
+- Sync token, Web App URL and HF token are still never read or shown.
