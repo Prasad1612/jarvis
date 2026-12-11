@@ -1601,6 +1601,8 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 .mout{display:none;margin:8px 0 0;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:10px;white-space:pre-wrap;font:11px/1.4 var(--mono);max-height:160px;overflow:auto;color:var(--text2)}
 .mtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mtb{display:flex;align-items:center;gap:8px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;cursor:pointer}.mtb input{accent-color:var(--accent)}
 .mnote{margin:6px 0 10px;font-size:11px;color:var(--text3);line-height:1.5}
+
+.llai-sug{max-height:40vh;overflow-y:auto}.llai-sug button b{display:block}.llai-sug button small{margin-left:0;display:block}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -12193,9 +12195,9 @@ const MCP = (() => {
   const LBL = { tabs: 'List of tabs', tab_info: 'Tab guide', schema: 'Form fields', records: 'Saved items', summary: 'Tab summary', week: 'Last 7 days vs previous 7', how_to: 'App guide', facts: 'Remembered facts' };
   const lbl = (n, a) => (LBL[n] || n) + (a && a.tab ? ' · ' + tabLabel(nTab(a.tab)) : a && a.entity ? ' · ' + nEnt(a.entity) : '');
   const FORMAT = '\nFORMAT: line 1 = a one-line verdict. Then "Going well:" and "Fix this week:" using the FINDINGS. Then "Next steps:" with 3 short actions. Use only the numbers given.';
-  async function ask(q, mode, K) {
+  async function ask(q, mode, K, ctx) {
     const M = MODES[mode] || MODES.normal, cq = redact(q).slice(0, 500), hist = histForAI(mode, false), t0 = Date.now();
-    const card = agentCard('Agent · reading your message'), s0 = card.step('Understand request');
+    const card = ctx?.card || agentCard('Agent · reading your message'), s0 = card.step('Understand request');
     s0.ok({ general: 'General question', read: 'Question about your saved data', analysis: 'Performance / review question', mentor: K.data ? 'Mentor request using your data' : 'Mentor request (general knowledge)' }[K.kind] + (K.data ? '' : '\n→ no tab or page data is sent to the AI, only your words'));
     if (!K.data) {                                    // GENERAL question: the model gets NO page, tab or data context
       card.finish('General question · no app data shared');
@@ -12205,8 +12207,8 @@ const MCP = (() => {
       return;
     }
     const budget = Math.max(500, Math.min(1700, Math.floor(((window.LLAI?.ctx || 2048) - M.tokens - 360) * 3.2 * 0.6)));
-    const sts = starters(K, q); if (!sts.length) { card.finish('MCP tools are off or blocked → answering without your app data'); return ask(q, mode, { ...K, data: false }); }
-    const res = []; for (const [n, a] of sts) { const st = card.step('Reading ' + lbl(n, a)); const t = run(n, a); st.ok(t); res.push({ n, a, t }); }
+    const pre = ctx?.pre || [], sts = pre.length ? [] : starters(K, q); if (!sts.length && !pre.length) { card.finish('MCP tools are off or blocked → answering without your app data'); return ask(q, mode, { ...K, data: false }); }
+    const res = [...pre]; for (const [n, a] of sts) { const st = card.step('Reading ' + lbl(n, a)); const t = run(n, a); st.ok(t); res.push({ n, a, t }); }
     card.title('Asking the AI model…');
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
     const sysFor = last => `You are Life Ledger Assistant. Answer using ONLY the TOOL RESULTS (the user's real data). Never invent data. Be short, concrete, friendly.${role}\n` +
@@ -12241,18 +12243,19 @@ const MCP = (() => {
     d.body.innerHTML = `<div class="ph">${esc(title)} <span class="bd">needs your approval</span></div>` + rows.map(r => `<div class="r ${r.c}"><span>${r.i}</span><b>${esc(r.k)}</b><em>${esc(r.v)}</em></div>`).join('') + `<div class="pf">${esc(foot)}</div>`; return d;
   }
   /* returns true when handled (plan shown / asked), false when the caller should treat it as a normal question */
-  async function act(raw, K0) {
+  async function act(raw, K0, ctx) {
     const text = fuzzyFix(String(raw).replace(/[“”"]/g, '').trim()), K = K0 || mcpClassify(text), tab0 = K.tab || activeTab(), ek = K.ek || TAB_ENT[tab0];
     if (busy) return false; if (!ek || !ENT[ek]) return brainAct(text);
     const E = ENT[ek], A = /\b(copy|duplicate|clone)\b/i.test(text) ? 'copy' : /\b(delete|remove|erase)\b/i.test(text) ? 'delete' : /\b(mark|complete|finish|tick)\b/i.test(text) ? 'complete' : /\b(edit|change|update|modify|rename|set|move)\b/i.test(text) ? 'edit' : 'add', js = fmtMode() === 'json';
     const vl0 = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[A];
     if (!toolOn('propose_' + A)) { chips(`🔒 The AI is not allowed to ${vl0.toLowerCase()} items (tool propose_${A} is off). Turn it on in 🔧 MCP settings, or type the command yourself, for example "${A} ${E.n} …".`, [{ label: '🔧 Open MCP settings', fn: () => openMcp() }]); return true; }
-    const card = agentCard('Agent · planning your request'), t0 = Date.now();
+    const card = ctx?.card || agentCard('Agent · planning your request'), t0 = Date.now();
     card.step('Understand request').ok(`${vl0} ${E.n} · ${tabLabel(E.tab)} tab`);
     const body = text.replace(MCP_VERB, ' ').replace(new RegExp('\\b(?:' + E.al + ')\\b', 'ig'), ' ').replace(/\b(please|pls|can you|could you|i want to|i need to|a|an|the|my)\b/ig, ' ').replace(/\s+/g, ' ').trim();
     let pack = `ENTITY: ${schemaLine(ek)}\nREQUIRED: ${E.f.filter(f => f.req).map(f => f.k).join(', ') || 'none'}`;
     if (A !== 'add') { let c = []; try { c = cands(E, body); } catch (e) {} const rows = (c.length ? c : eGet(E).slice(-8).reverse()).slice(0, 6); pack += `\nEXISTING ${E.n}s: ` + (rows.map(r => '"' + eLab(E, r).slice(0, 40) + '"').join(' | ') || 'none'); }
     else if (SAMPLE[ek]) pack += `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n` + (js ? 'JSON: ' + JSON.stringify({ action: 'add', entity: ek, fields: SAMPLE[ek].f }) : exLines(ek));
+    if (ctx?.extra) pack += '\nPAGE DETAILS:\n' + ctx.extra;
     card.step('Load form fields + example').ok(pack);
     const sys = `You are the Life Ledger action planner. Today is ${addDays(0)}. ` + (js
       ? `Reply with ONE JSON object only: {"action":"add|edit|delete|copy|complete","entity":"${ek}","target":"existing item name (not for add)","fields":{only the listed keys}}.`
@@ -12286,14 +12289,14 @@ const MCP = (() => {
     return brainRun(v, text, E2.tab) || true;
   }
   const meta = () => Object.entries(T).map(([n, t]) => ({ n, ...t }));
-  return { ask, act, manifest, run, tools: T, meta, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
+  return { ask, act, manifest, run, tools: T, meta, lbl, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
 })();
 
 /* ---------- slash commands + autocomplete ---------- */
 const SLASH = [
   { n: 'gemma', a: ['g', 'ai'], d: 'Ask Gemma: always an AI answer' }, { n: 'quick', a: ['q'], d: '⚡ short + fastest' }, { n: 'normal', a: ['n'], d: '⚖️ balanced' }, { n: 'deep', a: ['d'], d: '🔬 detailed analysis' },
   { n: 'save', a: [], d: 'save the last answer' }, { n: 'saved', a: [], d: 'open saved analyses' }, { n: 'download', a: ['dl'], d: 'download the last answer (.md)' },
-  { n: 'mcp', a: ['tools'], d: '🔧 MCP: choose which tools the AI may use' }, { n: 'stop', a: [], d: 'stop the AI' }, { n: 'clear', a: [], d: 'clear chat' }, { n: 'think', a: ['t'], d: '🧠 thinking on / off' }, { n: 'view', a: ['side', 'full', 'float'], x: ['side', 'full', 'float'], d: '◨ panel: float / side / full' }, { n: 'help', a: ['?'], d: 'list commands' }];
+  { n: 'mcp', a: ['tools'], d: '🔧 MCP agent: pick a page, create, edit, copy, delete…' }, { n: 'stop', a: [], d: 'stop the AI' }, { n: 'clear', a: [], d: 'clear chat' }, { n: 'think', a: ['t'], d: '🧠 thinking on / off' }, { n: 'view', a: ['side', 'full', 'float'], x: ['side', 'full', 'float'], d: '◨ panel: float / side / full' }, { n: 'help', a: ['?'], d: 'list commands' }];
 const slashOf = w => { w = w.toLowerCase(); return SLASH.find(c => c.n === w || c.a.includes(w)); };
 function slashComplete() {
   const inp = $('llAiTxt'), v = inp.value; if (!/^\/\w*$/.test(v) || v === '/') return false;
@@ -12302,7 +12305,10 @@ function slashComplete() {
   inp.value = '/' + c.n + ' '; return true;
 }
 function sugUpdate() {
-  const box = $('llAiSug'), v = $('llAiTxt').value; if (!/^\/\w*$/.test(v)) { box.style.display = 'none'; return; }
+  const box = $('llAiSug'), v = $('llAiTxt').value;
+  { const mi = mcpMenu(v); if (mi) { box.innerHTML = ''; if (!mi.length) { box.style.display = 'none'; return; }
+    mi.forEach(c => { const b = document.createElement('button'); b.innerHTML = `<b>${esc(c.b)}</b><small>${esc(c.s)}</small>`; b.onclick = c.fn; box.appendChild(b); }); box.style.display = 'flex'; return; } }
+  if (!/^\/\w*$/.test(v)) { box.style.display = 'none'; return; }
   const q = v.slice(1).toLowerCase(), list = SLASH.filter(c => !q || c.n.startsWith(q) || c.a.some(a => a.startsWith(q)));
   box.innerHTML = ''; if (!list.length) { box.style.display = 'none'; return; }
   list.forEach(c => { const b = document.createElement('button'); b.innerHTML = `<b>/${c.n}</b><small>${esc(c.d)}</small>`; b.onclick = () => { const i = $('llAiTxt'); i.value = '/' + c.n + ' '; i.focus(); sugUpdate(); }; box.appendChild(b); });
@@ -12321,7 +12327,8 @@ async function handle(text, opt) {
   if (!opt?.again && YES.test(l) && lastReq) return handle(lastReq, { again: true });          // "do it" with nothing waiting: run my last request
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
-  if (/^(mcp|mcp tools|tools|show tools|tool list)$/.test(l)) return openMcp();
+  { const mm = text.match(/^mcp\b[,:]?\s*([\s\S]*)$/i); if (mm) return mcpRun(mm[1]); }
+  if (/^(tools|show tools|tool list)$/.test(l)) return openMcp();
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
   let ask = null, mode = cfg.mode, m, aiOnlyAsk = false, forceAI = false;
   if ((m = text.match(/^\/([\w?]+)\s*([\s\S]*)$/))) {
@@ -12334,7 +12341,7 @@ async function handle(text, opt) {
     else if (c.n === 'stop') { if (busy) stopAI(); return say('Stopped.', 'sys'); }
     else if (c.n === 'think') { const w = m[2].trim().toLowerCase(); return setThink(/^(off|0|no)$/.test(w) ? false : /^(on|1|yes)$/.test(w) ? true : !cfg.think, true); }
     else if (c.n === 'view') { const w = ['side', 'full', 'float'].includes(m[1].toLowerCase()) ? m[1].toLowerCase() : m[2].trim().toLowerCase(), nv = VIEWS.includes(w) ? w : VIEWS[(VIEWS.indexOf(cfg.view) + 1) % 3]; setView(nv); return say({ float: '◱ Floating window.', side: '◨ Right side panel, top to bottom.', full: '⛶ Full screen.' }[nv], 'sys'); }
-    else if (c.n === 'mcp') return openMcp();
+    else if (c.n === 'mcp') return /^tools$/i.test(m[1]) ? openMcp() : mcpRun(m[2]);
     else if (c.n === 'clear') return $('llAiClrBtn').click();
     else return say(HELP);
   } else if ((m = text.match(/^(?:gemma|ask (?:gemma|ai)|ai)\b[,:]?\s*([\s\S]*)$/i))) ask = m[1];
@@ -12506,6 +12513,61 @@ function welcome() {
 function mcpCount() { const m = MCP.meta(); return { on: m.filter(x => MCP.toolOn(x.n)).length, all: m.length }; }
 function updMcpBadge() { const b = $('llAiMcpBtn'); if (!b) return; const c = mcpCount(); b.textContent = MCP.master() ? `🔧 MCP · ${c.on}/${c.all}` : '🔧 MCP · off'; b.classList.toggle('off', !MCP.master()); }
 function closeMcp() { $('llMcp')?.classList.remove('show'); updMcpBadge(); }
+/* ---------- /mcp: pick a page or an action from a menu; the agent opens the page, reads its details, then does the work ---------- */
+const MCP_V1 = [['page', '📄', 'Open a page', 'go there and read its details'], ['create', '➕', 'Create', 'new task, habit, trade, note…'], ['edit', '✏️', 'Edit', 'change an existing item'], ['copy', '📋', 'Copy', 'duplicate an item'],
+  ['delete', '🗑️', 'Delete', 'remove an item (asks first)'], ['analyse', '📊', 'Analyse a page', 'performance and what to change'], ['settings', '🔧', 'Tool settings', 'turn tools and tabs on or off']];
+const MCP_SYN = { open: 'page', go: 'page', goto: 'page', add: 'create', new: 'create', change: 'edit', update: 'edit', modify: 'edit', duplicate: 'copy', clone: 'copy', remove: 'delete', analyze: 'analyse', review: 'analyse', setting: 'settings', tools: 'settings' };
+const mcpVerb = w => { w = String(w || '').toLowerCase(); w = MCP_SYN[w] || w; return MCP_V1.some(x => x[0] === w) ? w : ''; };
+function mcpMenu(v) {
+  const m = v.match(/^\/mcp(?:\s+([\s\S]*))?$/i); if (!m) return null;
+  const rest = m[1] || '', sp = /\s/.test(rest), first = rest.split(/\s+/)[0] || '', verb = mcpVerb(first), I = () => $('llAiTxt');
+  const go = c => () => { I().value = ''; sugUpdate(); handle('/mcp ' + c); };
+  if (!sp) {                                                       // first word: choose what to do (or type a page name)
+    const q = first.toLowerCase();
+    const out = MCP_V1.filter(x => !q || x[0].startsWith(q)).map(x => ({ b: x[1] + ' ' + x[2], s: x[3], fn: () => { if (x[0] === 'settings') { I().value = ''; sugUpdate(); return openMcp(); } I().value = '/mcp ' + x[0] + ' '; I().focus(); sugUpdate(); } }));
+    if (q) Object.keys(TABS).filter(k => k.startsWith(q) || tabLabel(k).startsWith(q)).slice(0, 6).forEach(k => out.push({ b: '📍 ' + cap1(tabLabel(k)), s: 'open this page', fn: go('page ' + k) }));
+    return out;
+  }
+  if (!verb || verb === 'settings') return [];
+  const words = rest.slice(first.length).trim().split(/\s+/).filter(Boolean); if (words.length > 1) return [];   // details are being typed: hide the menu
+  const q = (words[0] || '').toLowerCase();
+  if (verb === 'page' || verb === 'analyse') return Object.keys(TABS).filter(k => !['settings', 'log'].includes(k) && (!q || k.startsWith(q) || tabLabel(k).startsWith(q))).map(k => ({ b: '📍 ' + cap1(tabLabel(k)), s: pagePath(k), fn: go(verb + ' ' + k) }));
+  return Object.keys(ENT).filter(k => !q || k.startsWith(q) || ENT[k].n.startsWith(q)).map(k => ({ b: cap1(ENT[k].n), s: tabLabel(ENT[k].tab) + ' tab', fn: go(verb + ' ' + k) }));
+}
+function pageDetails(tab, ek) {                                     // step 1 of every /mcp job: open the page, then ask the tools for everything the model needs to know about it
+  const card = agentCard('Agent · opening ' + cap1(tabLabel(tab))), s1 = card.step('Open the ' + cap1(tabLabel(tab)) + ' tab');
+  try { switchTab(tab); s1.ok('📍 ' + pagePath(tab) + '\n(tap – at the top to shrink the chat and see the page)'); } catch (e) { s1.fail('Could not open the tab: ' + (e.message || e)); }
+  const calls = [['tab_info', { tab }], ['summary', { tab }]]; if (ek) calls.push(['schema', { entity: ek }], ['records', { entity: ek }]); const res = [];
+  calls.forEach(([n, a]) => { const st = card.step('Read ' + MCP.lbl(n, a)), t = MCP.run(n, a); if (/^(TOOL OFF|BLOCKED|Tool error)/.test(t)) st.fail(t); else { st.ok(t); res.push({ n, a, t }); } });
+  return { card, res };
+}
+async function mcpRun(rest) {
+  rest = String(rest || '').trim(); const set = v => { const x = $('llAiTxt'); x.value = v; x.focus(); sugUpdate(); };
+  if (!rest) return set('/mcp ');
+  const m = rest.match(/^(\w+)\b\s*([\s\S]*)$/), verb = m ? mcpVerb(m[1]) : '', body = verb ? m[2].trim() : rest;
+  if (verb === 'settings') return openMcp();
+  const tabIn = findTabIn(body), ekIn = entOf(body, false), extraOf = res => res.filter(x => x.n === 'summary' || x.n === 'records').map(x => x.t).join('\n').slice(0, 450);
+  if (verb === 'create' || verb === 'edit' || verb === 'copy' || verb === 'delete') {          // pick the item kind -> open its page -> the AI plans -> you approve
+    const ek = ekIn || TAB_ENT[tabIn] || TAB_ENT[activeTab()]; if (!ek) return set('/mcp ' + verb + ' ');
+    const E = ENT[ek], { card, res } = pageDetails(E.tab, ek), det = body.replace(new RegExp('\\b(?:' + E.al + ')\\b', 'ig'), ' ').replace(/\s+/g, ' ').trim();
+    if (cfg.route === 'rules') { card.finish('Page ready (Rules mode: no AI)'); return ({ create: startAdd, edit: startEdit, copy: startCopy, delete: startDelete })[verb](ek, det); }
+    return askLoad(() => MCP.act(`${{ create: 'add', edit: 'edit', copy: 'copy', delete: 'delete' }[verb]} ${E.n} ${det}`.trim(), { kind: 'action', data: true, ek, tab: E.tab }, { card, extra: extraOf(res) }), 'The AI will plan this on the ' + tabLabel(E.tab) + ' page, then you approve.');
+  }
+  const tab = tabIn || (ekIn && ENT[ekIn].tab);
+  if (!tab) {                                                       // no page named
+    if (verb) { if (body) say(`I could not find a page called "${body}". Pick one:`, 'sys'); return set('/mcp ' + verb + ' '); }
+    return askLoad(() => runAI(rest, cfg.mode, true), 'This goes to the AI model.');
+  }
+  const { card, res } = pageDetails(tab, TAB_ENT[tab] || null), tw = TABS[tab].split('|').map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const qn = body.replace(new RegExp('\\b(?:' + tw + '|page|tab)\\b', 'ig'), ' ').replace(/\s+/g, ' ').trim();
+  const q = verb === 'analyse' ? (qn || 'Analyse this page: how am I doing and what should I change?') : qn.length >= 4 ? qn : 'Give me a short briefing of this page: what is here, what stands out, and one next step.';
+  const K = mcpClassify(q); K.tab = tab; K.data = true;
+  if (K.kind === 'action') { K.ek = K.ek || TAB_ENT[tab]; if (cfg.route === 'rules') { card.finish('Page ready (Rules mode: no AI)'); return handle(q, { rule: true }); }
+    return askLoad(() => MCP.act(q, K, { card, extra: extraOf(res) }), 'The AI will plan this on the ' + tabLabel(tab) + ' page, then you approve.'); }
+  if (K.kind === 'general') K.kind = 'read'; if (verb === 'analyse' || qn.length < 4) K.kind = 'analysis';
+  if (cfg.route === 'rules') { card.finish('Page ready (Rules mode: no AI)'); return say(tabDossier(tab, true) || formatAnalysis(tab)); }
+  return askLoad(() => MCP.ask(q, cfg.mode, K, { card, pre: res }), 'The AI will read the ' + tabLabel(tab) + ' page.');
+}
 function openMcp() {
   const box = $('llAi'); if (!box) return;
   if (!box.classList.contains('open')) { box.classList.add('open'); try { syncDock(); checkCache(); } catch (e) {} }
