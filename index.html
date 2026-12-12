@@ -51,7 +51,13 @@
   L.stats = function () { var tot = 0, rows = []; Object.keys(C).forEach(function (k) { var n = (C[k] || '').length; tot += n; rows.push({ k: k.replace(/^lifeos2_/, ''), n: n }); }); rows.sort(function (a, b) { return b.n - a.n; }); return { mode: L.mode, total: tot, rows: rows, err: L.err, lastSave: L.lastSave }; };
 })();
 </script>
-<style>#lsxLoad{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#8a96aa;font:600 13px system-ui,sans-serif;letter-spacing:.3px}html.lsx-ready #lsxLoad{display:none}</style>
+<style>#lsxLoad{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#0b0e14;color:#8a96aa;font:600 13px system-ui,sans-serif;letter-spacing:.3px}html.lsx-ready #lsxLoad{display:none}
+/* Sheet Sync: Import from Sheet / Import Backup File / Wipe All Data stay on ONE row on desktop */
+@media (min-width:769px){
+  #page-settings .sync-io-row{flex-wrap:nowrap!important;gap:10px}
+  #page-settings .sync-io-row>.btn{white-space:nowrap;flex:0 1 auto}
+}
+</style>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2105,6 +2111,59 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
   #page-money .money-summary-card{min-width:0;overflow:hidden}
   #page-money .money-summary-card .stat-value{display:block;max-width:100%;overflow:hidden;white-space:nowrap}
 }
+
+/* ===== Settings: desktop layout = 3 independent columns (A: appearance/profile/backup, B: sync, C: storage/about) ===== */
+#page-settings .set-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+#page-settings .set-col>.settings-section{margin:0}
+@media (min-width:1000px){
+  .main:has(#page-settings.active){max-width:1880px}
+  #page-settings.active{display:grid;column-count:auto;column-gap:0;gap:14px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+    grid-template-areas:"hdr hdr" "a b" "c c"}
+  #page-settings>*{margin:0!important}
+  #page-settings>.section-header{grid-area:hdr}
+  #setColA{grid-area:a}#setColB{grid-area:b}
+  #setColC{grid-area:c;display:grid!important;grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (min-width:1500px){
+  #page-settings.active{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"hdr hdr hdr" "a b c";gap:16px}
+  #setColC{display:flex!important;flex-direction:column}
+}
+
+/* Settings: every card fills its column, so Storage and About line up exactly */
+#page-settings .set-col{align-items:stretch}
+#page-settings .set-col>.settings-section{width:100%!important;max-width:none!important;min-width:0;box-sizing:border-box;align-self:stretch;justify-self:stretch;margin:0!important}
+#page-settings #storageInfo,#page-settings #lsxCard{width:100%;min-width:0}
+@media (min-width:1000px) and (max-width:1499px){
+  #setColC{display:flex!important;flex-direction:row!important;gap:14px}
+  #setColC>.settings-section{flex:1 1 0}
+}
+
+/* Encryption ON/OFF switch next to the passphrase box */
+.enc-row{display:flex;align-items:center;gap:12px}
+.enc-row .form-input{flex:1 1 auto;min-width:0}
+.enc-switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;flex:0 0 auto;user-select:none}
+.enc-switch input{position:absolute;opacity:0;width:0;height:0}
+.enc-track{position:relative;width:36px;height:20px;border-radius:10px;background:var(--border,#334);transition:background .2s;flex:0 0 auto}
+.enc-track::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#8b93a5;transition:left .2s,background .2s}
+.enc-switch input:checked+.enc-track{background:var(--green,#22c55e)}
+.enc-switch input:checked+.enc-track::after{left:19px;background:#fff}
+.enc-switch input:focus-visible+.enc-track{outline:2px solid var(--accent,#3b82f6);outline-offset:2px}
+.enc-txt{font-size:11px;font-weight:700;min-width:24px;color:var(--text2)}
+.enc-switch input:checked~.enc-txt{color:var(--green,#22c55e)}
+
+/* Backup & Restore: Export / Import / Wipe = 3 equal buttons on ONE row on desktop */
+.bk-sub{display:block;font-size:10.5px;font-weight:500;opacity:.85;margin-top:1px}
+@media (min-width:769px){
+  #page-settings .bk-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;align-items:stretch}
+  #page-settings .bk-row>.btn{width:100%;min-width:0;padding:4px 10px;font-size:12px;line-height:1.15;white-space:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0}
+  #page-settings .bk-row .bk-sub{font-size:10px;margin-top:0;line-height:1.1}
+}
+
+/* Mobile: Export button = ordinary centred text, same font, wraps naturally to 2 lines: "Export Backup" / "(choose sections / year)" */
+@media (max-width:768px){
+  #page-settings .settings-section>.bk-row>.btn-primary{display:block!important;text-align:center;line-height:1.3}
+  #page-settings .settings-section>.bk-row>.btn-primary .bk-sub{display:inline;font-size:inherit;font-weight:inherit;opacity:1;margin:0}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -2882,6 +2941,7 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
     </div>
   </div>
 
+  <div class="set-col" id="setColA">
   <!-- Appearance -->
   <div class="settings-section">
     <div class="settings-title">🎨 Appearance</div>
@@ -2914,8 +2974,8 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
   <div class="settings-section">
     <div class="settings-title">💾 Backup & Restore</div>
     <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">All data is stored in this browser's localStorage. Export regularly — clearing browser data will erase everything. <b>Wipe All Data</b> here clears <b>this browser only</b>; your Google Sheet is not touched.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <button class="btn btn-primary" onclick="openBackupModal()">⬇️ Export Backup (choose sections / year)</button>
+    <div class="bk-row" style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="openBackupModal()">⬇️ Export Backup <small class="bk-sub">(choose sections / year)</small></button>
       <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ Import Backup</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
       <button class="btn btn-danger" onclick="wipeLocalData()">⚠️ Wipe All Data</button>
@@ -2923,6 +2983,8 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
   </div>
 
 
+  </div><!-- /setColA -->
+  <div class="set-col" id="setColB">
   <!-- Google Sheet Sync -->
   <div class="settings-section">
     <div class="settings-title">☁️ Google Sheet Sync</div>
@@ -2931,6 +2993,13 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
       <input class="form-input" id="sync-url" placeholder="https://script.google.com/macros/s/.../exec"></div>
     <div class="form-group"><label class="form-label">Secret token</label>
       <input class="form-input" id="sync-token" type="password" placeholder="same as TOKEN in Code.gs"></div>
+    <div class="form-group"><label class="form-label">🔐 Encryption passphrase <span id="encState" style="font-weight:400;color:var(--text2);"></span></label>
+      <div class="enc-row">
+        <input class="form-input" id="sync-pass" type="password" autocomplete="new-password" placeholder="min 8 characters, same on every device">
+        <label class="enc-switch" title="Encryption ON / OFF"><input type="checkbox" id="encToggle" onchange="encToggle(this.checked)"><span class="enc-track"></span><span class="enc-txt" id="encTxt">OFF</span></label>
+      </div>
+      <div style="margin-top:6px;"><button class="btn btn-ghost btn-sm" id="encForget" onclick="encForget()" style="display:none;">Forget passphrase</button></div>
+      <div style="font-size:11px;color:var(--text2);margin-top:6px;">Encrypted on this device before upload; the Sheet only stores scrambled text. Type the passphrase, then switch ON. Switch OFF to store readable text again. Read encrypted data in the Sheet via menu 🔐 LifeOS → Read encrypted data. Lost passphrase = data unrecoverable.</div></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
       <button class="btn btn-primary" onclick="syncConnect()">🔗 Save &amp; Connect</button>
       <button class="btn btn-ghost" onclick="syncCheck(true)">🔄 Sync Now</button>
@@ -2938,7 +3007,7 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
       <button class="btn btn-ghost" onclick="syncDisconnect()">Disconnect</button>
       <span id="syncStatus" style="font-size:12px;color:var(--text2);"></span>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border, rgba(255,255,255,0.08));">
+    <div class="sync-io-row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border, rgba(255,255,255,0.08));">
       <button class="btn btn-ghost" onclick="syncImportFromSheet()">⬇️ Import from Sheet</button>
       <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ Import Backup File</button>
       <button class="btn btn-danger" onclick="syncWipeSheet()">⚠️ Wipe All Data</button>
@@ -2952,6 +3021,8 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
   </div>
 
 
+  </div><!-- /setColB -->
+  <div class="set-col" id="setColC">
   <!-- Storage & performance (LSX panel draws into #storageInfo; About stays last) -->
   <div class="settings-section" id="storageInfoSection">
     <div class="settings-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
@@ -2966,6 +3037,7 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
     <div class="settings-title">ℹ️ About</div>
     <p style="font-size:13px;color:var(--text2);">Life Ledger — Fully offline, single-file, localStorage-backed personal diary, trading journal &amp; life-lessons tracker. Works on all browsers.</p>
   </div>
+  </div><!-- /setColC -->
 </div>
 
 <!-- ═══ MOTIVATION QUOTES ═══ -->
@@ -3009,6 +3081,7 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
           <option value="motivation">🔥 Motivation</option>
           <option value="discipline">⚡ Discipline</option>
           <option value="life">🌱 Life</option>
+          <option value="love">🥰 Love</option>
         </select>
       </div>
     </div>
@@ -3020,14 +3093,16 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
 
   <!-- Category filter -->
   <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-    <button class="btn btn-primary btn-sm" id="mot-cat-all" onclick="filterMotivation('all')" style="font-size:11px;">All</button>
-    <button class="btn btn-ghost btn-sm" id="mot-cat-psychology" onclick="filterMotivation('psychology')" style="font-size:11px;">🧠 Psychology</button>
-    <button class="btn btn-ghost btn-sm" id="mot-cat-trading" onclick="filterMotivation('trading')" style="font-size:11px;">📈 Trading</button>
-    <button class="btn btn-ghost btn-sm" id="mot-cat-mindset" onclick="filterMotivation('mindset')" style="font-size:11px;">💡 Mindset</button>
-    <button class="btn btn-ghost btn-sm" id="mot-cat-risk" onclick="filterMotivation('risk')" style="font-size:11px;">🛡️ Risk</button>
-    <button class="btn btn-ghost btn-sm" id="mot-cat-motivation" onclick="filterMotivation('motivation')" style="font-size:11px;">🔥 Motivation</button>
-    <button class="btn btn-ghost btn-sm" id="mot-cat-discipline" onclick="filterMotivation('discipline')" style="font-size:11px;">⚡ Discipline</button>
-    <button class="btn btn-ghost btn-sm" id="mot-cat-life" onclick="filterMotivation('life')" style="font-size:11px;">🌱 Life</button>
+    <button class="btn btn-ghost btn-sm" id="mot-cat-toggle" onclick="toggleMotChips()" style="font-size:11px;">🙈 Hide</button>
+    <button class="btn btn-primary btn-sm" data-motchip="1" id="mot-cat-all" onclick="filterMotivation('all')" style="font-size:11px;">All</button>
+    <button class="btn btn-ghost btn-sm" data-motchip="1" id="mot-cat-psychology" onclick="filterMotivation('psychology')" style="font-size:11px;">🧠 Psychology</button>
+    <button class="btn btn-ghost btn-sm" data-motchip="1" id="mot-cat-trading" onclick="filterMotivation('trading')" style="font-size:11px;">📈 Trading</button>
+    <button class="btn btn-ghost btn-sm" data-motchip="1" id="mot-cat-mindset" onclick="filterMotivation('mindset')" style="font-size:11px;">💡 Mindset</button>
+    <button class="btn btn-ghost btn-sm" data-motchip="1" id="mot-cat-risk" onclick="filterMotivation('risk')" style="font-size:11px;">🛡️ Risk</button>
+    <button class="btn btn-ghost btn-sm" data-motchip="1" id="mot-cat-motivation" onclick="filterMotivation('motivation')" style="font-size:11px;">🔥 Motivation</button>
+    <button class="btn btn-ghost btn-sm" data-motchip="1" id="mot-cat-discipline" onclick="filterMotivation('discipline')" style="font-size:11px;">⚡ Discipline</button>
+    <button class="btn btn-ghost btn-sm" data-motchip="1" id="mot-cat-life" onclick="filterMotivation('life')" style="font-size:11px;">🌱 Life</button>
+    <button class="btn btn-ghost btn-sm" data-motchip="1" id="mot-cat-love" onclick="filterMotivation('love')" style="font-size:11px;">🥰 Love</button>
   </div>
 
   <!-- Quote grid -->
@@ -5364,11 +5439,11 @@ let motivationCatFilter = 'all';
 
 const QUOTE_CATEGORY_LABELS = {
   psychology: 'Psychology', trading: 'Trading Rule', mindset: 'Mindset',
-  risk: 'Risk Management', motivation: 'Motivation', discipline: 'Discipline', life: 'Life'
+  risk: 'Risk Management', motivation: 'Motivation', discipline: 'Discipline', life: 'Life', love: 'Love'
 };
 const QUOTE_CATEGORY_COLORS = {
   psychology: '#a855f7', trading: '#3b82f6', mindset: '#14b8a6',
-  risk: '#ef4444', motivation: '#f59e0b', discipline: '#22c55e', life: '#ec4899'
+  risk: '#ef4444', motivation: '#f59e0b', discipline: '#22c55e', life: '#ec4899', love: '#f43f5e'
 };
 
 function saveMotivationQuote() {
@@ -5519,10 +5594,17 @@ function openAddMotivation() {
   document.getElementById('set-new-motivation')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
+function toggleMotChips(force) {      // Hide / Show the whole category bar (the quotes below stay exactly as filtered)
+  const t = document.getElementById('mot-cat-toggle'); if (!t) return;
+  const hide = typeof force === 'boolean' ? force : t.dataset.hidden !== '1';
+  [...t.parentElement.children].forEach(b => { if (b !== t) b.style.display = hide ? 'none' : ''; });
+  t.dataset.hidden = hide ? '1' : '0'; t.textContent = hide ? '👁 Show' : '🙈 Hide';
+  try { localStorage.setItem('motChipsHidden', hide ? '1' : '0'); } catch (e) {}
+}
 function filterMotivation(cat) {
   motivationCatFilter = cat;
   // Update filter button styles
-  ['all','psychology','trading','mindset','risk','motivation','discipline','life'].forEach(c => {
+  ['all','psychology','trading','mindset','risk','motivation','discipline','life','love'].forEach(c => {
     const btn = document.getElementById('mot-cat-' + c);
     if (btn) btn.className = c === cat ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
     if (btn) btn.style.fontSize = '11px';
@@ -5531,6 +5613,7 @@ function filterMotivation(cat) {
 }
 
 function renderMotivationPage() {
+  try { const t = document.getElementById('mot-cat-toggle'); if (t && t.dataset.hidden == null) toggleMotChips(localStorage.getItem('motChipsHidden') === '1'); } catch (e) {}
   const quotes = DB.get('motivationQuotes');
   // Stats
   const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
@@ -5556,7 +5639,7 @@ function renderMotivationPageList() {
     const cat = q.category || 'psychology';
     const catLabel = QUOTE_CATEGORY_LABELS[cat] || cat;
     const catColor = QUOTE_CATEGORY_COLORS[cat] || 'var(--accent)';
-    const catIcon = { psychology:'🧠', trading:'📈', mindset:'💡', risk:'🛡️', motivation:'🔥', discipline:'⚡', life:'🌱' }[cat] || '✨';
+    const catIcon = { psychology:'🧠', trading:'📈', mindset:'💡', risk:'🛡️', motivation:'🔥', discipline:'⚡', life:'🌱', love:'🥰' }[cat] || '✨';
     return `
     <div data-id="${q.id}" style="padding:16px;border-radius:12px;border:1px solid var(--border);background:var(--bg3);display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;transition:transform 0.2s,box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 24px rgba(0,0,0,0.2)'" onmouseout="this.style.transform='';this.style.boxShadow=''">
       <div style="position:absolute;top:0;right:0;width:80px;height:80px;background:radial-gradient(circle,${catColor}11,transparent 70%);pointer-events:none;"></div>
@@ -8479,10 +8562,11 @@ function renderChecklists() {
   document.getElementById('clPeriods').innerHTML = Object.keys(CL_PERIODS).map(p => `<button class="lx-pill ${clView.period === p ? 'active' : ''}" onclick="clSetView({period:'${p}'})">${CL_PERIODS[p]}</button>`).join('');
   document.getElementById('clNav').innerHTML = `
     <button class="btn btn-ghost btn-sm" onclick="clNavigate(-1)">◀</button>
-    <div style="font-weight:700;font-size:14px;min-width:200px;text-align:center;">${escHtml(clLabel(clView.period, clView.anchor))}${isNow ? ' <span class="lx-chip" style="color:var(--green);">current</span>' : ''}</div>
+    <div style="font-weight:700;font-size:14px;min-width:200px;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px;"><span>${escHtml(clLabel(clView.period, clView.anchor))}${isNow ? ' <span class="lx-chip" style="color:var(--green);">current</span>' : ''}</span>
+      <span style="position:relative;display:inline-flex;"><button type="button" class="btn btn-ghost btn-sm" title="Pick a date" aria-label="Pick a date" style="padding:2px 7px;line-height:1;font-size:14px;" onclick="const i=document.getElementById('clPickDate');try{i.showPicker()}catch(e){i.focus();i.click()}">📅</button>
+        <input id="clPickDate" type="date" tabindex="-1" aria-hidden="true" value="${clView.anchor}" style="position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;" onchange="if(this.value)clSetView({anchor:this.value})"></span></div>
     <button class="btn btn-ghost btn-sm" onclick="clNavigate(1)">▶</button>
-    <button class="btn btn-ghost btn-sm" onclick="clNavigate(0)">Today</button>
-    <input class="form-input cl-datepick" type="date" value="${clView.anchor}" style="width:150px;padding:4px 8px;" onchange="if(this.value)clSetView({anchor:this.value})">`;
+    <button class="btn btn-ghost btn-sm" onclick="clNavigate(0)">Today</button>`;
 
   const docs = clDocs(clView.kind, clView.period, key);
   const box = document.getElementById('clList');
@@ -10292,8 +10376,62 @@ function syncPrepare(d) {
   return d;
 }
 // talk to the Apps Script; gives clear errors instead of silent failures
+/* ── End-to-end encryption for Sheet sync (AES-256-GCM, key from your passphrase via PBKDF2). The passphrase never leaves this device. ── */
+const ENC = {
+  pass() { try { return localStorage.getItem('losync_pass') || ''; } catch (e) { return ''; } },
+  on() { try { return !!this.pass() && localStorage.getItem('losync_encon') !== '0'; } catch (e) { return false; } },
+  keys: {},
+  b64(u) { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); },
+  unb64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); },
+  need() { if (!(window.crypto && crypto.subtle)) throw new Error('Encryption needs https (open the app from its https address)'); },
+  async key(saltB64) {
+    this.need(); const id = saltB64 + '|' + this.pass(); if (this.keys[id]) return this.keys[id];
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(this.pass()), 'PBKDF2', false, ['deriveKey']);
+    return this.keys[id] = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: this.unb64(saltB64), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  },
+  salt() { let s = localStorage.getItem('losync_salt'); if (!s) { s = this.b64(crypto.getRandomValues(new Uint8Array(16))); localStorage.setItem('losync_salt', s); } return s; },
+  async enc(data) {
+    const salt = this.salt(), iv = crypto.getRandomValues(new Uint8Array(12)), k = await this.key(salt);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(JSON.stringify(data))));
+    return { _enc: 1, v: 1, alg: 'AES-256-GCM/PBKDF2-SHA256-250k', salt, iv: this.b64(iv), ct: this.b64(ct) };
+  },
+  async dec(env) {
+    if (!this.pass()) throw new Error('Sheet data is encrypted: enter your passphrase in Settings and switch Encryption ON first');
+    try { const k = await this.key(env.salt);
+      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: this.unb64(env.iv) }, k, this.unb64(env.ct)))); }
+    catch (e) { throw new Error('Wrong passphrase (or the encrypted data is damaged)'); }
+  }
+};
+function encToggle(want) {                     // the ON / OFF switch in Settings
+  const el = document.getElementById('sync-pass'), typed = (el && el.value || '').trim();
+  if (want) {
+    const v = typed || ENC.pass();
+    if (v.length < 8) { encUI(); return alert('Type a passphrase of at least 8 characters first (a short sentence is best), then switch ON.'); }
+    if (!ENC.pass() && !confirm('Encrypt the Sheet with this passphrase?\n\nUse the SAME passphrase on every device. If you lose it the Sheet data cannot be recovered (keep a JSON backup).')) return encUI();
+    try { localStorage.setItem('losync_pass', v); localStorage.setItem('losync_encon', '1'); } catch (e) { return alert('Could not save on this device'); }
+    ENC.keys = {}; showToast('🔐 Encryption ON: re-uploading encrypted…');
+  } else {
+    if (!confirm('Switch encryption OFF?\n\nYour data will be uploaded to the Sheet as readable text again. The passphrase stays remembered on this device so you can switch back ON without typing it.')) return encUI();
+    try { localStorage.setItem('losync_encon', '0'); } catch (e) {}
+    showToast('🔓 Encryption OFF: re-uploading readable…');
+  }
+  localStorage.setItem('losync_dirty', '1'); encUI(); syncPush();
+}
+function encForget() {
+  if (!confirm('Forget the saved passphrase on this device? (The Sheet stays as it is. If it is encrypted you will need to type the passphrase again to read it.)')) return;
+  localStorage.removeItem('losync_pass'); localStorage.removeItem('losync_encon'); ENC.keys = {}; encUI();
+}
+function encUI() {
+  const on = ENC.on(), e = document.getElementById('encState'), t = document.getElementById('encToggle'), p = document.getElementById('sync-pass');
+  if (e) e.textContent = on ? '🔐 ON: Sheet holds scrambled text' : (ENC.pass() ? '🔓 OFF (passphrase remembered)' : '🔓 OFF: Sheet holds readable text');
+  if (t) t.checked = on;
+  const tx = document.getElementById('encTxt'); if (tx) tx.textContent = on ? 'ON' : 'OFF';
+  if (p && ENC.pass()) p.value = '';
+  const f = document.getElementById('encForget'); if (f) f.style.display = ENC.pass() ? '' : 'none';
+}
 async function syncCall(method, payload) {
   let r, txt;
+  if (method !== 'GET' && payload && payload.data && ENC.on()) payload = Object.assign({}, payload, { data: await ENC.enc(payload.data) });
   try {
   if (method === 'GET') {
     r = await fetch(SYNC.url() + '?token=' + encodeURIComponent(SYNC.token()) + '&since=' + (payload.since || 0) + (payload.action ? '&action=' + encodeURIComponent(payload.action) : '') + '&_=' + Date.now(), { cache: 'no-store' });
@@ -10307,6 +10445,7 @@ async function syncCall(method, payload) {
     throw new Error('Script did not return JSON. Check Web App URL & deploy as "Anyone" access (New version).');
   }
   if (!j.ok) throw new Error(j.error || 'unknown script error');
+  if (j.data && j.data._enc) j.data = await ENC.dec(j.data);       // encrypted Sheet: decrypt here (needs your passphrase)
   return j;
 }
 function syncStatus(m) {
@@ -10727,7 +10866,7 @@ async function syncRestoreBackup() {
   } catch (e) {}
   syncStatus(SYNC.on() ? '' : 'Not connected');
   const u = document.getElementById('sync-url'), t = document.getElementById('sync-token');
-  if (u) u.value = SYNC.url(); if (t) t.value = SYNC.token();
+  if (u) u.value = SYNC.url(); if (t) t.value = SYNC.token(); encUI();
   setTimeout(() => { SYNC.ready = true; }, 2000);
   if (SYNC.on()) syncCheck();
   document.addEventListener('visibilitychange', () => {
@@ -13562,16 +13701,18 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   let busy = false;
   const mo = new MutationObserver(() => run());
   const fits = el => el.scrollWidth <= el.clientWidth + 1;
-  const shrink = el => { for (let f = 22; f >= 11; f--) { el.style.fontSize = f + 'px'; if (fits(el)) return true; } return false; };
+  const shrink = (el, st) => { for (let f = st || 22; f >= 11; f--) { el.style.fontSize = f + 'px'; if (fits(el)) return true; } return false; };
   function one(el) {
     const cur = el.textContent;
     if (cur !== el.dataset.short) el.dataset.full = cur;
     const full = el.dataset.full;
     el.textContent = full; el.style.fontSize = ''; el.removeAttribute('title'); delete el.dataset.short; cap(el, null);
-    if (!mq.matches || !el.clientWidth) return;
+    if (!el.clientWidth) return;
+    const desk = !mq.matches, st = desk ? Math.round(parseFloat(getComputedStyle(el).fontSize)) || 28 : 22;
+    if (desk && fits(el)) return;                          // desktop: amounts that fit stay exactly as they are
     const c = compact(full);
-    if (c !== full) { el.dataset.short = c; el.textContent = c; el.title = full; shrink(el); cap(el, full); return; }   // lakhs / crores: short value big, exact amount small below
-    shrink(el);
+    if (c !== full) { el.dataset.short = c; el.textContent = c; el.title = full; shrink(el, st); cap(el, full); return; }   // lakhs / crores: short value big, exact amount small below (phone AND desktop)
+    shrink(el, st);
   }
   function run() { if (busy) return; busy = true; mo.disconnect();
     try { IDS.forEach(id => { const el = document.getElementById(id); if (el) one(el); }); } catch (e) {}
