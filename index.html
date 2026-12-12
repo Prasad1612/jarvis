@@ -1721,6 +1721,7 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 }
 /* categories manager */
 .cm-open{margin-top:6px}
+option[data-manage]{color:var(--accent);font-weight:700}
 .sw-item{-webkit-touch-callout:none}
 .sw-hint{font-size:10px;font-weight:500;color:var(--text3);margin-left:6px}
 #sw-all-list{min-height:20px}
@@ -9624,7 +9625,7 @@ function applyCats() {
   qc.forEach(c => { QUOTE_CATEGORY_LABELS[c.key] = labelOf(c); QUOTE_CATEGORY_COLORS[c.key] = c.color || '#6366f1'; });
   Object.keys(SW_LABEL).forEach(k => { if (!(k in SW0)) { delete SW_LABEL[k]; delete SW_ICON[k]; } });
   customOf('strengths').forEach(c => { SW_LABEL[c.key] = c.label; SW_ICON[c.key] = c.icon || '📌'; });
-  const fill = (sel, sc, withAll) => { const s = typeof sel === 'string' ? $(sel) : sel; if (!s) return; const keep = s.value; $$('option[data-custom]', s).forEach(o => o.remove()); customOf(sc).forEach(c => { const o = document.createElement('option'); o.value = c.key; o.textContent = labelOf(c); o.dataset.custom = '1'; s.appendChild(o); }); if ($$('option', s).some(o => o.value === keep)) s.value = keep; };
+  const fill = (sel, sc, withAll) => { const s = typeof sel === 'string' ? $(sel) : sel; if (!s) return; const keep = s.value; $$('option[data-custom]', s).forEach(o => o.remove()); customOf(sc).forEach(c => { const o = document.createElement('option'); o.value = c.key; o.textContent = labelOf(c); o.dataset.custom = '1'; s.appendChild(o); }); const mo = s.querySelector('option[data-manage]'); if (mo) s.appendChild(mo); if ($$('option', s).some(o => o.value === keep)) s.value = keep; };
   fill('mot-category', 'quotes'); fill('l-category', 'learning'); fill('learningFilter', 'learning'); fill('r-type', 'rules'); fill('sw-category', 'strengths'); fill('sw-filter-cat', 'strengths');
   const all = $('mot-cat-all'); if (all) { const box = all.parentElement; $$('[data-custom]', box).forEach(b => b.remove()); qc.forEach(c => { const b = document.createElement('button'); b.className = 'btn btn-ghost btn-sm'; b.id = 'mot-cat-' + c.key; b.dataset.custom = '1'; b.style.fontSize = '11px'; b.textContent = labelOf(c); b.onclick = () => filterMotivation(c.key); box.appendChild(b); }); }
 }
@@ -9649,7 +9650,14 @@ function openCats(sc) {
 }
 function refreshAll() { ['renderMotivationPage', 'renderMotivationPageList', 'renderLearnings', 'renderReminders', 'renderStrengths'].forEach(f => { try { window[f](); } catch (e) {} }); }
 safe('cats', () => {
-  const add = (afterSel, sc) => { const s = $(afterSel); if (!s || s.parentElement.querySelector('.cm-open[data-sc="' + sc + '"]')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost btn-sm cm-open'; b.dataset.sc = sc; b.textContent = '＋ ⚙️ Categories'; b.title = 'Create, edit or delete categories'; b.onclick = () => openCats(sc); let w = s.parentElement; if (!w.classList.contains('cm-row')) { w = document.createElement('div'); w.className = 'cm-row'; s.parentNode.insertBefore(w, s); w.appendChild(s); } w.appendChild(b); };
+  const add = (selId, sc) => { const s = $(selId); if (!s || s.querySelector('option[data-manage]')) return;
+    const o = document.createElement('option'); o.value = '__manage__'; o.textContent = '＋ Add category'; o.dataset.manage = '1'; o.style.color = 'var(--accent)'; o.style.fontWeight = '700'; o.title = 'Create, edit or delete categories'; s.appendChild(o);
+    s.dataset.prev = s.value === '__manage__' ? '' : s.value;
+    const remember = () => { if (s.value !== '__manage__') s.dataset.prev = s.value; };
+    s.addEventListener('focus', remember);
+    s.addEventListener('change', e => { if (s.value !== '__manage__') { remember(); return; }
+      e.stopImmediatePropagation(); const p = s.dataset.prev;
+      s.value = (p && Array.from(s.options).some(x => x.value === p)) ? p : s.options[0].value; openCats(sc); }, true); };
   add('mot-category', 'quotes'); add('learningFilter', 'learning'); add('l-category', 'learning'); add('r-type', 'rules'); add('sw-category', 'strengths'); add('sw-filter-cat', 'strengths');
   applyCats();
   wrap('renderLearnings', () => { const cs = customOf('learning'); if (!cs.length) return; $$('#learningList .learning-item span[style*="color"]').forEach(sp => { const m = sp.textContent.trim().replace(/^⬤\s*/, ''), c = cs.find(x => x.key === m); if (c) { sp.textContent = '⬤ ' + labelOf(c); sp.style.color = c.color; } }); });
