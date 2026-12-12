@@ -1721,6 +1721,9 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 }
 /* categories manager */
 .cm-open{margin-top:6px}
+.sw-item{-webkit-touch-callout:none}
+.sw-hint{font-size:10px;font-weight:500;color:var(--text3);margin-left:6px}
+#sw-all-list{min-height:20px}
 .cm-overlay{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px}
 .cm-box{width:min(440px,100%);max-height:88vh;overflow:auto;background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .cm-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:15px}
@@ -2953,18 +2956,18 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
   <!-- Two Column: Strengths / Weaknesses -->
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
     <div class="card">
-      <div style="font-weight:700;font-size:14px;color:var(--green);margin-bottom:10px;">✅ My Strengths</div>
+      <div style="font-weight:700;font-size:14px;color:var(--green);margin-bottom:10px;">✅ My Strengths <span class="sw-hint">↕ Long-press &amp; drag to reorder</span></div>
       <div id="sw-strengths-list"></div>
     </div>
     <div class="card">
-      <div style="font-weight:700;font-size:14px;color:var(--red);margin-bottom:10px;">⚠️ Areas to Improve</div>
+      <div style="font-weight:700;font-size:14px;color:var(--red);margin-bottom:10px;">⚠️ Areas to Improve <span class="sw-hint">↕ Long-press &amp; drag to reorder</span></div>
       <div id="sw-weaknesses-list"></div>
     </div>
   </div>
 
   <!-- Action Plan -->
   <div class="card">
-    <div style="font-weight:700;font-size:14px;color:var(--text);margin-bottom:10px;">🗂️ All Entries</div>
+    <div style="font-weight:700;font-size:14px;color:var(--text);margin-bottom:10px;">🗂️ All Entries <span class="sw-hint">↕ Long-press &amp; drag to reorder</span></div>
     <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
       <select class="form-select" style="width:auto;padding:6px 12px;" id="sw-filter-type" onchange="renderStrengths()">
         <option value="all">All Types</option>
@@ -6769,6 +6772,48 @@ function renderHabits() {
         return `<div style="height:36px;border-radius:6px;background:${col};opacity:${0.25+pct*0.75};display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;" title="${d}: ${done}/${habits.length}">${done||''}</div>`;
       }).join('')}
     </div>`;
+
+  // Weekly summary + 5-week heatmap + insights (fills the card so it lines up with Streaks)
+  const keyBack = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+  const dayPct = last7.map(d => habits.length ? habits.filter(h => h.completions?.[d]).length / habits.length : 0);
+  const avg7 = Math.round(dayPct.reduce((a, b) => a + b, 0) / 7 * 100);
+  const perfect = dayPct.filter(p => p >= 1).length;
+  const bestStreak = Math.max(0, ...habits.map(h => getStreak(h)));
+  const tile = (v, l, c) => `<div style="background:var(--bg4);border-radius:8px;padding:8px 4px;text-align:center;min-width:0;"><div style="font-family:var(--mono);font-size:16px;font-weight:700;color:${c};">${v}</div><div style="font-size:9.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;margin-top:2px;">${l}</div></div>`;
+  const lbl = t => `<div style="font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin:14px 0 8px;">${t}</div>`;
+
+  // 5-week heatmap, columns Su..Sa, last cell row ends on this week's Saturday
+  const dow = new Date(today).getDay(), span = 34 - (6 - dow);
+  const wkDays = []; for (let i = 0; i < 35; i++) { const back = span - i; wkDays.push(back < 0 ? null : keyBack(back)); }
+  const heat = wkDays.map(d => {
+    if (!d) return '<div style="height:20px;border-radius:5px;"></div>';
+    const done = habits.filter(h => h.completions?.[d]).length, pct = habits.length ? done / habits.length : 0;
+    const col = pct >= 0.8 ? 'var(--green)' : pct >= 0.5 ? 'var(--yellow)' : pct > 0 ? 'var(--orange)' : 'var(--bg4)';
+    return `<div style="height:20px;border-radius:5px;background:${col};opacity:${pct ? 0.35 + pct * 0.65 : 1};${d === today ? 'outline:2px solid var(--accent);outline-offset:1px;' : ''}" title="${d}: ${done}/${habits.length}"></div>`;
+  }).join('');
+
+  // insights over the last 30 days
+  const last30 = []; for (let i = 0; i < 30; i++) last30.push(keyBack(i));
+  const rate = h => last30.filter(d => h.completions?.[d]).length / 30;
+  const ranked = [...habits].sort((a, b) => rate(b) - rate(a));
+  const wdNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], wdSum = Array(7).fill(0), wdCnt = Array(7).fill(0);
+  wkDays.forEach(d => { if (!d) return; const w = new Date(d).getDay(); wdCnt[w]++; wdSum[w] += habits.filter(h => h.completions?.[d]).length / habits.length; });
+  const wdAvg = wdSum.map((v, i) => wdCnt[i] ? v / wdCnt[i] : -1), bestW = wdAvg.indexOf(Math.max(...wdAvg)), worstW = wdAvg.indexOf(Math.min(...wdAvg.filter(v => v >= 0)));
+  const irow = (ic, t, name, val, c) => `<div style="display:flex;align-items:center;gap:8px;padding:8px;border-radius:7px;background:var(--bg4);margin-bottom:6px;"><span style="flex:0 0 auto;">${ic}</span><div style="flex:1;min-width:0;"><div style="font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;">${t}</div><div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</div></div><span style="flex:0 0 auto;font-family:var(--mono);font-size:13px;font-weight:700;color:${c};">${val}</span></div>`;
+  const hasAny = habits.some(h => last30.some(d => h.completions?.[d]));
+  const insights = !hasAny ? '' : (
+    irow('🏆', 'Strongest habit · 30 days', escHtml(ranked[0].name), Math.round(rate(ranked[0]) * 100) + '%', 'var(--green)') +
+    (habits.length > 1 ? irow('🎯', 'Needs attention · 30 days', escHtml(ranked[ranked.length - 1].name), Math.round(rate(ranked[ranked.length - 1]) * 100) + '%', 'var(--red)') : '') +
+    irow('📅', 'Best weekday', wdNames[bestW], Math.round(wdAvg[bestW] * 100) + '%', 'var(--accent)') +
+    (worstW >= 0 && worstW !== bestW ? irow('😴', 'Weakest weekday', wdNames[worstW], Math.round(wdAvg[worstW] * 100) + '%', 'var(--yellow)') : ''));
+
+  document.getElementById('habitWeekGrid').insertAdjacentHTML('beforeend', `
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 0;">
+      ${tile(score + '%', 'Today', 'var(--accent)')}${tile(avg7 + '%', '7-day avg', 'var(--green)')}${tile(perfect, 'Perfect days', 'var(--yellow)')}${tile(bestStreak + 'd', 'Best streak', 'var(--orange)')}
+    </div>
+    ${lbl('Last 5 weeks')}
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">${heat}</div>
+    ${insights ? lbl('Insights') + insights : ''}`);
 }
 
 // ══════ LEARNINGS ══════
@@ -8111,13 +8156,13 @@ function renderStrengths() {
   if (document.getElementById('sw-mastered-count')) document.getElementById('sw-mastered-count').textContent = mastered.length;
 
   // Render two-column
-  const catIcons = {trading:'📈',mindset:'🧠',discipline:'🎯',technical:'⚙️',emotional:'❤️',social:'🤝',financial:'💰',health:'🏃',other:'📌'};
+  const catIcons = SW_ICON;
   const renderCard = (s, color) => `
-    <div style="background:var(--bg4);border-radius:8px;padding:10px;margin-bottom:8px;border-left:3px solid ${color};">
+    <div class="sw-item" data-id="${s.id}" style="background:var(--bg4);border-radius:8px;padding:10px;margin-bottom:8px;border-left:3px solid ${color};">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;">
         <div>
           <div style="font-weight:700;font-size:13px;">${catIcons[s.category]||'📌'} ${escHtml(s.title)}</div>
-          <div style="font-size:11px;color:var(--text3);margin-top:2px;">${s.category} · ${s.status} · Rating: ${s.rating}/10</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px;">${escHtml(SW_LABEL[s.category] || s.category)} · ${s.status} · Rating: ${s.rating}/10</div>
         </div>
         <div style="display:flex;gap:4px;">
           <button class="btn btn-ghost btn-sm" onclick="openEditSW('${s.id}')">✏️</button>
@@ -8167,7 +8212,7 @@ function renderSWRadar(items) {
   document.querySelectorAll('#swModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
 
   // categories: the 6 core ones always, plus any other category that has data
-  const cats = SW_CORE.concat(['social','health','other'].filter(c => items.some(x => x.category === c)));
+  const cats = SW_CORE.concat(['social','health','other'].concat(typeof customOf === 'function' ? customOf('strengths').map(c => c.key) : []).filter(c => items.some(x => x.category === c)));
   const avg = (c, type) => {
     const rel = items.filter(x => x.category === c && x.type === type);
     return rel.length ? rel.reduce((a, x) => a + (x.rating || 5), 0) / rel.length : null;   // 0-10, null = no data
@@ -9567,6 +9612,8 @@ const CM = {
   learning: { title: 'Learning categories', def: 'other', built: [['market', 'Market & Trading'], ['strategy', 'Strategy'], ['psychology', 'Trading Psychology'], ['personal', 'Personal Development'], ['other', 'Other']].map(a => ({ key: a[0], label: a[1] })), items: () => DB.get('learnings'), field: l => l.category, fix: (l, k) => { l.category = k; }, store: 'learnings' },
   rules: { title: 'Rule categories', def: 'rule', built: [['risk', 'Risk Management'], ['money', 'Money Management'], ['psych', 'Psychology'], ['rule', 'Trading Rule']].map(a => ({ key: a[0], label: a[1] })), items: () => DB.get('reminders'), field: r => r.type, fix: (r, k) => { r.type = k; }, store: 'reminders' }
 };
+CM.strengths = { title: 'Strength & weakness categories', def: 'other', built: Object.keys(SW_LABEL).map(k => ({ key: k, label: SW_LABEL[k] })), items: () => DB.get('strengths'), field: x => x.category, fix: (x, k) => { x.category = k; }, store: 'strengths' };
+const SW0 = Object.assign({}, SW_LABEL);
 const customOf = sc => (DB.getObj('customCats', {})[sc] || []);
 const saveCustom = (sc, list) => { const o = DB.getObj('customCats', {}); o[sc] = list; DB.set('customCats', o); dirty(); };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cat';
@@ -9575,8 +9622,10 @@ function applyCats() {
   const qc = customOf('quotes');
   Object.keys(QUOTE_CATEGORY_LABELS).forEach(k => { if (!(k in QB0)) { delete QUOTE_CATEGORY_LABELS[k]; delete QUOTE_CATEGORY_COLORS[k]; } });
   qc.forEach(c => { QUOTE_CATEGORY_LABELS[c.key] = labelOf(c); QUOTE_CATEGORY_COLORS[c.key] = c.color || '#6366f1'; });
+  Object.keys(SW_LABEL).forEach(k => { if (!(k in SW0)) { delete SW_LABEL[k]; delete SW_ICON[k]; } });
+  customOf('strengths').forEach(c => { SW_LABEL[c.key] = c.label; SW_ICON[c.key] = c.icon || '📌'; });
   const fill = (sel, sc, withAll) => { const s = typeof sel === 'string' ? $(sel) : sel; if (!s) return; const keep = s.value; $$('option[data-custom]', s).forEach(o => o.remove()); customOf(sc).forEach(c => { const o = document.createElement('option'); o.value = c.key; o.textContent = labelOf(c); o.dataset.custom = '1'; s.appendChild(o); }); if ($$('option', s).some(o => o.value === keep)) s.value = keep; };
-  fill('mot-category', 'quotes'); fill('l-category', 'learning'); fill('learningFilter', 'learning'); fill('r-type', 'rules');
+  fill('mot-category', 'quotes'); fill('l-category', 'learning'); fill('learningFilter', 'learning'); fill('r-type', 'rules'); fill('sw-category', 'strengths'); fill('sw-filter-cat', 'strengths');
   const all = $('mot-cat-all'); if (all) { const box = all.parentElement; $$('[data-custom]', box).forEach(b => b.remove()); qc.forEach(c => { const b = document.createElement('button'); b.className = 'btn btn-ghost btn-sm'; b.id = 'mot-cat-' + c.key; b.dataset.custom = '1'; b.style.fontSize = '11px'; b.textContent = labelOf(c); b.onclick = () => filterMotivation(c.key); box.appendChild(b); }); }
 }
 function openCats(sc) {
@@ -9598,10 +9647,10 @@ function openCats(sc) {
     saveCustom(sc, cu); applyCats(); refreshAll(); toast(edit ? 'Category updated' : 'Category saved', 'success'); reset(); draw(); };
   cn.onclick = reset; ov.querySelector('.cm-close').onclick = () => ov.remove(); ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); }); draw(); setTimeout(() => nm.focus(), 50);
 }
-function refreshAll() { ['renderMotivationPage', 'renderMotivationPageList', 'renderLearnings', 'renderReminders'].forEach(f => { try { window[f](); } catch (e) {} }); }
+function refreshAll() { ['renderMotivationPage', 'renderMotivationPageList', 'renderLearnings', 'renderReminders', 'renderStrengths'].forEach(f => { try { window[f](); } catch (e) {} }); }
 safe('cats', () => {
   const add = (afterSel, sc) => { const s = $(afterSel); if (!s || s.parentElement.querySelector('.cm-open[data-sc="' + sc + '"]')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost btn-sm cm-open'; b.dataset.sc = sc; b.textContent = '＋ ⚙️ Categories'; b.title = 'Create, edit or delete categories'; b.onclick = () => openCats(sc); let w = s.parentElement; if (!w.classList.contains('cm-row')) { w = document.createElement('div'); w.className = 'cm-row'; s.parentNode.insertBefore(w, s); w.appendChild(s); } w.appendChild(b); };
-  add('mot-category', 'quotes'); add('learningFilter', 'learning'); add('l-category', 'learning'); add('r-type', 'rules');
+  add('mot-category', 'quotes'); add('learningFilter', 'learning'); add('l-category', 'learning'); add('r-type', 'rules'); add('sw-category', 'strengths'); add('sw-filter-cat', 'strengths');
   applyCats();
   wrap('renderLearnings', () => { const cs = customOf('learning'); if (!cs.length) return; $$('#learningList .learning-item span[style*="color"]').forEach(sp => { const m = sp.textContent.trim().replace(/^⬤\s*/, ''), c = cs.find(x => x.key === m); if (c) { sp.textContent = '⬤ ' + labelOf(c); sp.style.color = c.color; } }); });
   wrap('renderReminders', () => { const cs = customOf('rules'); if (!cs.length) return; $$('#reminderList .reminder-category').forEach(el => { const c = cs.find(x => x.key === el.textContent.trim()); if (c) { el.textContent = labelOf(c); el.style.color = c.color; } }); });
@@ -9653,6 +9702,8 @@ function reorderStore(key, ids) { const all = DB.get(key), pos = [], map = {}; a
 safe('sort', () => {
   sortable($('habitList'), { item: '.habit-row', done: reorderHabits });
   sortable($('motivationPageList'), { item: '[data-id]', done: ids => reorderStore('motivationQuotes', ids) });
+  const swDone = ids => { reorderStore('strengths', ids); try { renderStrengths(); } catch (e) { console.error(e); } };
+  ['sw-strengths-list', 'sw-weaknesses-list', 'sw-all-list'].forEach(id => sortable($(id), { item: '.sw-item', done: swDone }));
   sortable($('reminderList'), { item: '[data-id]', done: ids => reorderStore('reminders', ids) });
   sortable($('stickyBoard'), { item: '.sticky-note', delay: 500, deny: t => !!t.closest('textarea'), done: ids => { const notes = getStickyNotes(), map = {}; notes.forEach(n => map[n.id] = n); if (ids.length !== notes.length) return; saveStickyNotes(ids.map(i => map[i]).filter(Boolean)); toast('✅ Order saved'); } });
 });
