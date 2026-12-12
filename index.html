@@ -1705,6 +1705,10 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 .go-card,.go-kpi{cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
 .go-card:hover,.go-kpi:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .go-card:focus-visible,.go-kpi:focus-visible,.go-title:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.goal-kpis{grid-template-columns:repeat(5,1fr)!important}
+#goalBarLegend .gb-s{display:none}
+@media(max-width:600px){#goalBarLegend{font-size:9.5px!important;gap:4px!important}#goalBarLegend .gb-l{display:none}#goalBarLegend .gb-s{display:inline}#goalBarLegend{justify-content:space-between}#goalBarLegend i{width:7px!important;height:7px!important}}
+#goalBar>div{transition:flex-grow .3s;cursor:pointer;min-width:0}#goalBar>div:hover{filter:brightness(1.2)}
 .go-kpi.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .go-title{cursor:pointer}.go-title:hover{color:var(--accent)}.go-title::after{content:'›';margin-left:6px;opacity:.6;font-weight:700}
 .ch-tip{position:fixed;z-index:10000;display:none;pointer-events:none;background:var(--bg4,#1c2331);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:11.5px;line-height:1.45;box-shadow:0 6px 18px rgba(0,0,0,.35);max-width:240px}
@@ -1714,7 +1718,7 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 /* goals */
 .goal-main{flex:1;min-width:0}.goal-why{font-size:13px!important;line-height:1.5;overflow-wrap:anywhere}.goal-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 @media (max-width:768px){
-  .grid-4.goal-kpis{grid-template-columns:repeat(4,1fr);gap:6px}
+  .grid-4.goal-kpis{grid-template-columns:repeat(5,1fr);gap:6px}
   .goal-kpis .card{padding:8px 2px;text-align:center}.goal-kpis .stat-value{font-size:20px}.goal-kpis .stat-label{font-size:9.5px;letter-spacing:.2px;white-space:nowrap}
   .goal-head{flex-direction:column;align-items:stretch!important;gap:8px!important}
   .goal-acts{justify-content:flex-start}.goal-acts .btn{flex:0 0 auto}
@@ -1724,6 +1728,20 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 option[data-manage]{color:var(--accent);font-weight:700}
 .sw-item{-webkit-touch-callout:none}
 .sw-hint{font-size:10px;font-weight:500;color:var(--text3);margin-left:6px}
+.mm-info{padding:4px 8px!important;min-width:30px}
+.hv-wrap{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.hv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text3)}
+.hv-seg{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--bg3)}
+.hv-seg button{background:transparent;border:0;color:var(--text2);font-size:11px;font-weight:600;padding:5px 10px;cursor:pointer;text-transform:none;letter-spacing:0}
+.hv-seg button.active{background:var(--accent);color:#fff}
+.cm-chart{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);cursor:pointer}.cm-chart input{width:16px;height:16px;accent-color:var(--accent)}
+.cm-v{padding:2px 8px!important;min-width:30px}
+.mm-name{font-weight:700;font-size:14px;margin:2px 0 10px;word-break:break-word}
+.mm-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 10px;border-radius:8px;background:var(--bg4);margin-bottom:6px;font-size:12.5px;color:var(--text2)}
+.mm-row b{color:var(--text);text-align:right;font-weight:600}.mm-row small{display:block;font-weight:400;font-size:10.5px;color:var(--text3)}
+.mm-hist{margin-top:10px}.mm-hl{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.mm-hi{display:flex;gap:10px;align-items:baseline;font-size:12px;padding:5px 2px;border-bottom:1px solid var(--border)}.mm-hi span:first-child{font-family:var(--mono);color:var(--accent);min-width:28px}.mm-hi small{margin-left:auto;color:var(--text3)}
+.mm-note{margin-top:10px;font-size:10.5px;color:var(--text3);line-height:1.4}
 #sw-all-list{min-height:20px}
 .cm-overlay{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px}
 .cm-box{width:min(440px,100%);max-height:88vh;overflow:auto;background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
@@ -1779,6 +1797,24 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 .mv-note{font-size:11px;color:var(--text3);margin-top:4px;text-align:center}.mv-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px;font-size:12px;color:var(--text2)}.mv-chip{background:rgba(99,102,241,.15);border:1px solid rgba(99,102,241,.45);color:var(--text);border-radius:999px;padding:3px 10px;font-size:11.5px;cursor:pointer}
 .mv-donut{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.mv-dsvg{width:200px;max-width:100%;flex:0 0 auto}.mv-list{flex:1;min-width:210px;display:flex;flex-direction:column;gap:4px}.mv-sc{display:flex;gap:6px;margin-bottom:4px}
 .mv-row{display:grid;grid-template-columns:12px 1fr auto 44px;gap:8px;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:7px 10px;color:var(--text);font-size:12.5px;cursor:pointer;text-align:left}.mv-row i{width:10px;height:10px;border-radius:50%}.mv-row small{color:var(--text3);text-align:right}.mv-row.on,.mv-row:hover{border-color:var(--accent)}.mv-row span{text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mv-donut{gap:28px;padding:6px 4px 2px;justify-content:center}.mv-dsvg{width:190px}.mv-list{gap:7px;min-width:240px;max-width:640px}.mv-sc{align-items:center;margin-bottom:6px}.mv-sum{margin-left:auto;font-size:11px;color:var(--text3);font-family:var(--mono)}
+.mv-slice{stroke:var(--bg2);stroke-width:2;transition:opacity .15s,transform .15s}.mv-row{row-gap:6px;padding:8px 12px;transition:border-color .15s,background .15s}.mv-row:hover{background:var(--bg4)}.mv-row.on{background:var(--bg4);box-shadow:inset 3px 0 0 var(--accent)}.mv-row span{text-transform:capitalize}.mv-row b{font-family:var(--mono);font-weight:700}.mv-row small{background:var(--bg2);border-radius:999px;padding:1px 6px;font-size:10.5px;text-align:center}
+.mv-row .mv-bar{grid-column:1/-1;display:block;height:4px;border-radius:4px;background:var(--bg2);overflow:hidden}.mv-row .mv-bar u{display:block;height:100%;border-radius:4px;opacity:.85}
+@media(max-width:768px){.mv-donut{gap:14px}.mv-dsvg{width:150px}.mv-list{min-width:0;width:100%}.mv-sum{display:none}}
+.mv-ic{font-weight:400;margin-right:5px}
+@media(max-width:640px){
+  #page-money .mv-ctrl{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:5px;overflow:visible;width:100%;padding:0}
+  #page-money .mv-ctrl .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:7px 2px!important;font-size:10px!important;line-height:1.1;white-space:nowrap;min-width:0}
+  #page-money .mv-ic{display:block;margin:0;font-size:15px;line-height:1}
+  #moneyVizCard .card-header{gap:10px}
+  .mv-donut{flex-direction:column;align-items:stretch;gap:12px}.mv-dsvg{width:170px;align-self:center}.mv-list{min-width:0;width:100%;max-width:none}
+  .mv-sc{width:100%}.mv-sc .btn{flex:1}
+  #mlType,#mlGran{flex:1 1 100%}#mlType button,#mlGran button{flex:1}
+  #mlChips{margin-left:0!important;justify-content:flex-start!important;width:100%;flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:2px}
+  #mlChips::-webkit-scrollbar{display:none}
+  #mlChips button{flex:0 0 auto;font-size:9.5px!important;height:20px!important;min-height:0!important;padding:0 7px!important;white-space:nowrap;line-height:1!important;display:inline-flex;align-items:center}
+  #mlChips button i{width:6px!important;height:6px!important;margin-right:4px!important}
+}
 /* storage panel */
 .lsx-row{display:grid;grid-template-columns:92px 1fr 56px;gap:8px;padding-right:4px;align-items:center;font-size:10.5px;margin:3px 0}.lsx-bar{height:8px;background:var(--bg4);border-radius:6px;overflow:hidden}.lsx-bar i{display:block;height:100%;background:var(--accent)}.lsx-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);font-size:12px;color:var(--text)}
 .more-row{text-align:center;padding:10px}
@@ -1809,6 +1845,7 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 /* ===== Analytics layout ===== */
 .an-toolbar{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:0 0 14px;padding:10px 14px;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius)}
 .an-grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.an-lbl{font-size:11px;font-weight:700;letter-spacing:.4px;color:var(--text3);text-transform:uppercase}
+.an-vhide{display:none!important}
 .an-sec{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;margin:20px 2px 10px;display:flex;align-items:baseline;gap:10px}
 .an-sec::after{content:'';flex:1;height:1px;background:var(--border)}.an-sec small{order:3;font-size:11px;font-weight:500;color:var(--text3);text-transform:none;letter-spacing:0;white-space:nowrap}
 .an-sec small{order:0}.an-row{margin-bottom:16px}
@@ -2270,6 +2307,12 @@ html.an-nosel,html.an-nosel *{user-select:none!important}
 
 /* Date / time pickers follow the app theme (dark popup in dark mode, light popup in light mode) */
 input[type="date"],input[type="time"],input[type="month"],input[type="week"],input[type="datetime-local"]{color-scheme:dark}
+/* Number inputs: spinner arrows follow the app theme (no bright white arrows) */
+input[type="number"]{color-scheme:dark}
+body.light-theme input[type="number"]{color-scheme:light}
+input[type="number"]::-webkit-inner-spin-button,input[type="number"]::-webkit-outer-spin-button{opacity:.45;cursor:pointer;transition:opacity .15s}
+input[type="number"]:hover::-webkit-inner-spin-button,input[type="number"]:focus::-webkit-inner-spin-button{opacity:.9}
+input[type="number"]{accent-color:var(--accent)}
 body.light-theme input[type="date"],body.light-theme input[type="time"],body.light-theme input[type="month"],body.light-theme input[type="week"],body.light-theme input[type="datetime-local"]{color-scheme:light}
 .an-txt{display:flex;align-items:center}.an-txt input[type=range]{width:110px;accent-color:var(--accent);margin:0 6px}.an-txt b{min-width:38px;font-size:12px;font-family:var(--mono,monospace);color:var(--text)}@media(max-width:768px){.an-txt{flex:1 1 100%}.an-txt input[type=range]{flex:1 1 auto;width:auto}}
 .an-sl{min-width:200px}@media(max-width:768px){.an-sl{flex:1 1 100%;width:100%}}
@@ -2277,6 +2320,8 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 .an-toolbar .btn,.an-toolbar .an-lbl,.an-toolbar .sn-curve{font-size:12px}
 .an-toolbar .btn{line-height:1}
 .an-set{display:contents}
+@media(min-width:900px){.an-toolbar{gap:8px 12px;padding:8px 12px}.an-toolbar .an-sl{min-width:0;padding:0 8px 0 10px;gap:6px}.an-toolbar .an-sl input[type=range]{width:64px;flex:0 1 64px}.an-toolbar .an-sl b{min-width:30px}.an-toolbar .an-grp{gap:6px;flex-wrap:nowrap}.an-toolbar .an-lbl{font-size:10px}}
+@media(min-width:1150px){.an-toolbar{flex-wrap:nowrap}.an-toolbar .an-sl{flex:1 1 170px;max-width:none}.an-toolbar .an-sl input[type=range]{width:auto;flex:1 1 auto;min-width:50px}.an-toolbar .an-grp[style*="margin-left:auto"]{margin-left:auto;flex:0 0 auto}}
 .an-gear{display:none}
 @media(max-width:768px){
 .an-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px}
@@ -2296,6 +2341,41 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 #page-analytics.an-open .an-set{display:flex}
 .an-set #anEditBtn{width:100%}
 #page-analytics:not(.an-open) .an-toolbar{display:none}
+}
+
+@media (max-width:768px){
+#page-dashboard .ax-score .ax-rd{display:none}
+#page-dashboard .ax-score .card-header{flex-wrap:nowrap!important;gap:5px!important;align-items:center}
+#page-dashboard .ax-score .card-title{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px!important;letter-spacing:.8px!important;gap:7px!important}
+#page-dashboard .ax-score .card-title .dot{flex:0 0 auto}
+#page-dashboard .ax-score .ax-seg{flex:0 0 auto;margin:0}
+#page-dashboard .ax-score .ax-seg button{padding:5px 7px;font-size:10.5px;white-space:nowrap}
+#page-dashboard .ax-score .card-header>.btn{flex:0 0 auto;white-space:nowrap;padding:5px 8px!important;font-size:10.5px!important;line-height:1.2!important;height:auto!important;min-height:0!important;margin:0}
+}
+/* All-Round Score header: ONE row on desktop only (mobile untouched) */
+@media (min-width:769px){
+#page-dashboard .ax-score .card-header{flex-wrap:nowrap!important;gap:8px!important;align-items:center}
+#page-dashboard .ax-score .card-title{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#page-dashboard .ax-score .card-title .dot{flex:0 0 auto}
+#page-dashboard .ax-score .ax-seg{flex:0 0 auto}
+#page-dashboard .ax-score .ax-seg button{padding:5px 8px;font-size:11px;white-space:nowrap}
+#page-dashboard .ax-score .card-header>.btn{flex:0 0 auto;white-space:nowrap;padding:4px 9px}
+}
+/* ── Desktop only: fill empty space in Habit donut + Today's All-Round Score (mobile untouched) ── */
+@media (min-width:769px){
+  #habitViz .hv-donut-row{gap:32px;justify-content:flex-start;padding:14px 8px 10px}
+  #habitViz .hv-donut-svg{width:190px;height:190px;flex:0 0 auto}
+  #habitViz .hv-legend{min-width:200px}
+  #habitViz .hv-li{font-size:14px!important;gap:10px!important;margin-bottom:14px!important}
+  #habitViz .hv-li i{width:12px!important;height:12px!important}
+  #page-dashboard .ax-score{display:flex;flex-direction:column}
+  #page-dashboard .ax-score .card-header{gap:10px;flex-wrap:wrap}
+  #page-dashboard .ax-score .ax-score-row{flex:1;flex-wrap:nowrap;gap:26px;align-items:center;padding:4px 6px}
+  #page-dashboard .ax-score .ax-score-ring{width:128px;height:128px;flex:0 0 auto}
+  #page-dashboard .ax-score .ax-score-row>div{font-size:12.5px}
+  #page-dashboard .ax-score .ax-score-row>div>div{margin-bottom:11px!important}
+  #page-dashboard .ax-score .ax-score-row>div>div:last-child{margin-bottom:0!important}
+  #page-dashboard .ax-score .progress-bar{height:8px!important}
 }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2353,7 +2433,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 <!-- ═══ DASHBOARD ═══ -->
 <div class="page active" id="page-dashboard">
   <div class="brain-ticker">
-    <div class="brain-icon">🧠</div>
+    <div class="brain-icon" id="brainIcon">🧠</div>
     <div class="brain-text" id="brainText">Loading your daily reminders…</div>
     <div class="brain-nav">
       <button onclick="prevReminder()">‹</button>
@@ -2364,7 +2444,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
   <div class="card" id="motivationQuoteCard" style="margin-bottom:16px; background: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(168,85,247,0.05)); border: 1px solid rgba(99,102,241,0.25); position:relative; overflow:hidden;">
     <div style="position:absolute;top:0;right:0;width:120px;height:120px;background:radial-gradient(circle, rgba(168,85,247,0.08), transparent 70%);pointer-events:none;"></div>
     <div style="display:flex;align-items:flex-start;gap:14px;">
-      <div style="font-size:28px;flex-shrink:0;margin-top:2px;">🧠</div>
+      <div id="motivationQuoteIcon" style="font-size:28px;flex-shrink:0;margin-top:2px;">🧠</div>
       <div style="flex:1;min-width:0;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
           <span id="motivationQuoteCategory" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--purple);background:rgba(168,85,247,0.1);padding:2px 8px;border-radius:10px;">Psychology</span>
@@ -2509,12 +2589,14 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
     <div class="card">
       <div class="card-header"><div class="card-title"><div class="dot dot-yellow"></div>Streaks</div></div>
       <div id="habitStreaks"></div>
+      <div id="habitViz"></div>
     </div>
   </div>
   <div class="card">
     <div class="card-header">
       <div class="card-title"><div class="dot dot-green"></div>All Habits</div>
-      <div style="display:flex;align-items:center;gap:10px;">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <select class="form-select" style="width:auto;padding:4px 10px;font-size:12px;" id="habitFilterCat" onchange="renderHabits()"><option value="all">All Categories</option><option value="health">Health</option><option value="trading">Trading</option><option value="learning">Learning</option><option value="mindset">Mindset</option><option value="personal">Personal</option></select>
         <div id="habitScoreDisplay" style="font-family:var(--mono);font-size:13px;color:var(--green);"></div>
         <span style="font-size:11px;color:var(--text3);">↕ Drag to reorder</span>
       </div>
@@ -2707,6 +2789,13 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
       <button class="btn btn-primary btn-sm" id="per-week" onclick="switchPeriod('week')">7 Days</button>
       <button class="btn btn-ghost btn-sm" id="per-month" onclick="switchPeriod('month')">30 Days</button>
       <button class="btn btn-ghost btn-sm" id="per-year" onclick="switchPeriod('year')">52 Weeks</button>
+    </div>
+    <div class="an-grp"><span class="an-lbl">Show</span>
+      <div id="an-view" style="display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+        <button class="btn btn-primary btn-sm" data-v="all" onclick="setAnView('all')" style="border-radius:0;">All</button>
+        <button class="btn btn-ghost btn-sm" data-v="daily" onclick="setAnView('daily')" style="border-radius:0;">📋 Personal</button>
+        <button class="btn btn-ghost btn-sm" data-v="market" onclick="setAnView('market')" style="border-radius:0;">📈 Market</button>
+      </div>
     </div>
     <div class="an-grp"><span class="an-lbl">Trades</span>
       <div style="display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
@@ -3283,7 +3372,12 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
     <div class="card"><div class="stat-label">Total Goals</div><div class="stat-value" id="g-total" style="color:var(--accent);">0</div></div>
     <div class="card"><div class="stat-label">Active</div><div class="stat-value" id="g-active" style="color:var(--yellow);">0</div></div>
     <div class="card"><div class="stat-label">Completed</div><div class="stat-value" id="g-done" style="color:var(--green);">0</div></div>
+    <div class="card"><div class="stat-label">Paused</div><div class="stat-value" id="g-paused" style="color:var(--text3);">0</div></div>
     <div class="card"><div class="stat-label">Overdue</div><div class="stat-value" id="g-overdue" style="color:var(--red);">0</div></div>
+  </div>
+  <div id="goalBarWrap" style="margin:-4px 0 16px;">
+    <div id="goalBar" style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg3,#1c1f26);"></div>
+    <div id="goalBarLegend" style="display:flex;flex-wrap:nowrap;justify-content:space-between;gap:6px;margin-top:8px;font-size:11px;color:var(--text3);white-space:nowrap;"></div>
   </div>
 
   <!-- Filter -->
@@ -4123,7 +4217,23 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 const DB = {
   get(key) { try { return JSON.parse(localStorage.getItem('lifeos2_' + key)) || []; } catch { return []; } },
   getObj(key, def={}) { try { return JSON.parse(localStorage.getItem('lifeos2_' + key)) || def; } catch { return def; } },
-  set(key, val) { localStorage.setItem('lifeos2_' + key, JSON.stringify(val)); },
+  set(key, val) { if (DB.META.has(key) && Array.isArray(val)) { try { DB.stamp(key, val); } catch (e) { console.error('meta', e); } } localStorage.setItem('lifeos2_' + key, JSON.stringify(val)); },
+  META: new Set(['checklists', 'marketPlans', 'watchlist', 'tradeStyles', 'strategies', 'trades', 'mktKnowledge']),
+  // created / last-modified / edit-count details for the Market sub-tabs (stored as item._m = {c, u, n, h})
+  born(o) { if (o.createdAt) { const t = Date.parse(o.createdAt); if (t) return new Date(t).toISOString(); } const t = parseInt(String(o.id || '').slice(0, 8), 36); return t > 1.4e12 && t < 4e12 ? new Date(t).toISOString() : null; },
+  stamp(key, val) {
+    const old = JSON.parse(localStorage.getItem('lifeos2_' + key)) || [], om = new Map(old.map(x => [x && x.id, x])), now = new Date().toISOString();
+    const strip = o => { const r = Object.assign({}, o); delete r._m; return JSON.stringify(r); };
+    val.forEach(it => {
+      if (!it || typeof it !== 'object' || !it.id) return;
+      const o = om.get(it.id);
+      if (!o) { if (!it._m) it._m = { c: now, u: now, n: 0, h: [] }; return; }
+      if (it._m && JSON.stringify(it._m) !== JSON.stringify(o._m)) return;      // explicit meta (restore / import): trust it
+      if (strip(it) === strip(o)) { if (!it._m && o._m) it._m = o._m; return; }  // nothing really changed
+      const m = o._m || { c: DB.born(o), n: 0, h: [] };
+      it._m = { c: m.c || now, u: now, n: (m.n || 0) + 1, h: [now].concat(m.h || []).slice(0, 15) };
+    });
+  },
   push(key, item) { const arr = DB.get(key); arr.push(item); DB.set(key, arr); return item; },
   update(key, id, changes) { const arr = DB.get(key); const i = arr.findIndex(x => x.id === id); if (i >= 0) { arr[i] = {...arr[i], ...changes}; DB.set(key, arr); } },
   remove(key, id) { DB.set(key, DB.get(key).filter(x => x.id !== id)); },
@@ -4629,6 +4739,17 @@ function duplicateGoal(id) {
   renderGoals(); renderDashboard();
 }
 
+function taskCatInfo(k) {
+  const cu = (window.customOf ? customOf('tasks') : []).find(c => c.key === k);
+  return cu ? { label: (cu.icon ? cu.icon + ' ' : '') + cu.label, color: cu.color } : { label: k || '', color: '' };
+}
+const GOAL_CATS = { trading: ['Trading', '#a855f7'], financial: ['Financial', '#f59e0b'], health: ['Health', '#22c55e'], learning: ['Learning', '#14b8a6'], personal: ['Personal', '#3b82f6'] };
+function goalCatInfo(k) {
+  const cu = (window.customOf ? customOf('goals') : []).find(c => c.key === k);
+  if (cu) return { label: cu.label, icon: cu.icon || '', color: cu.color || '#6366f1' };
+  const b = GOAL_CATS[k];
+  return b ? { label: b[0], icon: '', color: b[1] } : { label: k || 'Other', icon: '', color: '#64748b' };
+}
 function renderGoals() {
   const goals = DB.get('goals');
   const catFilter = document.getElementById('goal-filter-cat')?.value || 'all';
@@ -4648,6 +4769,20 @@ function renderGoals() {
   if (document.getElementById('g-active')) document.getElementById('g-active').textContent = active;
   if (document.getElementById('g-done')) document.getElementById('g-done').textContent = completed;
   if (document.getElementById('g-overdue')) document.getElementById('g-overdue').textContent = overdue;
+  const paused = goals.filter(g => g.status === 'paused').length;
+  if (document.getElementById('g-paused')) document.getElementById('g-paused').textContent = paused;
+  const bar = document.getElementById('goalBar'), leg = document.getElementById('goalBarLegend');
+  if (bar && leg) {
+    const segs = [
+      ['completed', 'Completed', completed, 'var(--green)'],
+      ['active', 'Active', active - overdue, 'var(--yellow)'],
+      ['paused', 'Paused', paused, 'var(--text3)'],
+      ['overdue', 'Overdue', overdue, 'var(--red)']
+    ];
+    const sum = segs.reduce((a, x) => a + x[2], 0);
+    bar.innerHTML = sum ? segs.filter(x => x[2]).map(x => `<div title="${x[1]}: ${x[2]} (${Math.round(x[2] / sum * 100)}%)" onclick="var s=document.getElementById('goal-filter-status');if(s){s.value='${x[0]}';renderGoals();}" style="flex:${x[2]} 1 0;background:${x[3]};"></div>`).join('') : '';
+    leg.innerHTML = segs.map(x => `<span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:8px;height:8px;border-radius:2px;background:${x[3]};display:inline-block;"></i><span class="gb-l">${x[1]}</span><span class="gb-s">${x[1] === 'Completed' ? 'Done' : x[1]}</span>&nbsp;${x[2]}${sum ? '<span class="gb-pct">&nbsp;(' + Math.round(x[2] / sum * 100) + '%)</span>' : ''}</span>`).join('');
+  }
   
   const container = document.getElementById('goalList');
   if (!container) return;
@@ -4668,12 +4803,12 @@ function renderGoals() {
         <div class="goal-head" style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
           <div class="goal-main">
             <div style="font-weight:700; font-size:15px; color:var(--text); overflow-wrap:anywhere;">
-              <span style="display:inline-block;width:14px;font-size:11px;color:var(--text3);">${expandedGoals.has(g.id) ? '▾' : '▸'}</span>${catIcons[g.category] || '🎯'} ${escHtml(g.title)}
+              <span style="display:inline-block;width:14px;font-size:11px;color:var(--text3);">${expandedGoals.has(g.id) ? '▾' : '▸'}</span>${goalCatInfo(g.category).icon || catIcons[g.category] || '🎯'} ${escHtml(g.title)}
               ${!expandedGoals.has(g.id) && msLeaves(g.milestones).length ? `<span style="font-size:10px;font-weight:500;color:var(--text3);margin-left:6px;">(${msLeaves(g.milestones).filter(m=>m.done).length}/${msLeaves(g.milestones).length} milestones)</span>` : ''}
             </div>
             ${g.why ? `<div class="goal-why" style="font-size:12px; color:var(--text2); margin-top:4px; font-style:italic;">"${escHtml(g.why)}"</div>` : ''}
             <div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:11px; color:var(--text3);">
-              <span>Category: <b>${g.category}</b></span>
+              <span>Category: <b>${escHtml(goalCatInfo(g.category).label)}</b></span>
               <span>Deadline: <b>${g.deadline || 'None'}</b> ${isOverdue ? '<span style="color:var(--red); font-weight:bold;">[OVERDUE]</span>' : ''}</span>
               <span>Priority: <b style="color:${priorityColors[g.priority]}">${g.priority}</b></span>
             </div>
@@ -4745,7 +4880,7 @@ function renderDashboardGoalsCheckin() {
     return `
       <div onclick="switchTab('goals')" style="cursor:pointer;background:var(--bg3); border: 1px solid var(--border); border-radius:8px; padding:10px; margin-bottom:8px;transition:opacity 0.15s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:12px;">
-          <span style="font-weight:700; color:var(--text);">${catIcons[g.category]||'🎯'} ${escHtml(g.title)}</span>
+          <span style="font-weight:700; color:var(--text);">${goalCatInfo(g.category).icon||catIcons[g.category]||'🎯'} ${escHtml(g.title)}</span>
           <span style="color:${progressColor};font-weight:700;">${g.progress}%</span>
         </div>
         <div style="background:var(--bg4);border-radius:4px;height:6px;overflow:hidden;">
@@ -5711,6 +5846,8 @@ function updateMotivationQuote() {
   const catLabel = QUOTE_CATEGORY_LABELS[cat] || cat;
   const catColor = QUOTE_CATEGORY_COLORS[cat] || 'var(--accent)';
 
+  const qi = document.getElementById('motivationQuoteIcon');
+  if (qi) qi.textContent = ({ psychology:'🧠', trading:'📈', mindset:'💡', risk:'🛡️', motivation:'🔥', discipline:'⚡', life:'🌱', love:'🥰' })[cat] || '✨';
   textEl.textContent = `"${q.text}"`;
   if (authorEl) authorEl.textContent = q.author ? `— ${q.author}` : '';
   if (catEl) {
@@ -6552,7 +6689,7 @@ function taskHTML(t, bulkMode) {
       <div class="task-title">${escHtml(t.title)} ${overdue&&!t.done?'<span style="color:var(--red);font-size:10px;font-weight:700;">⚠ OVERDUE</span>':''}</div>
       ${t.desc?`<div style="font-size:12px;color:var(--text2);margin-bottom:3px;">${escHtml(t.desc)}</div>`:''}
       <div class="task-meta">
-        <span style="color:${typeColors[t.type]||'var(--text3)'};">⬤ ${t.type}</span>
+        <span style="color:${taskCatInfo(t.type).color||typeColors[t.type]||'var(--text3)'};">⬤ ${escHtml(taskCatInfo(t.type).label)}</span>
         <span class="task-priority ${pClass}">${t.priority}</span>
         ${t.date?`<span>📅 ${t.date}</span>`:''}
         ${t.time?`<span>⏰ ${t.time}</span>`:''}
@@ -6704,8 +6841,62 @@ function renderHabitWarnings() {
   }
 }
 
+const HV_COL = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#14b8a6', '#ec4899', '#f97316'];
+function hvMode() { try { const m = localStorage.getItem('lifeos_habit_viz'); if (m === 'bars' || m === 'donut' || m === 'trend') return m; } catch (e) {} return 'bars'; }
+function setHvMode(m) { try { localStorage.setItem('lifeos_habit_viz', m); } catch (e) {} try { renderHabitViz(DB.get('habits')); } catch (e) {} }
+function renderHabitViz(habits) {
+  const host = document.getElementById('habitViz'); if (!host) return;
+  if (!habits || !habits.length) { host.innerHTML = ''; return; }
+  const mode = hvMode(), kb = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
+  const days30 = []; for (let i = 29; i >= 0; i--) days30.push(kb(i));
+  const rate = h => days30.filter(d => h.completions?.[d]).length / 30;
+  let body = '';
+  if (mode === 'bars') {
+    const rows = [...habits].sort((a, b) => rate(b) - rate(a));
+    body = rows.map(h => { const p = Math.round(rate(h) * 100), c = p >= 70 ? 'var(--green)' : p >= 40 ? 'var(--yellow)' : 'var(--red)';
+      return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;"><span style="flex:0 0 38%;min-width:0;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escHtml(h.name)}">${escHtml(h.name)}</span><div style="flex:1;height:7px;border-radius:4px;background:var(--bg4);overflow:hidden;"><i style="display:block;height:100%;width:${p}%;background:${c};border-radius:4px;"></i></div><span style="flex:0 0 34px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--text2);">${p}%</span></div>`; }).join('');
+    body = `<div style="font-size:10.5px;color:var(--text3);margin-bottom:8px;">Completion rate per habit · last 30 days</div>` + body;
+  } else if (mode === 'donut') {
+    const by = {}; habits.forEach(h => { const k = h.category || 'other', n = days30.filter(d => h.completions?.[d]).length; by[k] = (by[k] || 0) + n; });
+    const ent = Object.entries(by).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]), tot = ent.reduce((a, e) => a + e[1], 0);
+    if (!tot) body = '<div style="text-align:center;color:var(--text3);font-size:12px;padding:24px 0;">No completions in the last 30 days yet.</div>';
+    else { const R = 42, C = 2 * Math.PI * R; let off = 0;
+      const fs = document.getElementById('habitFilterCat'), sel = (fs && fs.value !== 'all' && fs.value !== '__manage__') ? fs.value : null;
+      const seg = ent.map((e, i) => { const len = e[1] / tot * C, on = sel === e[0], el = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${HV_COL[i % HV_COL.length]}" stroke-width="${on ? 20 : 16}" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)" style="cursor:pointer;opacity:${sel && !on ? .3 : 1};transition:opacity .2s,stroke-width .2s;" onclick="habitPickCat('${e[0]}')"><title>${escHtml(habitCatInfo(e[0]).label)}: ${e[1]} · click to filter</title></circle>`; off += len; return el; }).join('');
+      body = `<div style="font-size:10.5px;color:var(--text3);margin-bottom:8px;">Check-ins by category · last 30 days</div><div class="hv-donut-row" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;">
+        <svg class="hv-donut-svg" viewBox="0 0 120 120" width="120" height="120"><circle cx="60" cy="60" r="${R}" fill="none" stroke="var(--bg4)" stroke-width="16"/>${seg}<text x="60" y="58" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor" font-family="var(--mono)">${tot}</text><text x="60" y="73" text-anchor="middle" font-size="8" fill="var(--text3)">check-ins</text></svg>
+        <div class="hv-legend" style="flex:1;min-width:120px;">${ent.map((e, i) => `<div class="hv-li" onclick="habitPickCat('${e[0]}')" style="display:flex;align-items:center;gap:7px;font-size:11.5px;margin-bottom:5px;cursor:pointer;padding:2px 4px;border-radius:5px;opacity:${sel && sel !== e[0] ? .5 : 1};${sel === e[0] ? 'outline:1px solid ' + HV_COL[i % HV_COL.length] + ';' : ''}"><i style="width:9px;height:9px;border-radius:3px;background:${HV_COL[i % HV_COL.length]};flex:0 0 auto;"></i><span style="flex:1;min-width:0;text-transform:capitalize;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escHtml((habitCatInfo(e[0]).icon ? habitCatInfo(e[0]).icon + ' ' : '') + habitCatInfo(e[0]).label)}</span><span style="font-family:var(--mono);color:var(--text2);">${Math.round(e[1] / tot * 100)}%</span></div>`).join('')}${sel ? `<div onclick="habitPickCat('${sel}')" style="font-size:11px;color:var(--accent);cursor:pointer;padding:2px 4px;">✕ Show all categories</div>` : ''}</div></div>`; }
+  } else {
+    const pts = days30.map(d => habits.filter(h => h.completions?.[d]).length / habits.length), W = 300, H = 100, px = i => 8 + i * (W - 16) / 29, py = v => 6 + (1 - v) * (H - 12);
+    const line = pts.map((v, i) => (i ? 'L' : 'M') + px(i).toFixed(1) + ' ' + py(v).toFixed(1)).join(' '), avg = Math.round(pts.reduce((a, b) => a + b, 0) / 30 * 100);
+    body = `<div style="font-size:10.5px;color:var(--text3);margin-bottom:6px;">Daily completion % · last 30 days · avg ${avg}%</div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">
+        ${[0, .5, 1].map(v => `<line x1="8" x2="${W - 8}" y1="${py(v)}" y2="${py(v)}" stroke="var(--border)" stroke-width="1" ${v === .5 ? 'stroke-dasharray="3 3"' : ''}/>`).join('')}
+        <path d="${line} L${px(29)} ${py(0)} L${px(0)} ${py(0)} Z" fill="var(--accent)" opacity=".14"/>
+        <path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle cx="${px(29)}" cy="${py(pts[29])}" r="3.5" fill="var(--accent)"/>
+      </svg>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:2px;"><span>${days30[0].slice(5)}</span><span>100% top · 0% bottom</span><span>today</span></div>`;
+  }
+  const tab = (m, l) => `<button type="button" class="${mode === m ? 'active' : ''}" onclick="setHvMode('${m}')">${l}</button>`;
+  host.innerHTML = `<div class="hv-wrap"><div class="hv-head"><span>Habit details</span><div class="hv-seg">${tab('bars', '📊 Bars')}${tab('donut', '🍩 Donut')}${tab('trend', '📈 Trend')}</div></div>${body}</div>`;
+}
+const HABIT_CATS = { health: ['Health', '#22c55e'], trading: ['Trading', '#a855f7'], learning: ['Learning', '#14b8a6'], mindset: ['Mindset', '#f59e0b'], personal: ['Personal', '#3b82f6'] };
+function habitCatInfo(k) {
+  const cu = (window.customOf ? customOf('habits') : []).find(c => c.key === k);
+  if (cu) return { label: cu.label, icon: cu.icon || '', color: cu.color || '#6366f1' };
+  const b = HABIT_CATS[k];
+  return b ? { label: b[0], icon: '', color: b[1] } : { label: k || 'Other', icon: '', color: '#64748b' };
+}
+function habitPickCat(k) {
+  const s = document.getElementById('habitFilterCat'); if (!s) return;
+  const want = (s.value === k) ? 'all' : k;
+  s.value = want; if (s.value !== want) s.value = 'all';
+  renderHabits();
+}
 function renderHabits() {
   const habits = DB.get('habits');
+  const hfSel = document.getElementById('habitFilterCat'), hCat = (hfSel && hfSel.value !== 'all' && hfSel.value !== '__manage__') ? hfSel.value : null;
   const today = new Date().toISOString().slice(0,10);
   const last7 = [];
   for (let i=6; i>=0; i--) { const d = new Date(); d.setDate(d.getDate()-i); last7.push(d.toISOString().slice(0,10)); }
@@ -6718,17 +6909,20 @@ function renderHabits() {
     document.getElementById('habitList').innerHTML = '<div class="empty-state"><div class="empty-icon">🌱</div><p>No habits yet.</p></div>';
     document.getElementById('habitWeekGrid').innerHTML = '';
     document.getElementById('habitStreaks').innerHTML = '<div class="empty-state"><p>Add habits to see streaks</p></div>';
+    const hvEmpty = document.getElementById('habitViz'); if (hvEmpty) hvEmpty.innerHTML = '';
     document.getElementById('habitScoreDisplay').textContent = '';
     return;
   }
 
-  document.getElementById('habitList').innerHTML = habits.map(h => {
+  const shown = hCat ? habits.filter(h => h.category === hCat) : habits;
+  if (!shown.length) { document.getElementById('habitList').innerHTML = '<div class="empty-state"><div class="empty-icon">🌱</div><p>No habits in this category.</p></div>'; }
+  else document.getElementById('habitList').innerHTML = shown.map(h => {
     const streak = getStreak(h);
     return `<div class="habit-row" data-id="${h.id}">
       <div class="habit-info-row">
         <div class="drag-handle" style="margin-right: 4px;">☰</div>
         <div style="width:8px;height:8px;border-radius:50%;background:${h.completions?.[today]?'var(--green)':'var(--border)'};flex-shrink:0;"></div>
-        <div class="habit-name">${escHtml(h.name)} <span style="font-size:10px;color:var(--text3);">[${h.category}]</span></div>
+        <div class="habit-name">${escHtml(h.name)} <span style="font-size:8.5px;font-weight:400;letter-spacing:.2px;opacity:.5;color:${habitCatInfo(h.category).color};">[${escHtml(habitCatInfo(h.category).label)}]</span></div>
         <div class="habit-streak">🔥 ${streak}d</div>
         <div class="habit-actions-desktop">
           <button class="btn btn-ghost btn-sm" onclick="openEditHabit('${h.id}')">✏️</button>
@@ -6749,13 +6943,15 @@ function renderHabits() {
   }).join('');
 
   const sorted = [...habits].sort((a,b) => getStreak(b)-getStreak(a));
-  document.getElementById('habitStreaks').innerHTML = sorted.map(h => {
-    const s = getStreak(h);
-    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px;border-radius:7px;background:var(--bg4);margin-bottom:6px;">
-      <span style="font-size:13px;">${escHtml(h.name)}</span>
-      <span style="font-family:var(--mono);font-size:14px;font-weight:700;color:${s>6?'var(--green)':s>2?'var(--yellow)':'var(--text3)'};">🔥 ${s}</span>
-    </div>`;
-  }).join('');
+  const nTop = Math.min(5, Math.ceil(sorted.length / 2)), nBot = Math.min(5, sorted.length - nTop);
+  const topL = sorted.slice(0, nTop), botL = sorted.slice(sorted.length - nBot).reverse();   // bottom list: lowest streak first
+  const stRow = h => { const st = getStreak(h); return `<div style="display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:7px;background:var(--bg4);margin-bottom:5px;"><span style="flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${escHtml(h.name)}">${escHtml(h.name)}</span><span style="flex:0 0 auto;font-family:var(--mono);font-size:13px;font-weight:700;color:${st>6?'var(--green)':st>2?'var(--yellow)':'var(--text3)'};">🔥 ${st}</span></div>`; };
+  const stHead = (t, c) => `<div style="font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:${c};margin:2px 0 7px;">${t}</div>`;
+  document.getElementById('habitStreaks').innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;">
+    <div style="min-width:0;">${stHead('🏆 Top ' + nTop, 'var(--green)')}${topL.map(stRow).join('')}</div>
+    ${nBot ? `<div style="min-width:0;">${stHead('⚠️ Bottom ' + nBot, 'var(--red)')}${botL.map(stRow).join('')}</div>` : ''}
+  </div>`;
+  renderHabitViz(habits);
 
   const todayDone = habits.filter(h => h.completions?.[today]).length;
   const score = habits.length ? Math.round(todayDone/habits.length*100) : 0;
@@ -7385,6 +7581,8 @@ function updateBrainTicker() {
   if (!reminders.length) { document.getElementById('brainText').textContent = 'Add your trading rules in the Psychology tab.'; return; }
   brainIdx = ((brainIdx % reminders.length) + reminders.length) % reminders.length;
   document.getElementById('brainText').textContent = reminders[brainIdx].text;
+  const bi = document.getElementById('brainIcon');
+  if (bi) bi.textContent = ({risk:'⚠️',money:'💰',psych:'🧠',rule:'📏'})[reminders[brainIdx].type] || '🧠';
 }
 function nextReminder() { brainIdx++; updateBrainTicker(); }
 function prevReminder() { brainIdx--; updateBrainTicker(); }
@@ -7477,7 +7675,14 @@ function renderWeekView() {
   // phones: bring today's column into view automatically
   const wrap = document.getElementById('weekView').parentElement, tc = wrap.querySelector('.week-col.today');
   const center = () => { if (!tc || !wrap.clientWidth || wrap.scrollWidth <= wrap.clientWidth) return; const x = tc.getBoundingClientRect().left - wrap.getBoundingClientRect().left + wrap.scrollLeft; wrap.scrollLeft = Math.max(0, x - (wrap.clientWidth - tc.offsetWidth) / 2); };
-  if (tc) { requestAnimationFrame(center); setTimeout(center, 150); setTimeout(center, 600); window.__weekCenter = center; }
+  if (tc) {
+    requestAnimationFrame(center); setTimeout(center, 150); setTimeout(center, 600); setTimeout(center, 1500); window.__weekCenter = center;
+    // re-center whenever the strip becomes visible / resized (dashboard tab shown, rotate, devtools resize)
+    if (wrap.__wkIO) { try { wrap.__wkIO.disconnect(); } catch (e) {} }
+    if ('IntersectionObserver' in window) { wrap.__wkIO = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { center(); setTimeout(center, 120); } }); wrap.__wkIO.observe(wrap); }
+    if ('ResizeObserver' in window) { if (wrap.__wkRO) { try { wrap.__wkRO.disconnect(); } catch (e) {} } wrap.__wkRO = new ResizeObserver(() => center()); wrap.__wkRO.observe(wrap); }
+    if (!window.__weekCenterBound) { window.__weekCenterBound = 1; window.addEventListener('resize', () => { try { window.__weekCenter && window.__weekCenter(); } catch (e) {} }); }
+  }
 }
 
 function renderWarnings() {
@@ -8211,7 +8416,9 @@ function renderSWRadar(items) {
   document.querySelectorAll('#swModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
 
   // categories: the 6 core ones always, plus any other category that has data
-  const cats = SW_CORE.concat(['social','health','other'].concat(typeof customOf === 'function' ? customOf('strengths').map(c => c.key) : []).filter(c => items.some(x => x.category === c)));
+  const swHid = typeof swHidden === 'function' ? swHidden() : [];
+  const swCust = typeof customOf === 'function' ? customOf('strengths').map(c => c.key) : [];
+  const cats = SW_CORE.concat(['social','health','other'].filter(c => items.some(x => x.category === c))).concat(swCust).filter((c, i, a) => a.indexOf(c) === i && !swHid.includes(c));
   const avg = (c, type) => {
     const rel = items.filter(x => x.category === c && x.type === type);
     return rel.length ? rel.reduce((a, x) => a + (x.rating || 5), 0) / rel.length : null;   // 0-10, null = no data
@@ -8234,9 +8441,15 @@ function renderSWRadar(items) {
     const textColor = css('--text') || '#ccc', subColor = css('--text2') || '#bbb';
     const GREEN = '#22c55e', RED = '#ef4444';
     const font = 'Space Grotesk, sans-serif';
-    if (mode === 'radar') swDrawRadar(ctx, w, h, labels, S, W, textColor, subColor, GREEN, RED, font);
-    else swDrawAxes(ctx, w, h, mode, labels, S, W, textColor, subColor, GREEN, RED, font);
-    if (!hasData) {
+    const drawMode = mode === 'radar' && cats.length < 3 ? 'bar' : mode;
+    if (!cats.length) { /* every category hidden */ }
+    else if (drawMode === 'radar') swDrawRadar(ctx, w, h, labels, S, W, textColor, subColor, GREEN, RED, font);
+    else swDrawAxes(ctx, w, h, drawMode, labels, S, W, textColor, subColor, GREEN, RED, font);
+    if (!cats.length || (mode === 'radar' && cats.length < 3)) {
+      ctx.fillStyle = subColor; ctx.font = '11px ' + font; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText(!cats.length ? 'All categories are hidden — show some via ＋ Add category → 👁' : 'Radar needs 3+ categories — showing bars', w / 2, h - 6);
+    }
+    if (!hasData && cats.length) {
       ctx.fillStyle = subColor; ctx.font = '12px ' + font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('Add strengths & weaknesses to see your chart', w / 2, h / 2);
     }
@@ -9595,13 +9808,93 @@ safe('charts', () => {
 
 /* ---------- 3. GOALS ---------- */
 safe('goals', () => {
-  const KPI = { 'g-total': 'all', 'g-active': 'active', 'g-done': 'completed', 'g-overdue': 'overdue' };
+  const KPI = { 'g-total': 'all', 'g-active': 'active', 'g-done': 'completed', 'g-paused': 'paused', 'g-overdue': 'overdue' };
   Object.keys(KPI).forEach(id => { const c = $(id) && $(id).closest('.card'); if (c) { c.classList.add('go-kpi'); c.dataset.gf = KPI[id]; c.tabIndex = 0; c.setAttribute('role', 'button'); } });
   const pick = f => { const s = $('goal-filter-status'); if (s) { s.value = f; renderGoals(); } };
   document.addEventListener('click', e => { const c = e.target.closest('.go-kpi'); if (c) pick(c.dataset.gf); });
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.go-kpi')) { e.preventDefault(); pick(e.target.dataset.gf); } });
   wrap('renderGoals', () => { const f = ($('goal-filter-status') || {}).value; $$('.go-kpi').forEach(c => c.classList.toggle('on', c.dataset.gf === f)); });
   try { renderGoals(); } catch (e) {}
+});
+
+/* ---------- ANALYTICS VIEW: All / Daily / Market ---------- */
+safe('anview', () => {
+  const KEY = 'lifeos_an_view', MK = /trad|p&l|p&amp;l|drawdown|market|strateg|watchlist|win\/loss|knowledge/i;
+  const get = () => { try { const v = localStorage.getItem(KEY); if (v === 'daily' || v === 'market') return v; } catch (e) {} return 'all'; };
+  let busy = 0;
+  function apply() {
+    const m = get(), board = $('anBoard'); if (!board) return;
+    $$('#an-view button').forEach(b => { b.className = b.dataset.v === m ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm'; });
+    $$('.card', board).forEach(c => {
+      if (c.parentElement && c.parentElement.closest('.card')) return;
+      const t = ((c.querySelector('.card-title') || {}).textContent || '');
+      const g = MK.test(t) ? 'market' : 'daily';
+      c.classList.toggle('an-vhide', m !== 'all' && g !== m);
+    });
+  }
+  window.setAnView = v => { try { localStorage.setItem(KEY, v); } catch (e) {} apply(); try { if (typeof renderAnalytics === 'function') renderAnalytics(); } catch (e) {} apply(); };
+  { const o = window.renderAnalytics; if (typeof o === 'function') { const w = function () { const r = o.apply(this, arguments); try { apply(); } catch (e) {} return r; }; w.__enh = true; window.renderAnalytics = w; } }
+  ['anExtra', 'anCustom'].forEach(id => { const h = $(id); if (h && window.MutationObserver) new MutationObserver(() => { clearTimeout(busy); busy = setTimeout(apply, 60); }).observe(h, { childList: true }); });
+  apply();
+});
+
+/* ---------- MONEY: category line chart (daily / weekly / monthly / yearly) ---------- */
+safe('moneyline', () => {
+  const ld = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, sv = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const S = { g: ld('lifeos_ml_g') || 'monthly', type: ld('lifeos_ml_t') || 'expense', hidden: new Set() };
+  const PAL = ['#ef4444', '#f59e0b', '#3b82f6', '#a855f7', '#14b8a6', '#ec4899', '#22c55e', '#8a96aa', '#6366f1'];
+  const GR = { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
+  const pad = n => String(n).padStart(2, '0'), ds = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monday = d => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; };
+  function buckets() {
+    const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), out = [];
+    if (S.g === 'daily') for (let i = 29; i >= 0; i--) { const d = new Date(t0); d.setDate(d.getDate() - i); out.push({ k: ds(d), l: d.getDate() + ' ' + MON[d.getMonth()] }); }
+    else if (S.g === 'weekly') for (let i = 11; i >= 0; i--) { const d = monday(t0); d.setDate(d.getDate() - i * 7); out.push({ k: ds(d), l: d.getDate() + ' ' + MON[d.getMonth()] }); }
+    else if (S.g === 'monthly') for (let i = 11; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); out.push({ k: d.getFullYear() + '-' + pad(d.getMonth() + 1), l: MON[d.getMonth()] + " '" + String(d.getFullYear()).slice(2) }); }
+    else for (let i = 4; i >= 0; i--) { const y = now.getFullYear() - i; out.push({ k: String(y), l: String(y) }); }
+    return out;
+  }
+  function keyOf(dateStr) {
+    if (!dateStr) return '';
+    if (S.g === 'daily') return dateStr.slice(0, 10);
+    if (S.g === 'monthly') return dateStr.slice(0, 7);
+    if (S.g === 'yearly') return dateStr.slice(0, 4);
+    const p = dateStr.slice(0, 10).split('-').map(Number); return ds(monday(new Date(p[0], p[1] - 1, p[2])));
+  }
+  const fmt = v => Math.abs(v) >= 100000 ? (v / 100000).toFixed(v % 100000 ? 1 : 0) + 'L' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + 'k' : String(Math.round(v));
+  const catName = k => { try { return (window.moneyCatLabel ? moneyCatLabel(k) : k) || 'other'; } catch (e) { return k; } };
+  const catColor = (k, i) => { const c = (window.customOf ? customOf('money') : []).find(x => x.key === k); return (c && c.color) || PAL[i % PAL.length]; };
+  function render() {
+    const host = $('mlChart'); if (!host || !$('mlType')) return;
+    const cur = (typeof getProfile === 'function' && getProfile().currency) || '₹';
+    $('mlType').innerHTML = [['expense', 'Expense'], ['income', 'Income']].map(a => `<button class="btn btn-sm ${S.type === a[0] ? 'btn-primary' : 'btn-ghost'}" style="border-radius:0;font-size:11px;padding:4px 10px;" onclick="mlSet('type','${a[0]}')">${a[1]}</button>`).join('');
+    $('mlGran').innerHTML = Object.keys(GR).map(k => `<button class="btn btn-sm ${S.g === k ? 'btn-primary' : 'btn-ghost'}" style="border-radius:0;font-size:11px;padding:4px 10px;" onclick="mlSet('g','${k}')">${GR[k]}</button>`).join('');
+    const bk = buckets(), idx = {}; bk.forEach((b, i) => idx[b.k] = i);
+    const by = {};
+    DB.get('money').forEach(t => { if (t.type !== S.type) return; const i = idx[keyOf(t.date)]; if (i == null) return; const c = t.category || 'other'; (by[c] = by[c] || bk.map(() => 0))[i] += parseFloat(t.amount) || 0; });
+    const cats = Object.keys(by).sort((a, b) => by[b].reduce((x, y) => x + y, 0) - by[a].reduce((x, y) => x + y, 0));
+    $('mlChips').innerHTML = cats.map((c, i) => { const off = S.hidden.has(c), col = catColor(c, i);
+      return `<button class="btn btn-sm btn-ghost" onclick="mlToggle('${c}')" style="font-size:10.5px;padding:3px 8px;border-color:${off ? 'var(--border)' : col};opacity:${off ? .45 : 1};"><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${col};margin-right:5px;"></i>${escHtml(catName(c))}</button>`; }).join('');
+    const vis = cats.filter(c => !S.hidden.has(c));
+    if (!cats.length) { host.innerHTML = '<div style="text-align:center;color:var(--text3);font-size:12px;padding:28px 0;">No ' + S.type + ' entries in this period yet.</div>'; return; }
+    const W = Math.max(300, Math.round(host.clientWidth || 640)), H = window.innerWidth <= 640 ? Math.round(Math.min(260, Math.max(200, W * .55))) : Math.min(window.innerWidth <= 768 ? 220 : 260, Math.round(W * 210 / 600)), pl = 38, pr = 24, pt = 10, pb = 24, cw = W - pl - pr, ch = H - pt - pb;
+    let mx = Math.max(1, ...vis.map(c => Math.max(...by[c])));
+    const step = Math.pow(10, Math.floor(Math.log10(mx / 4))), nice = [1, 2, 2.5, 5, 10].map(m => m * step).find(m => mx / m <= 4) || step * 10; mx = Math.ceil(mx / nice) * nice;
+    const X = i => pl + (bk.length > 1 ? i * cw / (bk.length - 1) : cw / 2), Y = v => pt + ch - v / mx * ch;
+    let g = ''; for (let v = 0; v <= mx + 1e-9; v += nice) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--border)" stroke-width="1" ${v ? 'stroke-dasharray="3 3"' : ''}/><text x="${pl - 6}" y="${Y(v) + 3}" text-anchor="end" font-size="10" fill="var(--text3)">${fmt(v)}</text>`;
+    const every = Math.ceil(bk.length / Math.max(2, Math.floor(cw / 60))); bk.forEach((b, i) => { if (i % every === 0 || i === bk.length - 1) g += `<text x="${X(i)}" y="${H - 7}" text-anchor="middle" font-size="10" fill="var(--text3)">${b.l}</text>`; });
+    const lines = vis.map(c => { const i0 = cats.indexOf(c), col = catColor(c, i0), pts = by[c];
+      const path = pts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+      const dots = pts.map((v, i) => v ? `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${bk.length > 20 ? 2 : 2.8}" fill="${col}"><title>${escHtml(catName(c))} · ${bk[i].l}: ${cur}${Math.round(v).toLocaleString('en-IN')}</title></circle>` : '').join('');
+      return `<path d="${path}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>${dots}`; }).join('');
+    const tot = vis.reduce((a, c) => a + by[c].reduce((x, y) => x + y, 0), 0);
+    host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:100%;height:${H}px;display:block;">${g}${lines}</svg><div style="font-size:11px;color:var(--text3);margin-top:6px;">${GR[S.g]} · ${S.type} · shown total <b style="color:var(--text2);">${cur}${Math.round(tot).toLocaleString('en-IN')}</b> · tap a category above to show / hide its line</div>`;
+  }
+  window.mlSet = (k, v) => { S[k] = v; S.hidden.clear(); sv(k === 'g' ? 'lifeos_ml_g' : 'lifeos_ml_t', v); render(); };
+  window.mlToggle = c => { S.hidden.has(c) ? S.hidden.delete(c) : S.hidden.add(c); render(); };
+  window.mlRender = render;
+  let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { try { render(); } catch (e) {} }, 120); });
 });
 
 /* ---------- 4. CATEGORIES: create / edit / delete your own (quotes, learning, rules) ---------- */
@@ -9615,10 +9908,17 @@ CM.strengths = { title: 'Strength & weakness categories', def: 'other', built: O
 const SW0 = Object.assign({}, SW_LABEL);
 CM.money = { title: 'Money categories', def: 'other', built: [['salary', 'Salary'], ['trading', 'Trading P&L'], ['freelance', 'Freelance'], ['food', 'Food'], ['rent', 'Rent'], ['transport', 'Transport'], ['bills', 'Bills / Utilities'], ['investment', 'Investment'], ['education', 'Education'], ['health', 'Health'], ['other', 'Other']].map(a => ({ key: a[0], label: a[1] })), items: () => DB.get('money'), field: t => t.category, fix: (t, k) => { t.category = k; }, store: 'money' };
 const TS0 = Object.assign({}, TS_INSTS);
+CM.goals = { title: 'Goal categories', def: 'personal', built: [['trading', 'Trading', '#a855f7'], ['financial', 'Financial', '#f59e0b'], ['health', 'Health', '#22c55e'], ['learning', 'Learning', '#14b8a6'], ['personal', 'Personal', '#3b82f6']].map(a => ({ key: a[0], label: a[1], color: a[2] })), items: () => DB.get('goals'), field: g => g.category, fix: (g, k) => { g.category = k; }, store: 'goals' };
+CM.tasks = { title: 'Task categories', def: 'personal', built: [['personal', 'Personal', '#3b82f6'], ['trading', 'Trading', '#a855f7'], ['learning', 'Learning', '#14b8a6'], ['health', 'Health', '#22c55e']].map(a => ({ key: a[0], label: a[1], color: a[2] })), items: () => DB.get('tasks'), field: t => t.type, fix: (t, k) => { t.type = k; }, store: 'tasks' };
+CM.habits = { title: 'Habit categories', def: 'personal', built: [['health', 'Health', '#22c55e'], ['trading', 'Trading', '#a855f7'], ['learning', 'Learning', '#14b8a6'], ['mindset', 'Mindset', '#f59e0b'], ['personal', 'Personal', '#3b82f6']].map(a => ({ key: a[0], label: a[1], color: a[2] })), items: () => DB.get('habits'), field: h => h.category, fix: (h, k) => { h.category = k; }, store: 'habits' };
 CM.instruments = { title: 'Instruments', def: 'stocks', built: Object.keys(TS0).map(k => ({ key: k, label: TS0[k].label })), items: () => DB.get('tradeStyles'), field: x => x.inst || 'stocks', fix: (x, k) => { x.inst = k; }, store: 'tradeStyles' };
 function moneyCatLabel(k) { const c = customOf('money').find(x => x.key === k); return c ? labelOf(c) : k; }
+window.moneyCatLabel = moneyCatLabel;   // used by the Money list / breakdown (outside this IIFE)
 const customOf = sc => (DB.getObj('customCats', {})[sc] || []);
 const saveCustom = (sc, list) => { const o = DB.getObj('customCats', {}); o[sc] = list; DB.set('customCats', o); dirty(); };
+const swHidden = () => customOf('swHidden');           // category keys hidden from the Strengths & Weaknesses charts
+const swSetHidden = l => saveCustom('swHidden', l);
+window.customOf = customOf; window.swHidden = swHidden;   // used by renderSWRadar (outside this IIFE)
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cat';
 const labelOf = c => (c.icon ? c.icon + ' ' : '') + c.label;
 function applyCats() {
@@ -9630,29 +9930,32 @@ function applyCats() {
   Object.keys(TS_INSTS).forEach(k => { if (!(k in TS0)) delete TS_INSTS[k]; });
   customOf('instruments').forEach(c => { TS_INSTS[c.key] = { icon: c.icon || '🔹', label: c.label }; });
   const fill = (sel, sc, withAll) => { const s = typeof sel === 'string' ? $(sel) : sel; if (!s) return; const keep = s.value; $$('option[data-custom]', s).forEach(o => o.remove()); customOf(sc).forEach(c => { const o = document.createElement('option'); o.value = c.key; o.textContent = labelOf(c); o.dataset.custom = '1'; s.appendChild(o); }); const mo = s.querySelector('option[data-manage]'); if (mo) s.appendChild(mo); if ($$('option', s).some(o => o.value === keep)) s.value = keep; };
-  fill('mot-category', 'quotes'); fill('l-category', 'learning'); fill('learningFilter', 'learning'); fill('r-type', 'rules'); fill('sw-category', 'strengths'); fill('sw-filter-cat', 'strengths'); fill('m-category', 'money'); fill('m-filter-cat', 'money'); fill('ts-inst', 'instruments');
+  fill('mot-category', 'quotes'); fill('l-category', 'learning'); fill('learningFilter', 'learning'); fill('r-type', 'rules'); fill('sw-category', 'strengths'); fill('sw-filter-cat', 'strengths'); fill('m-category', 'money'); fill('m-filter-cat', 'money'); fill('ts-inst', 'instruments'); fill('goal-filter-cat', 'goals'); fill('taskFilterType', 'tasks'); fill('habitFilterCat', 'habits'); fill('h-category', 'habits'); fill('t-type', 'tasks'); fill('g-category', 'goals');
   const all = $('mot-cat-all'); if (all) { const box = all.parentElement; $$('[data-custom]', box).forEach(b => b.remove()); qc.forEach(c => { const b = document.createElement('button'); b.className = 'btn btn-ghost btn-sm'; b.id = 'mot-cat-' + c.key; b.dataset.custom = '1'; b.style.fontSize = '11px'; b.textContent = labelOf(c); b.onclick = () => filterMotivation(c.key); box.appendChild(b); }); }
 }
 function openCats(sc) {
   const S = CM[sc]; let edit = null; $$('.cm-overlay').forEach(x => x.remove());
   const ov = document.createElement('div'); ov.className = 'cm-overlay'; ov.innerHTML = '<div class="cm-box"><div class="cm-h"><b></b><button class="btn btn-ghost btn-sm cm-close">✕</button></div><div class="cm-list"></div><div class="cm-form"><div class="cm-fh">Add a category</div><div class="cm-row"><input class="form-input cm-ic" maxlength="2" placeholder="🙂" style="width:54px;text-align:center"><input class="form-input cm-nm" maxlength="30" placeholder="Category name"><input type="color" class="cm-co" value="#6366f1"></div><div class="cm-row"><button class="btn btn-primary cm-save">💾 Save category</button><button class="btn btn-ghost cm-cancel" style="display:none">Cancel</button></div></div></div>';
   document.body.appendChild(ov); ov.querySelector('.cm-h b').textContent = S.title;
+  const ch = (() => { if (sc !== 'strengths') return null; const row = document.createElement('div'); row.className = 'cm-row'; row.innerHTML = '<label class="cm-chart"><input type="checkbox" class="cm-ch" checked> 📊 Show in charts (radar / bar / line)</label>'; ov.querySelector('.cm-form .cm-row').after(row); return row.querySelector('.cm-ch'); })();
   const list = ov.querySelector('.cm-list'), ic = ov.querySelector('.cm-ic'), nm = ov.querySelector('.cm-nm'), co = ov.querySelector('.cm-co'), sv = ov.querySelector('.cm-save'), cn = ov.querySelector('.cm-cancel'), fh = ov.querySelector('.cm-fh');
   const count = k => { try { return S.items().filter(x => S.field(x) === k).length; } catch (e) { return 0; } };
-  const reset = () => { edit = null; ic.value = ''; nm.value = ''; co.value = '#6366f1'; sv.textContent = '💾 Save category'; cn.style.display = 'none'; fh.textContent = 'Add a category'; };
-  const draw = () => { list.innerHTML = ''; S.built.forEach(c => { const r = document.createElement('div'); r.className = 'cm-item'; r.innerHTML = '<span class="cm-sw"></span><span class="cm-lb"></span><small class="cm-n"></small><small class="cm-lock">🔒 built-in</small>'; r.querySelector('.cm-sw').style.background = c.color || 'var(--text3)'; r.querySelector('.cm-lb').textContent = c.label; r.querySelector('.cm-n').textContent = count(c.key) + ' used'; list.appendChild(r); });
+  const reset = () => { edit = null; if (ch) ch.checked = true; ic.value = ''; nm.value = ''; co.value = '#6366f1'; sv.textContent = '💾 Save category'; cn.style.display = 'none'; fh.textContent = 'Add a category'; };
+  const addVis = (r, key, before) => { if (sc !== 'strengths') return; const on = !swHidden().includes(key), b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost btn-sm cm-v'; b.textContent = on ? '👁' : '🚫'; b.title = on ? 'Shown in charts — tap to hide' : 'Hidden from charts — tap to show'; b.style.opacity = on ? 1 : .55;
+    b.onclick = () => { const h = swHidden(); swSetHidden(on ? h.concat(key) : h.filter(x => x !== key)); refreshAll(); draw(); toast(on ? 'Hidden from charts' : 'Shown in charts'); }; before ? r.insertBefore(b, before) : r.appendChild(b); };
+  const draw = () => { list.innerHTML = ''; S.built.forEach(c => { const r = document.createElement('div'); r.className = 'cm-item'; r.innerHTML = '<span class="cm-sw"></span><span class="cm-lb"></span><small class="cm-n"></small><small class="cm-lock">🔒 built-in</small>'; r.querySelector('.cm-sw').style.background = c.color || 'var(--text3)'; r.querySelector('.cm-lb').textContent = c.label; r.querySelector('.cm-n').textContent = count(c.key) + ' used'; addVis(r, c.key); list.appendChild(r); });
     const cu = customOf(sc); if (!cu.length) { const e = document.createElement('div'); e.className = 'cm-empty'; e.textContent = 'No custom categories yet. Add one below.'; list.appendChild(e); }
-    cu.forEach(c => { const r = document.createElement('div'); r.className = 'cm-item'; r.innerHTML = '<span class="cm-sw"></span><span class="cm-lb"></span><small class="cm-n"></small><button class="btn btn-ghost btn-sm cm-e" title="Edit">✏️</button><button class="btn btn-danger btn-sm cm-d" title="Delete">✕</button>'; r.querySelector('.cm-sw').style.background = c.color || '#6366f1'; r.querySelector('.cm-lb').textContent = labelOf(c); r.querySelector('.cm-n').textContent = count(c.key) + ' used';
-      r.querySelector('.cm-e').onclick = () => { edit = c.key; ic.value = c.icon || ''; nm.value = c.label; co.value = c.color || '#6366f1'; sv.textContent = '💾 Update category'; cn.style.display = ''; fh.textContent = 'Edit category'; nm.focus(); };
+    cu.forEach(c => { const r = document.createElement('div'); r.className = 'cm-item'; r.innerHTML = '<span class="cm-sw"></span><span class="cm-lb"></span><small class="cm-n"></small><button class="btn btn-ghost btn-sm cm-e" title="Edit">✏️</button><button class="btn btn-danger btn-sm cm-d" title="Delete">✕</button>'; r.querySelector('.cm-sw').style.background = c.color || '#6366f1'; r.querySelector('.cm-lb').textContent = labelOf(c); r.querySelector('.cm-n').textContent = count(c.key) + ' used'; addVis(r, c.key, r.querySelector('.cm-e'));
+      r.querySelector('.cm-e').onclick = () => { edit = c.key; if (ch) ch.checked = !swHidden().includes(c.key); ic.value = c.icon || ''; nm.value = c.label; co.value = c.color || '#6366f1'; sv.textContent = '💾 Update category'; cn.style.display = ''; fh.textContent = 'Edit category'; nm.focus(); };
       r.querySelector('.cm-d').onclick = () => { const n = count(c.key), dl = S.built.find(b => b.key === S.def).label; if (!confirm(n ? `Delete "${c.label}"? ${n} item(s) will move to "${dl}".` : `Delete "${c.label}"?`)) return;
-        if (n) { const arr = DB.get(S.store); arr.forEach(x => { if (S.field(x) === c.key) S.fix(x, S.def); }); DB.set(S.store, arr); } saveCustom(sc, customOf(sc).filter(x => x.key !== c.key)); applyCats(); refreshAll(); reset(); draw(); toast('Category deleted'); }; list.appendChild(r); }); };
+        if (n) { const arr = DB.get(S.store); arr.forEach(x => { if (S.field(x) === c.key) S.fix(x, S.def); }); DB.set(S.store, arr); } saveCustom(sc, customOf(sc).filter(x => x.key !== c.key)); if (sc === 'strengths') swSetHidden(swHidden().filter(x => x !== c.key)); applyCats(); refreshAll(); reset(); draw(); toast('Category deleted'); }; list.appendChild(r); }); };
   sv.onclick = () => { const label = nm.value.trim(); if (!label) { toast('Enter a category name', 'error'); return; } const all = S.built.map(b => b.key).concat(customOf(sc).map(c => c.key));
     if (S.built.concat(customOf(sc)).some(c => c.label.toLowerCase() === label.toLowerCase() && c.key !== edit)) { toast('That category already exists', 'error'); return; }
-    let cu = customOf(sc).slice(); if (edit) cu = cu.map(c => c.key === edit ? Object.assign({}, c, { label, icon: ic.value.trim(), color: co.value }) : c); else { let k = slug(label), n = 2; while (all.includes(k)) k = slug(label) + '-' + n++; cu.push({ key: k, label, icon: ic.value.trim(), color: co.value }); }
-    saveCustom(sc, cu); applyCats(); refreshAll(); toast(edit ? 'Category updated' : 'Category saved', 'success'); reset(); draw(); };
+    let cu = customOf(sc).slice(), savedKey = edit; if (edit) cu = cu.map(c => c.key === edit ? Object.assign({}, c, { label, icon: ic.value.trim(), color: co.value }) : c); else { let k = slug(label), n = 2; while (all.includes(k)) k = slug(label) + '-' + n++; savedKey = k; cu.push({ key: k, label, icon: ic.value.trim(), color: co.value }); }
+    saveCustom(sc, cu); if (ch) swSetHidden(swHidden().filter(x => x !== savedKey).concat(ch.checked ? [] : [savedKey])); applyCats(); refreshAll(); toast(edit ? 'Category updated' : 'Category saved', 'success'); reset(); draw(); };
   cn.onclick = reset; ov.querySelector('.cm-close').onclick = () => ov.remove(); ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); }); draw(); setTimeout(() => nm.focus(), 50);
 }
-function refreshAll() { ['renderMotivationPage', 'renderMotivationPageList', 'renderLearnings', 'renderReminders', 'renderStrengths', 'renderMoney', 'renderStyles'].forEach(f => { try { window[f](); } catch (e) {} }); }
+function refreshAll() { ['renderMotivationPage', 'renderMotivationPageList', 'renderLearnings', 'renderReminders', 'renderStrengths', 'renderMoney', 'renderStyles', 'renderGoals', 'renderTasks', 'renderHabits'].forEach(f => { try { window[f](); } catch (e) {} }); }
 safe('cats', () => {
   const add = (selId, sc, text) => { const s = $(selId); if (!s || s.querySelector('option[data-manage]')) return;
     const o = document.createElement('option'); o.value = '__manage__'; o.textContent = text || '＋ Add category'; o.dataset.manage = '1'; o.style.color = 'var(--accent)'; o.style.fontWeight = '700'; o.title = 'Create, edit or delete categories'; s.appendChild(o);
@@ -9662,7 +9965,7 @@ safe('cats', () => {
     s.addEventListener('change', e => { if (s.value !== '__manage__') { remember(); return; }
       e.stopImmediatePropagation(); const p = s.dataset.prev;
       s.value = (p && Array.from(s.options).some(x => x.value === p)) ? p : s.options[0].value; openCats(sc); }, true); };
-  add('mot-category', 'quotes'); add('learningFilter', 'learning'); add('l-category', 'learning'); add('r-type', 'rules'); add('sw-category', 'strengths'); add('sw-filter-cat', 'strengths'); add('m-category', 'money'); add('m-filter-cat', 'money'); add('ts-inst', 'instruments', '＋ Add Instrument');
+  add('mot-category', 'quotes'); add('learningFilter', 'learning'); add('l-category', 'learning'); add('r-type', 'rules'); add('sw-category', 'strengths'); add('sw-filter-cat', 'strengths'); add('m-category', 'money'); add('m-filter-cat', 'money'); add('ts-inst', 'instruments', '＋ Add Instrument'); add('goal-filter-cat', 'goals'); add('taskFilterType', 'tasks'); add('habitFilterCat', 'habits'); add('h-category', 'habits'); add('t-type', 'tasks'); add('g-category', 'goals');
   applyCats();
   wrap('renderLearnings', () => { const cs = customOf('learning'); if (!cs.length) return; $$('#learningList .learning-item span[style*="color"]').forEach(sp => { const m = sp.textContent.trim().replace(/^⬤\s*/, ''), c = cs.find(x => x.key === m); if (c) { sp.textContent = '⬤ ' + labelOf(c); sp.style.color = c.color; } }); });
   wrap('renderReminders', () => { const cs = customOf('rules'); if (!cs.length) return; $$('#reminderList .reminder-category').forEach(el => { const c = cs.find(x => x.key === el.textContent.trim()); if (c) { el.textContent = labelOf(c); el.style.color = c.color; } }); });
@@ -9720,6 +10023,41 @@ safe('sort', () => {
   sortable($('stickyBoard'), { item: '.sticky-note', delay: 500, deny: t => !!t.closest('textarea'), done: ids => { const notes = getStickyNotes(), map = {}; notes.forEach(n => map[n.id] = n); if (ids.length !== notes.length) return; saveStickyNotes(ids.map(i => map[i]).filter(Boolean)); toast('✅ Order saved'); } });
 });
 
+/* ---------- 5b. MARKET SUB-TABS: created / last modified / edit count details (ℹ️) ---------- */
+(function () {
+  const MM = [ // [page id, edit handler, store, label]
+    ['page-checklists', 'openEditChecklist', 'checklists', 'Checklist'], ['page-marketplan', 'openEditMarketPlan', 'marketPlans', 'Market plan'],
+    ['page-watchlist', 'openEditWatch', 'watchlist', 'Watchlist stock'], ['page-styles', 'openEditStyle', 'tradeStyles', 'Trading style'],
+    ['page-trading', 'openEditStrategy', 'strategies', 'Strategy'], ['page-journal', 'openEditTrade', 'trades', 'Trade'],
+    ['page-knowledge', 'openEditKnowledge', 'mktKnowledge', 'Knowledge note']];
+  const fmt = iso => { const d = new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }); };
+  const ago = iso => { const s = (Date.now() - new Date(iso)) / 1000; if (!(s >= 0)) return ''; if (s < 60) return 'just now'; const u = [[31536000, 'year'], [2592000, 'month'], [86400, 'day'], [3600, 'hour'], [60, 'minute']]; for (const [n, l] of u) if (s >= n) { const v = Math.floor(s / n); return v + ' ' + l + (v > 1 ? 's' : '') + ' ago'; } return ''; };
+  const nameOf = it => it.title || it.name || it.symbol || it.text || it.instrument || it.date || 'Entry';
+  window.mmShow = function (store, id, label) {
+    const it = DB.get(store).find(x => x.id === id); if (!it) { try { showToast('Item not found', 'error'); } catch (e) {} return; }
+    const m = it._m || {}, created = m.c || DB.born(it), n = m.n || 0, row = (k, v, sub) => `<div class="mm-row"><span>${k}</span><b>${v}${sub ? `<small>${sub}</small>` : ''}</b></div>`;
+    document.querySelectorAll('.cm-overlay').forEach(x => x.remove());
+    const ov = document.createElement('div'); ov.className = 'cm-overlay';
+    ov.innerHTML = `<div class="cm-box"><div class="cm-h"><b>ℹ️ ${escHtml(label || 'Details')}</b><button class="btn btn-ghost btn-sm cm-close">✕</button></div>
+      <div class="mm-name">${escHtml(String(nameOf(it)))}</div>
+      ${row('🕒 Created', created ? fmt(created) : 'Not recorded', created ? ago(created) : '')}
+      ${row('✏️ Times edited', n ? n + (n > 1 ? ' times' : ' time') : 'Never edited')}
+      ${row('📝 Last modified', m.u && n ? fmt(m.u) : (n ? '—' : 'Not edited yet'), m.u && n ? ago(m.u) : '')}
+      ${(m.h || []).length ? `<div class="mm-hist"><div class="mm-hl">Edit history (latest first)</div>${m.h.map((t, i) => `<div class="mm-hi"><span>#${n - i}</span><span>${fmt(t)}</span><small>${ago(t)}</small></div>`).join('')}</div>` : ''}
+      ${!m.c ? '<div class="mm-note">Created before detail tracking began — creation time is estimated from the entry ID; edits are counted from now on.</div>' : ''}</div>`;
+    document.body.appendChild(ov); ov.querySelector('.cm-close').onclick = () => ov.remove(); ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); });
+  };
+  let q = 0;
+  const inject = () => { q = 0;
+    MM.forEach(([pg, fn, store, label]) => { const root = document.getElementById(pg); if (!root) return;
+      root.querySelectorAll('button[onclick*="' + fn + '("]').forEach(b => { if (b.dataset.mm) return; const mt = (b.getAttribute('onclick') || '').match(new RegExp(fn + "\\('([^']+)'\\)")); if (!mt) return; b.dataset.mm = '1';
+        const i = document.createElement('button'); i.type = 'button'; i.className = 'btn btn-ghost btn-sm mm-info'; i.dataset.mm = '1'; i.title = 'Details: created, edited, last modified'; i.textContent = 'ℹ️';
+        i.setAttribute('onclick', "event.stopPropagation();mmShow('" + store + "','" + mt[1] + "','" + label + "')"); b.parentNode.insertBefore(i, b); }); }); };
+  const sched = () => { if (!q) q = requestAnimationFrame(inject); };
+  MM.forEach(([pg]) => { const r = document.getElementById(pg); if (r) new MutationObserver(sched).observe(r, { childList: true, subtree: true }); });
+  inject();
+})();
+
 /* ---------- 6. FONT STYLE for Psychology rules and Motivation quotes ---------- */
 safe('fonts', () => {
   const FONTS = { default: 'Default', serif: 'Serif (Georgia)', mono: 'Monospace', hand: 'Handwriting', round: 'Rounded', cond: 'Condensed' };
@@ -9747,7 +10085,7 @@ safe('notes', () => {
 safe('money', () => {
   const page = $('page-money'); if (!page || $('moneyVizCard')) return; const hdr = page.querySelector('.section-header');
   const card = document.createElement('div'); card.className = 'card'; card.id = 'moneyVizCard'; card.style.marginBottom = '16px';
-  card.innerHTML = '<div class="card-header" style="flex-wrap:wrap;gap:8px"><div class="card-title"><div class="dot dot-teal"></div>Money overview</div><div class="mv-ctrl"><button class="btn btn-sm mv-v" data-v="month">📅 Monthly</button><button class="btn btn-sm mv-v" data-v="cat">🍩 Categories</button><button class="btn btn-sm mv-v" data-v="day">📈 Daily</button><button class="btn btn-ghost btn-sm" id="mvHide"></button></div></div><div id="mvFilter"></div><div id="mvBody"></div>';
+  card.innerHTML = '<div class="card-header" style="flex-wrap:wrap;gap:8px"><div class="card-title"><div class="dot dot-teal"></div>Money overview</div><div class="mv-ctrl"><button class="btn btn-sm mv-v" data-v="month"><b class="mv-ic">📅</b>Monthly</button><button class="btn btn-sm mv-v" data-v="day"><b class="mv-ic">📈</b>Daily</button><button class="btn btn-sm mv-v" data-v="line"><b class="mv-ic">📉</b>Line chart</button><button class="btn btn-sm mv-v" data-v="cat"><b class="mv-ic">🍩</b>Categories</button><button class="btn btn-ghost btn-sm" id="mvHide"></button></div></div><div id="mvFilter"></div><div id="mvBody"></div>';
   hdr.insertAdjacentElement('afterend', card);
   const S = { view: pref('mv_view', 'month'), hidden: pref('mv_hidden', '0') === '1', hs: { income: false, expense: false }, scope: 'month', selM: '', selD: '', selC: '' };
   const COL = ['#ef4444', '#f59e0b', '#3b82f6', '#a855f7', '#14b8a6', '#ec4899', '#22c55e', '#8a96aa', '#6366f1'];
@@ -9766,17 +10104,17 @@ safe('money', () => {
       if (kind === 'month' || i % 5 === 0 || i === n - 1) g += `<text x="${cx}" y="${H - 10}" class="mv-ax" text-anchor="middle">${esc(r.label)}</text>`; g += '</g>'; });
     return `<svg viewBox="0 0 ${W} ${H}" class="mv-svg" role="img">${g}</svg>`; }
   function donut() { const all = data().filter(t => t.type === 'expense' && (S.scope === 'all' || (t.date || '') >= ym(new Date()) + '-01')), by = {}; all.forEach(t => { const k = t.category || 'other'; by[k] = (by[k] || 0) + (parseFloat(t.amount) || 0); });
-    const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), tot = rows.reduce((s, r) => s + r[1], 0), R = 80, r0 = 50, cx = 100, cy = 100; if (!tot) return '<div class="empty-state" style="padding:18px"><p>No expenses ' + (S.scope === 'all' ? 'yet' : 'this month') + '.</p></div>';
+    const rows = Object.entries(by).sort((a, b) => b[1] - a[1]), tot = rows.reduce((s, r) => s + r[1], 0), R = 84, r0 = 58, cx = 100, cy = 100, cc = (k, i) => { const c = (window.customOf ? customOf('money') : []).find(x => x.key === k); return (c && c.color) || COL[i % COL.length]; }, nm = k => { try { return window.moneyCatLabel ? moneyCatLabel(k) : k; } catch (e) { return k; } }; if (!tot) return '<div class="empty-state" style="padding:18px"><p>No expenses ' + (S.scope === 'all' ? 'yet' : 'this month') + '.</p></div>';
     let a = -Math.PI / 2, paths = ''; const pt = (rad, ang) => [cx + rad * Math.cos(ang), cy + rad * Math.sin(ang)];
-    rows.forEach(([k, v], i) => { const da = v / tot * Math.PI * 2, col = COL[i % COL.length], on = S.selC === k, tipH = `<b>${esc(k)}</b><br>${cur()}${fmt(v)} · ${Math.round(v / tot * 100)}%`; let d;
+    rows.forEach(([k, v], i) => { const da = v / tot * Math.PI * 2, col = cc(k, i), on = S.selC === k, tipH = `<b>${esc(nm(k))}</b><br>${cur()}${fmt(v)} · ${Math.round(v / tot * 100)}%`; let d;
       if (rows.length === 1) d = `M${cx - R} ${cy}A${R} ${R} 0 1 1 ${cx + R} ${cy}A${R} ${R} 0 1 1 ${cx - R} ${cy}M${cx - r0} ${cy}A${r0} ${r0} 0 1 0 ${cx + r0} ${cy}A${r0} ${r0} 0 1 0 ${cx - r0} ${cy}Z`;
       else { const [x1, y1] = pt(R, a), [x2, y2] = pt(R, a + da), [x3, y3] = pt(r0, a + da), [x4, y4] = pt(r0, a), lg = da > Math.PI ? 1 : 0; d = `M${x1} ${y1}A${R} ${R} 0 ${lg} 1 ${x2} ${y2}L${x3} ${y3}A${r0} ${r0} 0 ${lg} 0 ${x4} ${y4}Z`; }
       paths += `<path d="${d}" fill="${col}" fill-rule="evenodd" class="mv-slice ${on ? 'on' : ''}" data-c="${esc(k)}" data-tip="${esc(tipH)}"/>`; a += da; });
-    const leg = rows.map(([k, v], i) => `<button class="mv-row ${S.selC === k ? 'on' : ''}" data-c="${esc(k)}"><i style="background:${COL[i % COL.length]}"></i><span>${esc(k)}</span><b>${cur()}${fmt(v)}</b><small>${Math.round(v / tot * 100)}%</small></button>`).join('');
-    return `<div class="mv-donut"><svg viewBox="0 0 200 200" class="mv-svg mv-dsvg">${paths}<text x="100" y="96" text-anchor="middle" class="mv-ctr">${cur()}${fmt(tot)}</text><text x="100" y="114" text-anchor="middle" class="mv-ax">spent</text></svg><div class="mv-list"><div class="mv-sc"><button class="btn btn-sm ${S.scope === 'month' ? 'btn-primary' : 'btn-ghost'}" data-sc="month">This month</button><button class="btn btn-sm ${S.scope === 'all' ? 'btn-primary' : 'btn-ghost'}" data-sc="all">All time</button></div>${leg}</div></div>`; }
+    const leg = rows.map(([k, v], i) => `<button class="mv-row ${S.selC === k ? 'on' : ''}" data-c="${esc(k)}"><i style="background:${cc(k, i)}"></i><span>${esc(nm(k))}</span><b>${cur()}${fmt(v)}</b><small>${Math.round(v / tot * 100)}%</small><em class="mv-bar"><u style="width:${Math.max(2, Math.round(v / tot * 100))}%;background:${cc(k, i)}"></u></em></button>`).join('');
+    return `<div class="mv-donut"><svg viewBox="0 0 200 200" class="mv-svg mv-dsvg">${paths}<text x="100" y="98" text-anchor="middle" class="mv-ctr">${cur()}${fmt(tot)}</text><text x="100" y="116" text-anchor="middle" class="mv-ax">${S.scope === 'all' ? 'all time' : 'this month'}</text></svg><div class="mv-list"><div class="mv-sc"><button class="btn btn-sm ${S.scope === 'month' ? 'btn-primary' : 'btn-ghost'}" data-sc="month">This month</button><button class="btn btn-sm ${S.scope === 'all' ? 'btn-primary' : 'btn-ghost'}" data-sc="all">All time</button><span class="mv-sum">${rows.length} categor${rows.length === 1 ? 'y' : 'ies'} · spent ${cur()}${fmt(tot)}</span></div>${leg}</div></div>`; }
   function chips() { const c = []; if (S.selM) c.push(['month', '📅 ' + S.selM]); if (S.selD) c.push(['day', '📅 ' + S.selD]); if (S.selC) c.push(['cat', '🏷️ ' + S.selC]); $('mvFilter').innerHTML = c.length ? '<div class="mv-chips"><span>Showing:</span>' + c.map(x => `<button class="mv-chip" data-x="${x[0]}">${esc(x[1])} ✕</button>`).join('') + '<button class="mv-chip" data-x="all">Clear all</button></div>' : ''; }
-  function draw() { $$('.mv-v', card).forEach(b => b.className = 'btn btn-sm mv-v ' + (b.dataset.v === S.view ? 'btn-primary' : 'btn-ghost')); $('mvHide').textContent = S.hidden ? '👁 Show chart' : '🙈 Hide chart'; body.style.display = S.hidden ? 'none' : ''; $$('.mv-v', card).forEach(b => b.style.display = S.hidden ? 'none' : '');
-    if (!S.hidden) { if (S.view === 'month') body.innerHTML = legend() + bars(monthly(), 'k', S.selM, 'month') + '<div class="mv-note">Tap a month to filter the list below</div>'; else if (S.view === 'day') body.innerHTML = legend() + bars(daily(), 'k', S.selD, 'day') + '<div class="mv-note">Tap a day to filter the list below</div>'; else body.innerHTML = donut() + '<div class="mv-note">Tap a category to filter the list below</div>'; } chips(); }
+  function draw() { $$('.mv-v', card).forEach(b => b.className = 'btn btn-sm mv-v ' + (b.dataset.v === S.view ? 'btn-primary' : 'btn-ghost')); $('mvHide').innerHTML = S.hidden ? '<b class="mv-ic">👁</b>Show chart' : '<b class="mv-ic">🙈</b>Hide chart'; body.style.display = S.hidden ? 'none' : ''; $$('.mv-v', card).forEach(b => b.style.display = S.hidden ? 'none' : '');
+    if (!S.hidden) { if (S.view === 'month') body.innerHTML = legend() + bars(monthly(), 'k', S.selM, 'month') + '<div class="mv-note">Tap a month to filter the list below</div>'; else if (S.view === 'day') body.innerHTML = legend() + bars(daily(), 'k', S.selD, 'day') + '<div class="mv-note">Tap a day to filter the list below</div>'; else if (S.view === 'line') { body.innerHTML = '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 8px;"><div id="mlType" style="display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;"></div><div id="mlGran" style="display:flex;border:1px solid var(--border);border-radius:7px;overflow:hidden;"></div><div id="mlChips" style="display:flex;flex-wrap:wrap;gap:5px;margin-left:auto;justify-content:flex-end;"></div></div><div id="mlChart"></div>'; try { window.mlRender(); } catch (e) { console.error(e); } } else body.innerHTML = donut() + '<div class="mv-note">Tap a category to filter the list below</div>'; } chips(); }
   const apply = () => { window.__mfMonth = S.selM; window.__mfDay = S.selD; window.__mLim = 0; const cs = $('m-filter-cat'), ts = $('m-filter-type'); if (cs) { const v = S.selC ? S.selC.toLowerCase() : 'all'; if (!$$('option', cs).some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = S.selC; cs.appendChild(o); } cs.value = v; } if (ts && S.selC) ts.value = 'expense'; };
   const run = () => { apply(); try { window.__mvSkip = true; renderMoney(); } finally { window.__mvSkip = false; } draw(); };
   card.addEventListener('click', e => { const v = e.target.closest('.mv-v'); if (v) { S.view = v.dataset.v; setPref('mv_view', S.view); draw(); return; } if (e.target.closest('#mvHide')) { S.hidden = !S.hidden; setPref('mv_hidden', S.hidden ? '1' : '0'); draw(); return; }
@@ -10378,14 +10716,32 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-more
     const m = ((e.title || '') + ' ' + d.textContent).trim().match(/\S+/g); return m ? m.length : 0;
   }
   const clItems = list => list.reduce((a, c) => { (c.items || []).forEach(i => { a.t++; if (i.done) a.d++; }); return a; }, { t: 0, d: 0 });
-  function dayScore(date) {
-    const parts = [], tasks = D('tasks').filter(t => t.date === date), habits = D('habits');
-    if (tasks.length) parts.push(pct(tasks.filter(t => t.done).length, tasks.length));
-    if (habits.length) parts.push(pct(habits.filter(h => h.completions && h.completions[date]).length, habits.length));
-    const dy = D('diary').find(e => e.date === date); parts.push(dy ? pct(dyParts(dy), 4) : 0);
-    const cl = clItems(D('checklists').filter(c => c.date === date)); if (cl.t) parts.push(pct(cl.d, cl.t));
-    return parts.length ? Math.round(parts.reduce((a, b) => a + b, 0) / parts.length) : 0;
+  // All-round score components. Each: {g:group, l:label, v:value, show:visible, n:counts in score}
+  // Weekends: Market Plan / Watchlist / Trading are hidden unless actually done (so they never drag the score down).
+  function scoreParts(date) {
+    const dow = new Date(date + 'T00:00:00').getDay(), wk = dow > 0 && dow < 6;
+    const has = k => D(k).some(x => x.date === date);
+    const tasks = D('tasks').filter(t => t.date === date), habits = D('habits');
+    const dy = D('diary').find(e => e.date === date), cl = clItems(D('checklists').filter(c => c.date === date));
+    const trs = D('trades').filter(x => x.date === date);
+    const P = (g, l, v, show, n) => ({ g, l, v, show, n });
+    return [
+      P('daily', '📋 Tasks', tasks.length ? pct(tasks.filter(t => t.done).length, tasks.length) : 0, tasks.length > 0, tasks.length > 0),
+      P('daily', '🔥 Habits', habits.length ? pct(habits.filter(h => h.completions && h.completions[date]).length, habits.length) : 0, habits.length > 0, habits.length > 0),
+      P('daily', '📔 Diary', dy ? pct(dyParts(dy), 4) : 0, true, true),
+      P('daily', '✅ Checklists', cl.t ? pct(cl.d, cl.t) : 0, cl.t > 0, cl.t > 0),
+      P('market', '🗺️ Market Plan', has('marketPlans') ? 100 : 0, wk || has('marketPlans'), wk || has('marketPlans')),
+      P('market', '⭐ Watchlist', has('watchlist') ? 100 : 0, wk || has('watchlist'), wk || has('watchlist')),
+      P('market', '🎓 Market Learning', (has('mktKnowledge') || has('learnings')) ? 100 : 0, true, true),
+      P('market', '📓 Trading (win %)', trs.length ? pct(trs.filter(x => (x.pnl || 0) > 0).length, trs.length) : 0, wk || trs.length > 0, trs.length > 0)
+    ];
   }
+  function dayScore(date, grp) {
+    const it = scoreParts(date).filter(x => x.n && (!grp || grp === 'all' || x.g === grp));
+    return it.length ? Math.round(it.reduce((a, x) => a + x.v, 0) / it.length) : 0;
+  }
+  function axMode() { try { const m = localStorage.getItem('lifeos_ax_score'); if (m === 'all' || m === 'daily' || m === 'market') return m; } catch (e) { } return 'all'; }
+  window.setAxScore = m => { try { localStorage.setItem('lifeos_ax_score', m); } catch (e) { } try { dashAll(); } catch (e) { } };
   function activity(date) {
     let n = 0;
     n += D('tasks').filter(t => t.date === date && t.done).length;
@@ -10419,13 +10775,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-more
     const lw = D('learnings').filter(x => x.date >= wk).length;
     const st = D('strengths'), stAvg = st.length ? (st.reduce((a, s) => a + (s.rating || 0), 0) / st.length).toFixed(1) : '—';
     let notes = 0; try { notes = JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]').length; } catch (e) { }
-    const score = dayScore(t);
-    const tasksT = D('tasks').filter(x => x.date === t), habits = D('habits');
-    const comps = [
-      ['📋 Tasks', tasksT.length ? pct(tasksT.filter(x => x.done).length, tasksT.length) : null],
-      ['🔥 Habits', habits.length ? pct(habits.filter(h => h.completions && h.completions[t]).length, habits.length) : null],
-      ['📔 Diary', pct(parts, 4)], ['✅ Checklists', clT.t ? pct(clT.d, clT.t) : null]
-    ];
+    const mode = axMode(), score = dayScore(t, mode);
+    const comps = scoreParts(t).filter(x => x.show && (mode === 'all' || x.g === mode)).map(x => [x.l, x.v]);
+    const seg = (m, l) => `<button type="button" class="${mode === m ? 'active' : ''}" onclick="setAxScore('${m}')">${l}</button>`;
     const tile = (tab, ic, title, big, sub, color) => `<div class="ax-tile" onclick="switchTab('${tab}')"><div class="ax-th"><span>${ic}</span>${title}</div><div class="ax-tv" style="color:${color || 'var(--text)'}">${big}</div><div class="ax-ts">${sub}</div></div>`;
     const R = 34, C = 2 * Math.PI * R, col = score >= 70 ? 'var(--green)' : score >= 40 ? 'var(--yellow)' : 'var(--red)';
     // recent activity feed
@@ -10442,15 +10794,22 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-more
     add('money', '💰', 'money', x => (x.type === 'income' ? 'Income ' : 'Expense ') + money(+x.amount || 0) + (x.category ? ' · ' + x.category : ''));
     add('goals', '🎯', 'goals', x => 'Goal: ' + g(x) + ' (' + (x.progress || 0) + '%)');
     feed.sort((a, b) => a.ts < b.ts ? 1 : -1);
-    const rows = feed.filter(f => f.txt).slice(0, 8).map(f => `<div class="ax-fr" onclick="switchTab('${f.tab}')"><span>${f.ic}</span><span class="ax-ft">${esc(f.txt)}</span><small>${esc(f.date)}</small></div>`).join('') || '<div class="empty-state"><p>Nothing logged yet — start with your diary!</p></div>';
+    const AXG = { daily: new Set(['tasks','habits','diary','checklists','goals','money','stickynotes']), market: new Set(['trades','marketPlans','watchlist','mktKnowledge','learnings','strategies','tradeStyles']) };
+    const ACTM = { added:['Added','var(--green)'], edited:['Edited','var(--accent)'], deleted:['Deleted','var(--red)'], completed:['Completed','var(--green)'], reopened:['Reopened','var(--accent)'], 'checked in':['Checked in','var(--green)'], bulk:['Bulk','var(--accent)'] };
+    const fmtT = ts => { const d = new Date(ts); return isNaN(d) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+    const al = (typeof LOG_META !== 'undefined') ? D('actlog').filter(e => LOG_META[e.key] && (mode === 'all' || AXG[mode].has(e.key))).sort((a, b) => a.ts < b.ts ? 1 : -1).slice(0, 8) : [];
+    const rows = al.length ? al.map(e => { const M = LOG_META[e.key], A = ACTM[e.action] || [e.action, 'var(--text2)'];
+      return `<div class="ax-fr" onclick="switchTab('${M.tab}')" title="${esc(M.noun + (e.title ? ' · ' + e.title : ''))}"><span>${M.ic}</span><span class="ax-ft"><b style="color:${A[1]};font-size:10px;text-transform:uppercase;letter-spacing:.4px;margin-right:6px">${A[0]}</b>${esc(M.noun)}${e.title ? ' · ' + esc(e.title) : ''}</span><small>${esc(fmtT(e.ts))}</small></div>`; }).join('')
+      : mode !== 'all' ? '<div class="empty-state"><p>No ' + (mode === 'daily' ? 'Daily' : 'Market') + ' activity logged yet.</p></div>'
+      : feed.filter(f => f.txt).slice(0, 8).map(f => `<div class="ax-fr" onclick="switchTab('${f.tab}')"><span>${f.ic}</span><span class="ax-ft">${esc(f.txt)}</span><small>${esc(f.date)}</small></div>`).join('') || '<div class="empty-state"><p>Nothing logged yet — start with your diary!</p></div>';
 
     host.innerHTML = `<div class="grid-2 ax-top" style="margin-bottom:14px;">
-      <div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-green"></div>Today's All-Round Score</div><button class="btn btn-ghost btn-sm" onclick="switchTab('analytics')">Analytics</button></div>
-        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
-          <svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="var(--bg4)" stroke-width="10"/><circle cx="48" cy="48" r="${R}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - score / 100)}" transform="rotate(-90 48 48)"/><text x="48" y="54" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor" font-family="var(--mono)">${score}%</text></svg>
+      <div class="card ax-score"><div class="card-header"><div class="card-title"><div class="dot dot-green"></div>Today's <span class="ax-rd">All-Round </span>Score</div><div class="hv-seg ax-seg">${seg('all', 'All')}${seg('daily', '📋 Daily')}${seg('market', '📈 Market')}</div><button class="btn btn-ghost btn-sm" onclick="switchTab('analytics')">Analytics</button></div>
+        <div class="ax-score-row" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+          <svg class="ax-score-ring" width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="${R}" fill="none" stroke="var(--bg4)" stroke-width="10"/><circle cx="48" cy="48" r="${R}" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - score / 100)}" transform="rotate(-90 48 48)"/><text x="48" y="54" text-anchor="middle" font-size="20" font-weight="700" fill="currentColor" font-family="var(--mono)">${score}%</text></svg>
           <div style="flex:1;min-width:180px;">${comps.map(c => c[1] == null ? '' : `<div style="margin-bottom:7px;"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);"><span>${c[0]}</span><b>${c[1]}%</b></div><div class="progress-bar"><div class="progress-fill" style="width:${c[1]}%;background:${c[1] >= 70 ? 'var(--green)' : c[1] >= 40 ? 'var(--yellow)' : 'var(--red)'}"></div></div></div>`).join('')}</div>
         </div></div>
-      <div class="card"><div class="card-header"><div class="card-title go-title" data-go="log" tabindex="0" role="link" title="Open the Log page"><div class="dot dot-blue"></div>Recent Activity (all tabs)</div><button class="btn btn-ghost btn-sm" onclick="switchTab('log')">Log</button></div>${rows}</div></div>
+      <div class="card"><div class="card-header"><div class="card-title go-title" data-go="log" tabindex="0" role="link" title="Open the Log page"><div class="dot dot-blue"></div>Recent Activity (${mode === 'daily' ? '📋 Daily' : mode === 'market' ? '📈 Market' : 'all tabs'})</div><button class="btn btn-ghost btn-sm" onclick="switchTab('log')">Log</button></div>${rows}</div></div>
       <div class="ax-tiles" style="margin-bottom:16px;">
         ${tile('diary', '📔', 'Diary', parts + '/4', 'parts written · 🔥 ' + diaryStreak(dmap) + ' day streak · ' + dyWords(dyT) + ' words', 'var(--orange)')}
         ${tile('checklists', '✅', 'Checklists', clT.t ? clT.d + '/' + clT.t : '—', clN + ' list' + (clN !== 1 ? 's' : '') + ' today', 'var(--green)')}
