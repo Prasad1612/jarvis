@@ -190,6 +190,7 @@ const ADAPT = {
     /* Phone freeze guard: without JSPI wllama falls back to mmap = copies the WHOLE file (3+ GB) into WASM memory => tab hangs / is killed.
        With JSPI the file is streamed from disk, so a 3 GB model is fine. Refuse early with a clear message instead of freezing. */
     const jspi = !!(WebAssembly && WebAssembly.Suspending), big = (src.size || 0) > 1.5e9;
+    if (mobile && big && !(opt && opt.forceGguf)) { try { w.exit(); } catch {} throw Object.assign(new Error('Gemma 4 E2B as a .gguf is too heavy for a phone browser (' + (src.size / 1e9).toFixed(1) + ' GB must fit inside a WebAssembly tab and runs on the CPU only, so the tab freezes). Use the "Gemma 4 E2B · WebGPU" (.litertlm, 2.5 GB) engine instead: it runs on the phone GPU like the AI Edge Gallery app does. Needs Chrome on Android 12+ with WebGPU.'), { network: true }); }
     if (mobile && big && !jspi) { try { w.exit(); } catch {} throw Object.assign(new Error('This browser cannot stream a ' + (src.size / 1e9).toFixed(1) + ' GB model (no WebAssembly JSPI), so loading would freeze the phone. Update Chrome, or turn on chrome://flags "Experimental WebAssembly JSPI", or use a smaller model.'), { network: true }); }
     const t0 = Date.now(), tick = setInterval(() => H.status('Loading ' + m.label + ' into memory… ' + Math.round((Date.now() - t0) / 1000) + ' s (first load can take 1 to 3 min)'), 1000);
     let dog; const timeout = new Promise((_, rej) => { dog = setTimeout(() => rej(Object.assign(new Error('Model load timed out after 5 min (phone ran out of memory?). Close other apps/tabs, or use a smaller quant.'), { network: true })), 300000); });
@@ -218,9 +219,12 @@ const ADAPT = {
     if (!navigator.gpu) throw new Error('No WebGPU in this browser');
     const LM = await import(CDN + '@litert-lm/core' + VER.litertlm + '/+esm'), { Engine } = LM;
     const full = !!m.full;                                                    // Gemma 4 E2B: every capability on unless switched off
-    const want = { v: full && opt.vision !== false, a: full && opt.audio !== false, m: full && opt.mtp !== false };
+    const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+    // Phone profile: image/audio encoders and the MTP drafter each need extra GPU memory; a phone shares RAM with Android, so start text-only and let the person opt in.
+    const want = phone ? { v: full && opt.vision === true && opt.phoneFull === true, a: full && opt.audio === true && opt.phoneFull === true, m: full && opt.mtp === true && opt.phoneFull === true }
+                       : { v: full && opt.vision !== false, a: full && opt.audio !== false, m: full && opt.mtp !== false };
     const B = LM.Backend || { CPU: 2, GPU: 3 }, SDM = LM.SpeculativeDecodingMode || { ON: 1 };
-    const media = want.v || want.a, ctx = opt.ctx || (full ? (media ? 6144 : 4096) : 4096);
+    const media = want.v || want.a, ctx = opt.ctx || (phone && full ? (media ? 3072 : 2048) : (full ? (media ? 6144 : 4096) : 4096));
     const build = (v, a, mt, plain) => {
       const o = { model: src, mainExecutorSettings: { maxNumTokens: ctx } };
       if (plain) return o;                                                    // last resort: exactly what older versions of this app used

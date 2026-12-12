@@ -2420,6 +2420,284 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
  <button class="tab-btn" onclick="switchTab('log')" id="tab-log"><span>🧾</span> Log</button>
  <button class="tab-btn" onclick="switchTab('settings')" id="tab-settings"><span>⚙️</span> Settings</button>
 </nav>
+<style>
+/* ===== Tabs: hold-and-drag in the bar, full control in Settings ===== */
+.nav-tabs .tab-btn{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tab-btn.tab-hidden{display:none!important}
+.nav-tabs.reordering{cursor:grabbing;touch-action:none}
+.nav-tabs.reordering .tab-btn{cursor:grabbing;transition:transform .16s ease-out}
+.nav-tabs.no-anim .tab-btn{transition:none!important}
+.tab-btn.tab-lifted{border-radius:8px;background:var(--bg3);color:transparent!important;border-bottom-color:transparent!important}
+.tab-btn.tab-lifted>*{opacity:0}
+.tab-ghost{position:fixed!important;left:0;top:0;margin:0;box-sizing:border-box;z-index:10050;pointer-events:none;
+  background:var(--bg2)!important;color:var(--text)!important;border:1px solid var(--accent)!important;border-radius:8px;
+  display:flex;align-items:center;gap:5px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+
+/* Settings > Tab Order card */
+.to-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap}
+.to-head .settings-title{margin-bottom:6px}
+.to-help{font-size:12px;color:var(--text2);line-height:1.5;max-width:720px;margin:0}
+.to-actions{display:flex;gap:8px;flex-wrap:wrap}
+.to-list{display:grid;grid-template-columns:1fr;gap:8px}
+@media (min-width:560px){.to-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1000px){.to-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:2300px){.to-list{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.to-chip{display:flex;align-items:center;gap:9px;height:46px;padding:0 12px 0 6px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;box-sizing:border-box;transition:border-color .15s,opacity .15s}
+.to-chip:hover{border-color:var(--accent)}
+.to-chip.off{opacity:.5}
+.to-chip.dragging{opacity:.3}
+.to-chip.ins-b{box-shadow:inset 3px 0 0 var(--accent)}
+.to-chip.ins-a{box-shadow:inset -3px 0 0 var(--accent)}
+.to-grip{flex:0 0 auto;width:26px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:6px;color:var(--text3);font-size:16px;line-height:1;cursor:grab;touch-action:none;padding:0}
+.to-grip:hover,.to-grip:focus-visible{color:var(--accent);background:var(--bg2);outline:none}
+.to-num{flex:0 0 auto;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bg2);color:var(--text3);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.to-ic{flex:0 0 auto;font-size:15px;line-height:1}
+.to-name{flex:1 1 auto;min-width:0;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.to-sw{position:relative;flex:0 0 auto;width:34px;height:19px;cursor:pointer}
+.to-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.to-sw i{position:absolute;inset:0;border-radius:10px;background:var(--bg4,#2b303b);transition:background .15s;pointer-events:none}
+.to-sw i::after{content:'';position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:transform .15s}
+.to-sw input:checked+i{background:var(--accent)}
+.to-sw input:checked+i::after{transform:translateX(15px)}
+.to-lock{flex:0 0 auto;width:34px;text-align:center;font-size:13px;opacity:.55}
+.to-ghost{position:fixed!important;left:0;top:0;margin:0;z-index:10050;pointer-events:none;background:var(--bg2)!important;border-color:var(--accent)!important;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
+
+/* Settings page: every card on a clean grid, equal heights per row */
+@media (min-width:1000px){
+  #page-settings.active{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:none!important;grid-auto-flow:row dense;gap:16px!important;align-items:stretch!important}
+  #page-settings>.section-header{grid-area:auto;grid-column:1/-1}
+  #page-settings .set-col{display:contents!important}
+  #page-settings .settings-section{grid-area:auto;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;width:auto!important;max-width:none!important;margin:0!important;padding:18px 20px}
+  #page-settings #set-taborder,#page-settings #set-sync,#page-settings #storageInfoSection{grid-column:1/-1}
+  #page-settings .btn:not(.btn-sm){min-height:40px;box-sizing:border-box}
+  #page-settings .form-input{min-height:40px;box-sizing:border-box}
+  #page-settings #set-name,#page-settings #sync-url,#page-settings #sync-token,#page-settings #sync-pass{max-width:none!important;width:100%}
+  #set-appearance .form-group{flex:1;display:flex;flex-direction:column;margin-bottom:0}
+  #set-appearance .form-group>div{max-width:none!important;flex:1;grid-auto-rows:1fr}
+  #set-appearance .form-group .btn{height:100%;font-size:14px;justify-content:center}
+  #set-profile .profile-save-row{display:grid!important;grid-template-columns:110px minmax(0,1fr);gap:10px!important}
+  #set-profile .profile-save-row #set-currency{max-width:none!important;flex:none!important;width:100%}
+  #set-profile .profile-save-row .btn{width:100%;min-width:0!important;flex:none!important}
+  #set-backup .bk-row{margin-top:auto}
+  /* Google Sheet Sync: two aligned columns, equal-width button rows */
+  #set-sync{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-content:start}
+  #set-sync>*{grid-column:1/-1;min-width:0}
+  #set-sync>.sync-f-url,#set-sync>.sync-f-token{grid-column:auto}
+  #set-sync .sync-r1{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px!important;align-items:stretch!important}
+  #set-sync .sync-io-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important;align-items:stretch!important}
+  #set-sync .sync-r3{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px!important;align-items:stretch!important}
+  #set-sync .sync-r1>.btn,#set-sync .sync-io-row>.btn,#set-sync .sync-r3>.btn{width:100%;min-width:0;justify-content:center;text-align:center;white-space:normal;line-height:1.2;padding-left:8px;padding-right:8px}
+  #set-sync .sync-r1>#syncStatus{grid-column:1/-1}
+  #set-sync #syncStatus:empty{display:none}
+  #set-sync .sync-r3>#sheet-backups{max-width:none!important;width:100%}
+}
+@media (min-width:1280px){
+  #page-settings.active{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto auto minmax(0,1fr) auto}
+  #page-settings>.section-header{grid-row:1}
+  #page-settings #set-appearance{grid-column:1/4;grid-row:2}
+  #page-settings #set-profile{grid-column:4/8;grid-row:2}
+  #page-settings #set-backup{grid-column:8/13;grid-row:2}
+  #page-settings #set-taborder{grid-column:1/-1;grid-row:3}
+  #page-settings #set-sync{grid-column:1/9;grid-row:4/6}
+  #page-settings #storageInfoSection{grid-column:9/13;grid-row:4}
+  #page-settings #set-about{grid-column:9/13;grid-row:5}
+}
+</style>
+<script>
+/* Tabs: (1) hold a tab ~0.45 s in the bar, drag, release.  (2) Settings > Tab Order: drag the handle, show / hide tabs, reset.
+   Order and hidden tabs are saved on this device only. Keyboard: Alt+Shift+Left/Right on a tab, or Arrow keys on a handle. */
+(function () {
+  var KEY = 'll_tab_order', KEYH = 'll_tab_hidden', HOLD = 450, MOVE = 8, LOCK = { 'tab-dashboard': 1, 'tab-settings': 1 };
+  var nav = document.querySelector('.nav-tabs'); if (!nav) return;
+  var DEF = [].map.call(nav.querySelectorAll('.tab-btn'), function (b) { return b.id; });
+  var META = {};
+  DEF.forEach(function (id) { var b = document.getElementById(id), ic = ((b.querySelector('span') || {}).textContent || '').trim(); META[id] = { icon: ic, label: b.textContent.replace(ic, '').trim() }; });
+  function all() { return [].slice.call(nav.querySelectorAll('.tab-btn')); }
+  function btns() { return all().filter(function (b) { return !b.classList.contains('tab-hidden'); }); }
+  function loadJ(k) { try { var a = JSON.parse(localStorage.getItem(k) || 'null'); return Array.isArray(a) ? a : null; } catch (e) { return null; } }
+  function saveOrder() { try { localStorage.setItem(KEY, JSON.stringify(all().map(function (b) { return b.id; }))); } catch (e) {} }
+  function saveHidden() { try { localStorage.setItem(KEYH, JSON.stringify(all().filter(function (b) { return b.classList.contains('tab-hidden'); }).map(function (b) { return b.id; }))); } catch (e) {} }
+  function applyOrder(order) {
+    var map = {}; all().forEach(function (b) { map[b.id] = b; });
+    var seq = (order || []).filter(function (id) { return map[id]; });
+    DEF.forEach(function (id) { if (seq.indexOf(id) < 0) seq.push(id); });   // tabs added in a later version go to the end
+    seq.forEach(function (id) { nav.appendChild(map[id]); });
+  }
+  function applyHidden(list) { all().forEach(function (b) { b.classList.toggle('tab-hidden', !LOCK[b.id] && list.indexOf(b.id) >= 0); }); }
+  applyOrder(loadJ(KEY)); applyHidden(loadJ(KEYH) || []);
+
+  /* ---------- Settings panel ---------- */
+  var host = null;
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function render(focusId) {
+    host = document.getElementById('tabOrderList'); if (!host) return;
+    var list = all(), shown = btns().length;
+    host.innerHTML = '';
+    list.forEach(function (b, i) {
+      var m = META[b.id], locked = !!LOCK[b.id], off = b.classList.contains('tab-hidden');
+      var c = document.createElement('div'); c.className = 'to-chip' + (off ? ' off' : ''); c.setAttribute('data-id', b.id);
+      c.innerHTML = '<button type="button" class="to-grip" title="Drag to move (or use arrow keys)" aria-label="Move ' + esc(m.label) + '">⠿</button>' +
+        '<span class="to-num">' + (i + 1) + '</span><span class="to-ic">' + esc(m.icon) + '</span><span class="to-name">' + esc(m.label) + '</span>' +
+        (locked ? '<span class="to-lock" title="Always shown">🔒</span>' : '<label class="to-sw" title="Show or hide this tab"><input type="checkbox"' + (off ? '' : ' checked') + ' aria-label="Show ' + esc(m.label) + '"><i></i></label>');
+      host.appendChild(c);
+    });
+    var cnt = document.getElementById('toCount'); if (cnt) cnt.textContent = shown + ' of ' + list.length + ' tabs shown';
+    if (focusId) { var g = host.querySelector('[data-id="' + focusId + '"] .to-grip'); if (g) g.focus(); }
+  }
+  function changed(focusId) { saveOrder(); saveHidden(); render(focusId); }
+  window.resetTabOrder = function () {
+    try { localStorage.removeItem(KEY); localStorage.removeItem(KEYH); } catch (e) {}
+    applyOrder(DEF); applyHidden([]); render();
+    if (window.showToast) showToast('Tabs reset to default');
+  };
+  window.showAllTabs = function () { applyHidden([]); changed(); };
+  function moveBy(id, dir) {
+    var b = document.getElementById(id), list = all(), i = list.indexOf(b), j = i + dir;
+    if (j < 0 || j >= list.length) return;
+    if (dir < 0) nav.insertBefore(b, list[j]); else nav.insertBefore(b, list[j].nextSibling);
+    changed(id);
+  }
+
+  /* drag a chip by its handle */
+  var pd = null;
+  function pdPlace() {
+    var chips = [].slice.call(host.children).filter(function (c) { return c !== pd.chip; }), best = null, bd = 1e9;
+    chips.forEach(function (c) { c.classList.remove('ins-b', 'ins-a'); var r = c.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, d = Math.pow(pd.x - cx, 2) + Math.pow((pd.y - cy) * 1.6, 2); if (d < bd) { bd = d; best = c; } });
+    pd.target = best;
+    if (best) { var r = best.getBoundingClientRect(); pd.after = pd.x > r.left + r.width / 2; best.classList.add(pd.after ? 'ins-a' : 'ins-b'); }
+  }
+  function pdMoveGhost() { pd.ghost.style.transform = 'translate3d(' + (pd.x - pd.ox) + 'px,' + (pd.y - pd.oy) + 'px,0) scale(1.03)'; }
+  function pdTick() {
+    if (!pd) return;
+    var d = 0; if (pd.y < 70) d = -14; else if (pd.y > window.innerHeight - 70) d = 14;
+    if (d) { window.scrollBy(0, d); pdPlace(); }
+    pd.raf = requestAnimationFrame(pdTick);
+  }
+  function pdEnd(drop) {
+    if (!pd) return;
+    var p = pd; pd = null; cancelAnimationFrame(p.raf);
+    if (p.ghost.parentNode) p.ghost.parentNode.removeChild(p.ghost);
+    document.body.classList.remove('to-dragging');
+    if (drop && p.target) {
+      var bd = document.getElementById(p.id), bt = document.getElementById(p.target.getAttribute('data-id'));
+      if (bd && bt && bd !== bt) { nav.insertBefore(bd, p.after ? bt.nextSibling : bt); changed(p.id); return; }
+    }
+    render(p.id);
+  }
+  function initPanel() {
+    host = document.getElementById('tabOrderList'); if (!host) return;
+    render();
+    host.addEventListener('change', function (e) {
+      var chip = e.target.closest('.to-chip'); if (!chip || e.target.type !== 'checkbox') return;
+      var b = document.getElementById(chip.getAttribute('data-id')); if (!b || LOCK[b.id]) return;
+      b.classList.toggle('tab-hidden', !e.target.checked); changed();
+    });
+    host.addEventListener('pointerdown', function (e) {
+      var g = e.target.closest('.to-grip'); if (!g || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      e.preventDefault();
+      var chip = g.closest('.to-chip'), r = chip.getBoundingClientRect(), gh = chip.cloneNode(true);
+      gh.classList.add('to-ghost'); gh.style.width = r.width + 'px'; gh.style.height = r.height + 'px'; document.body.appendChild(gh);
+      pd = { chip: chip, id: chip.getAttribute('data-id'), pid: e.pointerId, ghost: gh, ox: e.clientX - r.left, oy: e.clientY - r.top, x: e.clientX, y: e.clientY, target: null, after: false };
+      chip.classList.add('dragging'); document.body.classList.add('to-dragging'); pdMoveGhost(); pdPlace(); pd.raf = requestAnimationFrame(pdTick);
+    });
+    host.addEventListener('keydown', function (e) {
+      var g = e.target.closest('.to-grip'); if (!g) return;
+      var id = g.closest('.to-chip').getAttribute('data-id'), k = e.key;
+      if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); moveBy(id, -1); }
+      else if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); moveBy(id, 1); }
+    });
+  }
+  window.addEventListener('pointermove', function (e) { if (pd && e.pointerId === pd.pid) { pd.x = e.clientX; pd.y = e.clientY; pdMoveGhost(); pdPlace(); } });
+  window.addEventListener('pointerup', function (e) { if (pd && e.pointerId === pd.pid) pdEnd(true); });
+  window.addEventListener('pointercancel', function (e) { if (pd && e.pointerId === pd.pid) pdEnd(false); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPanel); else initPanel();
+
+  /* ---------- hold-and-drag inside the tab bar ---------- */
+  var st = null, suppress = false;
+  function gapPx() { return parseFloat(getComputedStyle(nav).columnGap) || 0; }
+  function place() {            // pick the drop slot from the card's centre, then slide the other tabs to open that gap
+    var list = btns(), gap = gapPx(), d = list.indexOf(st.b), w = st.b.offsetWidth + gap;
+    var gc = st.x - st.off + st.w / 2 - nav.getBoundingClientRect().left + nav.scrollLeft;
+    var others = list.filter(function (b) { return b !== st.b; }), t = 0, shift = 0;
+    others.forEach(function (b) { if (b.offsetLeft + b.offsetWidth / 2 < gc) t++; });
+    st.target = others[t] || null;
+    others.forEach(function (b, k) {
+      var x = 0;
+      if (t > d && k >= d && k < t) { x = -w; shift += b.offsetWidth + gap; }
+      else if (t < d && k >= t && k < d) { x = w; shift -= b.offsetWidth + gap; }
+      b.style.transform = x ? 'translate3d(' + x + 'px,0,0)' : '';
+    });
+    st.b.style.transform = shift ? 'translate3d(' + shift + 'px,0,0)' : '';
+  }
+  function moveGhost() { st.ghost.style.transform = 'translate3d(' + (st.x - st.off) + 'px,' + st.top + 'px,0) scale(1.03)'; }
+  function tick() {
+    if (!st || !st.drag) return;
+    var r = nav.getBoundingClientRect(), d = 0;
+    if (st.x < r.left + 44) d = -12; else if (st.x > r.right - 44) d = 12;
+    if (d && nav.scrollWidth > nav.clientWidth) { nav.scrollLeft += d; place(); }
+    st.raf = requestAnimationFrame(tick);
+  }
+  function startDrag() {
+    if (!st) return;
+    var r = st.b.getBoundingClientRect();
+    st.drag = true; st.top = r.top; st.w = r.width; st.off = st.x0 - r.left;
+    var g = st.b.cloneNode(true); g.removeAttribute('id'); g.removeAttribute('onclick'); g.classList.remove('active'); g.classList.add('tab-ghost');
+    g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+    document.body.appendChild(g); st.ghost = g;
+    nav.classList.add('reordering'); st.b.classList.add('tab-lifted');
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) {}
+    moveGhost(); place(); st.raf = requestAnimationFrame(tick);
+  }
+  function cleanup(s) {
+    s = s || st; if (!s) return;
+    clearTimeout(s.t); cancelAnimationFrame(s.raf);
+    if (s.ghost && s.ghost.parentNode) s.ghost.parentNode.removeChild(s.ghost);
+    all().forEach(function (b) { b.style.transform = ''; b.classList.remove('tab-lifted'); });
+    nav.classList.remove('reordering');
+    if (st === s) st = null;
+  }
+  function finish(s) {          // the slot is already where the tab lands, so apply the new order instantly
+    nav.classList.add('no-anim');
+    if (s.target) nav.insertBefore(s.b, s.target); else { var l = btns(); var last = l[l.length - 1]; nav.insertBefore(s.b, last && last !== s.b ? last.nextSibling : null); }
+    cleanup(s); void nav.offsetWidth; nav.classList.remove('no-anim');
+    changed(); if (window.showToast) showToast('Tab order saved', 'info');
+  }
+  nav.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    var b = e.target.closest && e.target.closest('.tab-btn'); if (!b) return;
+    cleanup();
+    st = { b: b, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, drag: false, target: null };
+    st.t = setTimeout(startDrag, HOLD);
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!st || e.pointerId !== st.id) return;
+    if (!st.drag) { if (Math.abs(e.clientX - st.x0) > MOVE || Math.abs(e.clientY - st.y0) > MOVE) cleanup(); return; }
+    st.x = e.clientX; moveGhost(); place();
+  });
+  window.addEventListener('pointerup', function (e) {
+    if (!st || e.pointerId !== st.id) return;
+    var s = st;
+    if (!s.drag) { cleanup(s); return; }
+    st = null; cancelAnimationFrame(s.raf); suppress = true; setTimeout(function () { suppress = false; }, 450);
+    finish(s);
+  });
+  window.addEventListener('pointercancel', function (e) { if (st && e.pointerId === st.id) cleanup(); });
+  window.addEventListener('touchmove', function (e) { if (st && st.drag && e.cancelable) e.preventDefault(); }, { passive: false });
+  nav.addEventListener('click', function (e) { if (suppress) { e.stopPropagation(); e.preventDefault(); } }, true);
+  nav.addEventListener('contextmenu', function (e) { if (st) e.preventDefault(); });
+  nav.addEventListener('keydown', function (e) {
+    if (!(e.altKey && e.shiftKey) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    var b = e.target.closest && e.target.closest('.tab-btn'); if (!b) return;
+    e.preventDefault();
+    var v = btns(), i = v.indexOf(b), j = i + (e.key === 'ArrowLeft' ? -1 : 1);
+    if (j < 0 || j >= v.length) return;
+    if (e.key === 'ArrowLeft') nav.insertBefore(b, v[j]); else nav.insertBefore(b, v[j].nextSibling);
+    b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); changed();
+  });
+})();
+</script>
+
 
 <!-- SEARCH BAR -->
 <div class="search-row">
@@ -3191,7 +3469,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 
   <div class="set-col" id="setColA">
   <!-- Appearance -->
-  <div class="settings-section">
+  <div class="settings-section" id="set-appearance">
     <div class="settings-title">🎨 Appearance</div>
     <div class="form-group">
       <label class="form-label">Theme</label>
@@ -3203,7 +3481,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
   </div>
 
   <!-- Profile -->
-  <div class="settings-section">
+  <div class="settings-section" id="set-profile">
     <div class="settings-title">👤 Profile</div>
     <div class="form-group">
       <label class="form-label">Your Name</label>
@@ -3219,7 +3497,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
   </div>
 
   <!-- Backup & Restore -->
-  <div class="settings-section">
+  <div class="settings-section" id="set-backup">
     <div class="settings-title">💾 Backup & Restore</div>
     <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">All data is stored in this browser's localStorage. Export regularly — clearing browser data will erase everything. <b>Wipe All Data</b> here clears <b>this browser only</b>; your Google Sheet is not touched.</p>
     <div class="bk-row" style="display:flex;gap:10px;flex-wrap:wrap;">
@@ -3231,15 +3509,30 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
   </div>
 
 
+  <!-- Tab order -->
+  <div class="settings-section" id="set-taborder">
+    <div class="to-head">
+      <div>
+        <div class="settings-title">🔀 Tab Order &amp; Visibility</div>
+        <p class="to-help">Drag the <b>⠿</b> handle to reorder the tab bar, or focus a handle and use the arrow keys. Switch a tab off to hide it (Dashboard and Settings always stay). You can also hold any tab in the bar for half a second and drag it. Saved on this device. <span id="toCount" style="font-weight:600;"></span></p>
+      </div>
+      <div class="to-actions">
+        <button type="button" class="btn btn-ghost" onclick="showAllTabs()">👁 Show all</button>
+        <button type="button" class="btn btn-ghost" onclick="resetTabOrder()">↺ Reset order</button>
+      </div>
+    </div>
+    <div class="to-list" id="tabOrderList"></div>
+  </div>
+
   </div><!-- /setColA -->
   <div class="set-col" id="setColB">
   <!-- Google Sheet Sync -->
-  <div class="settings-section">
+  <div class="settings-section" id="set-sync">
     <div class="settings-title">☁️ Google Sheet Sync</div>
     <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Same data on phone &amp; desktop. On open it downloads the Sheet's data; every change uploads automatically (~1.5s). If both devices changed, they are merged automatically — no questions asked. On a new device, open the <b>setup link</b> once instead of typing the URL and token.</p>
-    <div class="form-group"><label class="form-label">Web App URL</label>
+    <div class="form-group sync-f-url"><label class="form-label">Web App URL</label>
       <input class="form-input" id="sync-url" placeholder="https://script.google.com/macros/s/.../exec"></div>
-    <div class="form-group"><label class="form-label">Secret token</label>
+    <div class="form-group sync-f-token"><label class="form-label">Secret token</label>
       <input class="form-input" id="sync-token" type="password" placeholder="same as TOKEN in Code.gs"></div>
     <div class="form-group"><label class="form-label">🔐 Encryption passphrase <span id="encState" style="font-weight:400;color:var(--text2);"></span></label>
       <div class="enc-row">
@@ -3248,7 +3541,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
       </div>
       <div style="margin-top:6px;"><button class="btn btn-ghost btn-sm" id="encForget" onclick="encForget()" style="display:none;">Forget passphrase</button></div>
       <div style="font-size:11px;color:var(--text2);margin-top:6px;">Encrypted on this device before upload; the Sheet only stores scrambled text. Type the passphrase, then switch ON. Switch OFF to store readable text again. Read encrypted data in the Sheet via menu 🔐 LifeOS → Read encrypted data. Lost passphrase = data unrecoverable.</div></div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    <div class="sync-r1" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
       <button class="btn btn-primary" onclick="syncConnect()">🔗 Save &amp; Connect</button>
       <button class="btn btn-ghost" onclick="syncCheck(true)">🔄 Sync Now</button>
       <button class="btn btn-ghost" onclick="syncCopyLink()" title="Open this link once on another device to connect it automatically">📲 Copy setup link</button>
@@ -3260,7 +3553,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
       <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ Import Backup File</button>
       <button class="btn btn-danger" onclick="syncWipeSheet()">⚠️ Wipe All Data</button>
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+    <div class="sync-r3" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px;">
       <select class="form-input" id="sheet-backups" style="max-width:360px;"><option value="">— click “Load Backups” —</option></select>
       <button class="btn btn-ghost" onclick="syncLoadBackups()">🕘 Load Backups</button>
       <button class="btn btn-ghost" onclick="syncRestoreBackup()">♻️ Restore Selected</button>
@@ -3281,7 +3574,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
   </div>
 
   <!-- About -->
-  <div class="settings-section">
+  <div class="settings-section" id="set-about">
     <div class="settings-title">ℹ️ About</div>
     <p style="font-size:13px;color:var(--text2);">Life Ledger — Fully offline, single-file, localStorage-backed personal diary, trading journal &amp; life-lessons tracker. Works on all browsers.</p>
   </div>
@@ -14201,7 +14494,7 @@ function ui() {
      <option value="cpu">Gemma 3 270M · CPU (phone and desktop, ~278 MB)</option>
      <option value="gpu">Gemma 3 270M · WebGPU .task (HF token or file)</option>
      <option value="lrt">Gemma 3 270M · LiteRT-LM (experimental, HF token or file)</option>
-     <option value="e2bg">Gemma 4 E2B · GGUF (phone CPU, import .gguf file · ~3.2 GB)</option>
+     <option value="e2bg">Gemma 4 E2B · GGUF (desktop CPU only · not for phones)</option>
      <option value="e2b">Gemma 4 E2B · LiteRT-LM (thinking, picture, audio, video, MTP · ~2.5 GB)</option>
    </select></label>
    <div class="llai-info">Gemma 4 E2B switches (a change reloads the model the next time it is used)</div>
