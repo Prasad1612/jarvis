@@ -4811,9 +4811,7 @@ function renderCategoryBudgets() {
   categories.forEach(cat => spentThisMonth[cat] = 0);
   
   transactions.filter(t => t.type === 'expense' && t.date >= startOfMonth).forEach(t => {
-    if (spentThisMonth[t.category] !== undefined) {
-      spentThisMonth[t.category] += parseFloat(t.amount || 0);
-    }
+    spentThisMonth[t.category] = (spentThisMonth[t.category] || 0) + parseFloat(t.amount || 0);
   });
   
   const activeBudgets = Object.keys(budgets);
@@ -4980,7 +4978,7 @@ function renderMoney() {
       <div class="money-row ${t.type === 'income' ? 'income-row' : 'expense-row'}">
         <div>${t.date}</div>
         <div style="font-weight:600;">${escHtml(t.desc)}</div>
-        <div style="text-transform:capitalize;">${t.category}</div>
+        <div style="text-transform:capitalize;">${moneyCatLabel(t.category)}</div>
         <div style="font-family:var(--mono); font-weight:700; color:${t.type === 'income' ? 'var(--green)' : 'var(--red)'};">${t.type === 'income' ? '+' : '-'}${cur}${parseFloat(t.amount).toLocaleString('en-IN')}</div>
         <div class="row-acts">
           <button class="btn btn-ghost btn-sm" onclick="openDuplicateMoney('${t.id}')" title="Duplicate" style="padding:2px 6px; margin-right:4px;">📋</button>
@@ -5024,7 +5022,7 @@ function renderMoneyCategoryBreakdown() {
     const pct = Math.round((val / total) * 100);
     return `
       <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
-        <span style="width:100px; text-transform:capitalize;">${cat}</span>
+        <span style="width:100px; text-transform:capitalize;">${moneyCatLabel(cat)}</span>
         <div style="flex:1;">
           <div class="progress-bar" style="height:6px;"><div class="progress-fill" style="width:${pct}%; background:var(--accent);"></div></div>
         </div>
@@ -9082,9 +9080,9 @@ const TS_INSTS = {
 const TS_OPT = { CE: 'CE (Call)', PE: 'PE (Put)', BOTH: 'CE + PE' };
 function tsInstLabel(s) {
   const k = s.inst || 'stocks', I = TS_INSTS[k] || TS_INSTS.stocks;
-  return I.icon + ' ' + I.label + (k.startsWith('opt') && s.opt ? ' · ' + (TS_OPT[s.opt] || s.opt) : '');
+  return I.icon + ' ' + I.label + (['opt-buy', 'opt-write'].includes(k) && s.opt ? ' · ' + (TS_OPT[s.opt] || s.opt) : '');
 }
-function tsUpdateOptRow() { const r = document.getElementById('ts-opt-row'); if (r) r.style.display = _v('ts-inst').startsWith('opt') ? '' : 'none'; }
+function tsUpdateOptRow() { const r = document.getElementById('ts-opt-row'); if (r) r.style.display = ['opt-buy', 'opt-write'].includes(_v('ts-inst')) ? '' : 'none'; }
 let tsView = { style: 'intraday', inst: 'all' };
 const tsOpen = new Set();
 
@@ -9615,6 +9613,10 @@ const CM = {
 };
 CM.strengths = { title: 'Strength & weakness categories', def: 'other', built: Object.keys(SW_LABEL).map(k => ({ key: k, label: SW_LABEL[k] })), items: () => DB.get('strengths'), field: x => x.category, fix: (x, k) => { x.category = k; }, store: 'strengths' };
 const SW0 = Object.assign({}, SW_LABEL);
+CM.money = { title: 'Money categories', def: 'other', built: [['salary', 'Salary'], ['trading', 'Trading P&L'], ['freelance', 'Freelance'], ['food', 'Food'], ['rent', 'Rent'], ['transport', 'Transport'], ['bills', 'Bills / Utilities'], ['investment', 'Investment'], ['education', 'Education'], ['health', 'Health'], ['other', 'Other']].map(a => ({ key: a[0], label: a[1] })), items: () => DB.get('money'), field: t => t.category, fix: (t, k) => { t.category = k; }, store: 'money' };
+const TS0 = Object.assign({}, TS_INSTS);
+CM.instruments = { title: 'Instruments', def: 'stocks', built: Object.keys(TS0).map(k => ({ key: k, label: TS0[k].label })), items: () => DB.get('tradeStyles'), field: x => x.inst || 'stocks', fix: (x, k) => { x.inst = k; }, store: 'tradeStyles' };
+function moneyCatLabel(k) { const c = customOf('money').find(x => x.key === k); return c ? labelOf(c) : k; }
 const customOf = sc => (DB.getObj('customCats', {})[sc] || []);
 const saveCustom = (sc, list) => { const o = DB.getObj('customCats', {}); o[sc] = list; DB.set('customCats', o); dirty(); };
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cat';
@@ -9625,8 +9627,10 @@ function applyCats() {
   qc.forEach(c => { QUOTE_CATEGORY_LABELS[c.key] = labelOf(c); QUOTE_CATEGORY_COLORS[c.key] = c.color || '#6366f1'; });
   Object.keys(SW_LABEL).forEach(k => { if (!(k in SW0)) { delete SW_LABEL[k]; delete SW_ICON[k]; } });
   customOf('strengths').forEach(c => { SW_LABEL[c.key] = c.label; SW_ICON[c.key] = c.icon || '📌'; });
+  Object.keys(TS_INSTS).forEach(k => { if (!(k in TS0)) delete TS_INSTS[k]; });
+  customOf('instruments').forEach(c => { TS_INSTS[c.key] = { icon: c.icon || '🔹', label: c.label }; });
   const fill = (sel, sc, withAll) => { const s = typeof sel === 'string' ? $(sel) : sel; if (!s) return; const keep = s.value; $$('option[data-custom]', s).forEach(o => o.remove()); customOf(sc).forEach(c => { const o = document.createElement('option'); o.value = c.key; o.textContent = labelOf(c); o.dataset.custom = '1'; s.appendChild(o); }); const mo = s.querySelector('option[data-manage]'); if (mo) s.appendChild(mo); if ($$('option', s).some(o => o.value === keep)) s.value = keep; };
-  fill('mot-category', 'quotes'); fill('l-category', 'learning'); fill('learningFilter', 'learning'); fill('r-type', 'rules'); fill('sw-category', 'strengths'); fill('sw-filter-cat', 'strengths');
+  fill('mot-category', 'quotes'); fill('l-category', 'learning'); fill('learningFilter', 'learning'); fill('r-type', 'rules'); fill('sw-category', 'strengths'); fill('sw-filter-cat', 'strengths'); fill('m-category', 'money'); fill('m-filter-cat', 'money'); fill('ts-inst', 'instruments');
   const all = $('mot-cat-all'); if (all) { const box = all.parentElement; $$('[data-custom]', box).forEach(b => b.remove()); qc.forEach(c => { const b = document.createElement('button'); b.className = 'btn btn-ghost btn-sm'; b.id = 'mot-cat-' + c.key; b.dataset.custom = '1'; b.style.fontSize = '11px'; b.textContent = labelOf(c); b.onclick = () => filterMotivation(c.key); box.appendChild(b); }); }
 }
 function openCats(sc) {
@@ -9648,17 +9652,17 @@ function openCats(sc) {
     saveCustom(sc, cu); applyCats(); refreshAll(); toast(edit ? 'Category updated' : 'Category saved', 'success'); reset(); draw(); };
   cn.onclick = reset; ov.querySelector('.cm-close').onclick = () => ov.remove(); ov.addEventListener('click', e => { if (e.target === ov) ov.remove(); }); draw(); setTimeout(() => nm.focus(), 50);
 }
-function refreshAll() { ['renderMotivationPage', 'renderMotivationPageList', 'renderLearnings', 'renderReminders', 'renderStrengths'].forEach(f => { try { window[f](); } catch (e) {} }); }
+function refreshAll() { ['renderMotivationPage', 'renderMotivationPageList', 'renderLearnings', 'renderReminders', 'renderStrengths', 'renderMoney', 'renderStyles'].forEach(f => { try { window[f](); } catch (e) {} }); }
 safe('cats', () => {
-  const add = (selId, sc) => { const s = $(selId); if (!s || s.querySelector('option[data-manage]')) return;
-    const o = document.createElement('option'); o.value = '__manage__'; o.textContent = '＋ Add category'; o.dataset.manage = '1'; o.style.color = 'var(--accent)'; o.style.fontWeight = '700'; o.title = 'Create, edit or delete categories'; s.appendChild(o);
+  const add = (selId, sc, text) => { const s = $(selId); if (!s || s.querySelector('option[data-manage]')) return;
+    const o = document.createElement('option'); o.value = '__manage__'; o.textContent = text || '＋ Add category'; o.dataset.manage = '1'; o.style.color = 'var(--accent)'; o.style.fontWeight = '700'; o.title = 'Create, edit or delete categories'; s.appendChild(o);
     s.dataset.prev = s.value === '__manage__' ? '' : s.value;
     const remember = () => { if (s.value !== '__manage__') s.dataset.prev = s.value; };
     s.addEventListener('focus', remember);
     s.addEventListener('change', e => { if (s.value !== '__manage__') { remember(); return; }
       e.stopImmediatePropagation(); const p = s.dataset.prev;
       s.value = (p && Array.from(s.options).some(x => x.value === p)) ? p : s.options[0].value; openCats(sc); }, true); };
-  add('mot-category', 'quotes'); add('learningFilter', 'learning'); add('l-category', 'learning'); add('r-type', 'rules'); add('sw-category', 'strengths'); add('sw-filter-cat', 'strengths');
+  add('mot-category', 'quotes'); add('learningFilter', 'learning'); add('l-category', 'learning'); add('r-type', 'rules'); add('sw-category', 'strengths'); add('sw-filter-cat', 'strengths'); add('m-category', 'money'); add('m-filter-cat', 'money'); add('ts-inst', 'instruments', '＋ Add Instrument');
   applyCats();
   wrap('renderLearnings', () => { const cs = customOf('learning'); if (!cs.length) return; $$('#learningList .learning-item span[style*="color"]').forEach(sp => { const m = sp.textContent.trim().replace(/^⬤\s*/, ''), c = cs.find(x => x.key === m); if (c) { sp.textContent = '⬤ ' + labelOf(c); sp.style.color = c.color; } }); });
   wrap('renderReminders', () => { const cs = customOf('rules'); if (!cs.length) return; $$('#reminderList .reminder-category').forEach(el => { const c = cs.find(x => x.key === el.textContent.trim()); if (c) { el.textContent = labelOf(c); el.style.color = c.color; } }); });
