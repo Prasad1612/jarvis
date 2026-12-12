@@ -970,7 +970,7 @@
   .sticky-note {
     width: 220px;
     min-height: 200px;
-    border-radius: 4px;
+    border-radius: var(--sn-r, 4px);
     padding: 0;
     display: flex;
     flex-direction: column;
@@ -986,7 +986,7 @@
     align-items: center;
     justify-content: flex-start;
     gap: 4px;
-    border-radius: 4px 4px 0 0;
+    border-radius: var(--sn-r, 4px) var(--sn-r, 4px) 0 0;
     background: rgba(0,0,0,0.18);
     cursor: move;
     user-select: none;
@@ -1728,8 +1728,34 @@ body.light-theme .dy-desk{background:radial-gradient(ellipse at 50% 0%,#d9bd93 0
 .cm-empty{padding:10px 4px;font-size:12px;color:var(--text3)}.cm-form{margin-top:12px;padding-top:10px;border-top:1px dashed var(--border)}.cm-fh{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text3);margin-bottom:8px;letter-spacing:.5px}
 .cm-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}.cm-row .cm-nm{flex:1;min-width:120px}.cm-co{width:42px;height:38px;border:none;background:none;padding:0;cursor:pointer}
 /* long-press reorder */
-.lp-hold{opacity:.3}.lp-ghost{opacity:.95;transform:scale(1.03) rotate(.6deg);box-shadow:0 14px 34px rgba(0,0,0,.45)!important;border-radius:12px;transition:none!important}
+.lp-hold{opacity:.3}.lp-ghost{opacity:.95;box-shadow:0 14px 34px rgba(0,0,0,.45)!important;border-radius:12px;transition:none!important;will-change:transform}
+#habitList .habit-row,#reminderList .reminder-card,#motivationPageList>[data-id],.sticky-note{-webkit-touch-callout:none}
 body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grabbing}
+
+/* position calculator result: chips + tiny R:R bar */
+.pc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.pc-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px}
+.pc-actions{display:flex;align-items:center;gap:8px}
+.pc-side{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.pc-side button{background:transparent;border:0;color:var(--text2);font-size:11px;font-weight:700;padding:5px 12px;cursor:pointer;letter-spacing:.4px}
+.pc-side button.active.buy{background:rgba(34,197,94,.18);color:#22c55e}
+.pc-side button.active.sell{background:rgba(239,68,68,.18);color:#ef4444}
+.pc-warn{color:#f59e0b;font-size:12px}
+.pc-actions{flex-shrink:0}
+.pc-actions .btn{white-space:nowrap}
+@media (max-width:600px){.pc-rst-txt{display:none}.pc-actions .btn{padding:5px 10px}.pc-side button{padding:5px 10px}}
+.pc-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
+.pc-chip{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:7px 10px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pc-chip small{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text3)}
+.pc-chip b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-qty b{color:var(--green)}.pc-risk b{color:var(--red)}.pc-rr b{color:var(--accent)}.pc-pot b{color:var(--teal)}
+.pc-bar{display:flex;align-items:center;gap:0;height:8px;border-radius:99px;overflow:hidden;background:var(--bg4);margin:10px 0 0;position:relative}
+.pc-bar i{display:block;height:100%;transition:width .25s}.pc-bar-r{background:var(--red)}.pc-bar-g{background:var(--green)}
+.pc-bar span{position:absolute;right:0;top:12px;font-size:10.5px;color:var(--text3);font-weight:700}
+#calcResult{padding-bottom:4px}#calcResult:empty{padding:0}.pc-chip{align-items:flex-start;justify-content:center}.pc-bar{margin:10px 2px 0}.pc-bar span{display:none}
+@media (max-width:600px){
+  .pc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 /* fonts */
 .fontbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}.fontbar .fb-l{font-weight:800;font-size:15px;color:var(--accent)}.fontbar .fb-font{width:auto;padding:5px 10px;font-size:12px}.fontbar .fb-hint{font-size:11px;color:var(--text3);margin-left:auto}
 
@@ -1946,7 +1972,7 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   }
   #page-psychology .card>.fontbar{
     display:flex!important;
-    flex-wrap:nowrap!important;
+    flex-wrap:wrap!important;
     align-items:center!important;
     gap:6px!important;
     margin:0!important;
@@ -1962,14 +1988,15 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     padding:0 8px!important;
   }
   #page-psychology .fontbar .fb-hint{
-    flex:1 1 auto!important;
+    flex:1 0 100%!important;
+    order:9;
     min-width:0!important;
     margin:0!important;
-    font-size:10px!important;
-    line-height:1.2!important;
-    white-space:nowrap!important;
-    overflow:hidden;
-    text-overflow:ellipsis;
+    font-size:11px!important;
+    line-height:1.3!important;
+    white-space:normal!important;
+    overflow:visible;
+    text-overflow:clip;
     background:none!important;
     padding:0!important;
   }
@@ -2083,12 +2110,36 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavior:none}
 .modal-overlay,.cm-overlay{overscroll-behavior:contain}
 #stickyBoard.no-tilt .sticky-note{--rot:0deg!important}
+.sn-curve{display:inline-flex;align-items:center;gap:8px;padding:0 14px 0 12px;height:34px;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--bg3);font-size:12px;color:var(--text2);white-space:nowrap;box-sizing:border-box}
+.sn-curve input[type=range]{--p:12%;-webkit-appearance:none;appearance:none;width:110px;height:14px;margin:0;background:transparent;cursor:pointer;flex:1 1 auto;min-width:0}
+.sn-curve input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p),var(--border) var(--p))}
+.sn-curve input[type=range]::-moz-range-track{height:3px;border-radius:3px;background:var(--border)}
+.sn-curve input[type=range]::-moz-range-progress{height:3px;border-radius:3px;background:var(--accent)}
+.sn-curve input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-5.5px;border-radius:50%;background:var(--accent);border:2px solid var(--bg3);box-shadow:0 0 0 1px var(--accent)}
+.sn-curve input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--bg3)}
+.sn-curve .sn-ic{display:none}
+.sn-curve>.sn-lb{flex:0 0 auto}
+.sn-curve b{flex:0 0 auto;white-space:nowrap;min-width:38px;text-align:right;padding-right:2px;font-family:var(--mono,monospace);font-size:11px;color:var(--text)}
+.sn-set{display:contents}
+.sn-gear{display:none}
 @media (max-width:768px){
-  #page-stickynotes .section-header{flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;gap:8px!important}
-  #page-stickynotes .section-header .section-subtitle{font-size:11px!important;line-height:1.3!important;margin-top:2px}
-  #page-stickynotes .section-header>div:first-child{flex:0 1 auto;min-width:0;max-width:36%}
-  #page-stickynotes .section-header>div[style*="display:flex"]{flex:1 1 auto;flex-wrap:nowrap!important;justify-content:flex-end;gap:6px!important;width:auto!important}
-  #page-stickynotes .section-header>div[style*="display:flex"]>.btn{flex:0 0 auto;width:auto!important;padding:8px 7px!important;font-size:11.5px!important;white-space:nowrap}
+  /* row 1: title · + New Note · ⚙ ; settings (Curve / Tilt / Reset size) show only after tapping ⚙ */
+  #page-stickynotes>.section-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center!important;gap:10px 6px!important;flex-direction:row!important}
+  #page-stickynotes>.section-header>div:first-child{max-width:none!important;min-width:0;width:auto}
+  #page-stickynotes .sn-tools{display:contents!important}
+  #page-stickynotes .sn-tools .btn{width:auto!important;min-width:0;min-height:30px!important;height:30px;padding:0 12px!important;white-space:nowrap;font-size:12px!important;line-height:1}
+  #page-stickynotes .sn-gear{display:inline-flex!important;align-items:center;justify-content:center;width:32px!important;padding:0!important;font-size:15px!important}
+  #page-stickynotes.sn-open .sn-gear{border-color:var(--accent);background:var(--bg3)}
+  #page-stickynotes>.section-header .section-subtitle{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis;font-size:10.5px!important;margin-top:1px}
+  #page-stickynotes>.section-header .section-title{white-space:nowrap}
+  #page-stickynotes .sn-set{display:none;grid-column:1/-1;order:9;gap:6px;flex-wrap:nowrap;align-items:center;padding:8px;border:1px solid var(--border);border-radius:var(--radius,10px);background:var(--bg2)}
+  #page-stickynotes.sn-open .sn-set{display:flex}
+  #page-stickynotes .sn-set .sn-curve{flex:1 1 0;min-width:0;width:auto!important;padding:0 12px 0 10px;gap:8px;height:30px;min-height:0;font-size:11.5px}
+  #page-stickynotes .sn-set .sn-curve input[type=range]{width:100%;min-width:24px;flex:1 1 auto;height:12px}
+  #page-stickynotes .sn-set .sn-curve b{flex:0 0 auto;min-width:36px;font-size:10.5px;text-align:right;padding-right:2px}
+  #page-stickynotes .sn-set .btn{flex:0 0 auto;padding:0 8px!important;font-size:11.5px!important}
+}
+@media (max-width:768px){
   #page-strengths .section-header .section-subtitle{font-size:12px!important;line-height:1.35!important}
   #page-strengths .section-header{align-items:flex-start}
 }
@@ -2112,6 +2163,54 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
   #page-money .money-summary-card .stat-value{display:block;max-width:100%;overflow:hidden;white-space:nowrap}
 }
 
+/* ===== ANALYTICS: widget board + layout editor ===== */
+#anBoard{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch;grid-auto-flow:row}
+#anBoard>.grid-2.an-row,#anBoard>.grid-3.an-row,#anBoard>#anExtra,#anBoard>#anCustom,#anExtra>.grid-2,#anExtra>.grid-3,#anExtra>.grid-4,#anExtra>.grid-5{display:contents}
+#anBoard>.an-sec,#anExtra>.section-header{display:none}
+#anBoard .card{margin:0!important;min-width:0;grid-column:span var(--c,6)}
+@media (max-width:768px){#anBoard{gap:10px}#anBoard .card{grid-column:span var(--cm,12)}}
+#anEditBar{display:none;grid-column:1/-1;order:-1000;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;background:var(--bg2);border:1px solid var(--accent);border-radius:var(--radius)}
+#anBoard.an-editing #anEditBar{display:flex}
+#anEditBar .an-hint{font-size:11px;color:var(--text3);flex:1 1 200px}
+.an-bar-btns{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#anBoard.an-editing .card{outline:1px dashed rgba(99,102,241,.5);outline-offset:2px}
+#anBoard .card.an-drop{outline:2px solid var(--accent)}
+.an-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 10px;padding:5px 6px;background:var(--bg3);border:1px dashed var(--border);border-radius:10px;font-size:11px}
+.an-ctl .an-nm{flex:1 1 80px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text2);font-weight:600}
+.an-ctl button{min-width:26px;height:26px;padding:0 6px;border:1px solid var(--border);border-radius:7px;background:var(--bg2);color:var(--text2);font-size:11px;cursor:pointer}
+.an-ctl button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.an-dim{font-family:var(--mono,monospace);font-size:10px;color:var(--text3);white-space:nowrap}.an-br{flex:1 0 100%;height:0}
+
+.an-seg2{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.an-seg2 button{border:0;background:var(--bg3);color:var(--text2);padding:6px 10px;font-size:12px;cursor:pointer}.an-seg2 button.on{background:var(--accent);color:#fff}
+#anBoard.an-mode-drag .card{position:relative}
+.an-dragbar{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:7px 8px;background:var(--bg3);border:1px dashed var(--accent);border-radius:10px;font-size:11px;color:var(--text2);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.an-dragbar .an-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.an-dragbar button{min-width:28px;height:26px;border:1px solid var(--border);border-radius:7px;background:var(--bg2);color:var(--text2);cursor:pointer}
+.an-rz{position:absolute;bottom:3px;width:34px;height:34px;touch-action:none;z-index:3;display:flex;align-items:flex-end;justify-content:flex-end;padding:6px;box-sizing:border-box}
+.an-rz[data-side=r]{right:3px;cursor:nwse-resize}.an-rz[data-side=l]{left:3px;cursor:nesw-resize;justify-content:flex-start}
+.an-rz::before{content:'';width:14px;height:14px;border-bottom:3px solid var(--accent);border-radius:2px}
+.an-rz[data-side=r]::before{border-right:3px solid var(--accent)}.an-rz[data-side=l]::before{border-left:3px solid var(--accent)}
+.an-ghost{position:fixed;left:0;top:0;will-change:transform;z-index:10050;pointer-events:none;padding:8px 12px;background:var(--accent);color:#fff;border-radius:10px;font-size:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#anBoard .card.an-moving{opacity:.45}
+html.an-nosel,html.an-nosel *{user-select:none!important}
+.an-h{cursor:grab;font-size:16px;padding:0 4px;color:var(--text3);touch-action:pan-y;user-select:none}
+.an-kv{font-family:var(--mono,monospace);font-size:clamp(20px,6vw,28px);font-weight:700;line-height:1.15;margin:6px 0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.an-ks{font-size:11px;color:var(--text3)}
+.an-tbl div[style*="justify-content:space-between"]{padding:7px 8px!important;font-size:12px!important;border-bottom:1px solid var(--border)!important}
+.an-tbl div[style*="justify-content:space-between"]:nth-of-type(odd){background:rgba(148,163,184,.06)}
+.an-tbl div[style*="justify-content:space-between"]>:first-child{color:var(--text3);font-weight:500}
+.an-tbl div[style*="justify-content:space-between"]>:last-child{font-family:var(--mono,monospace);font-variant-numeric:tabular-nums;font-weight:700;font-size:12.5px;text-align:right}
+.an-tbl div[style*="justify-content:space-between"]:last-child{border-bottom:0!important}
+.anw-ov{align-items:flex-start;overflow:auto}
+.anw-box{width:min(560px,100%);margin:auto;background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.anw-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.anw-new{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px;margin-bottom:10px;background:var(--bg3);border-radius:12px}
+.anw-new>b{flex:1 0 100%;font-size:12px}.anw-new input{flex:1 1 140px;min-width:0}
+.anw-new select,.anw-r select{width:auto;padding:5px 6px;font-size:12px}
+.anw-list{max-height:48vh;overflow:auto}
+.anw-r{display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid var(--border);font-size:12px}
+.anw-r.off{opacity:.55}.anw-t{flex:1;min-width:0}.anw-t small{display:block;color:var(--text3);font-size:10px}
 /* ===== Settings: desktop layout = 3 independent columns (A: appearance/profile/backup, B: sync, C: storage/about) ===== */
 #page-settings .set-col{display:flex;flex-direction:column;gap:12px;min-width:0}
 #page-settings .set-col>.settings-section{margin:0}
@@ -2168,6 +2267,32 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
 /* Date / time pickers follow the app theme (dark popup in dark mode, light popup in light mode) */
 input[type="date"],input[type="time"],input[type="month"],input[type="week"],input[type="datetime-local"]{color-scheme:dark}
 body.light-theme input[type="date"],body.light-theme input[type="time"],body.light-theme input[type="month"],body.light-theme input[type="week"],body.light-theme input[type="datetime-local"]{color-scheme:light}
+.an-txt{display:flex;align-items:center}.an-txt input[type=range]{width:110px;accent-color:var(--accent);margin:0 6px}.an-txt b{min-width:38px;font-size:12px;font-family:var(--mono,monospace);color:var(--text)}@media(max-width:768px){.an-txt{flex:1 1 100%}.an-txt input[type=range]{flex:1 1 auto;width:auto}}
+.an-sl{min-width:200px}@media(max-width:768px){.an-sl{flex:1 1 100%;width:100%}}
+/* Analytics toolbar: same 12px font as Notes bar */
+.an-toolbar .btn,.an-toolbar .an-lbl,.an-toolbar .sn-curve{font-size:12px}
+.an-toolbar .btn{line-height:1}
+.an-set{display:contents}
+.an-gear{display:none}
+@media(max-width:768px){
+.an-toolbar{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px}
+.an-toolbar .an-grp{flex-wrap:nowrap;gap:6px;width:100%;margin-left:0!important}
+.an-toolbar .an-lbl{flex:0 0 52px}
+.an-toolbar .an-grp>.btn{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap}
+.an-toolbar .an-grp>div[style*="display:flex"]{flex:1 1 0;min-width:0}
+.an-toolbar .an-grp>div[style*="display:flex"] .btn{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;white-space:nowrap}
+.an-toolbar .sn-curve.an-sl{width:100%;min-width:0;flex:none;gap:10px;box-sizing:border-box}
+.an-toolbar .sn-curve .sn-lb{flex:0 0 84px;text-align:left}
+.an-toolbar .sn-curve b{flex:0 0 40px;min-width:40px;text-align:right}
+.an-toolbar #anEditBtn{width:100%;justify-content:center}
+#page-analytics>.section-header{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:10px}
+#page-analytics .an-gear{display:inline-flex!important;align-items:center;justify-content:center;width:32px!important;height:30px;min-height:30px!important;padding:0!important;font-size:15px!important;flex:0 0 auto}
+#page-analytics.an-open .an-gear{border-color:var(--accent);background:var(--bg3)}
+.an-set{display:none;flex-direction:column;gap:8px;width:100%}
+#page-analytics.an-open .an-set{display:flex}
+.an-set #anEditBtn{width:100%}
+#page-analytics:not(.an-open) .an-toolbar{display:none}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -2447,8 +2572,8 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
       <button class="btn btn-green btn-sm" onclick="saveRiskSettings()">💾 Save Settings</button>
     </div>
     <div class="grid-3">
-      <div class="form-group"><label class="form-label">Capital (<span id="cur-label">₹</span>)</label><input class="form-input" type="number" id="inp-capital" placeholder="e.g. 500000"></div>
-      <div class="form-group"><label class="form-label">Risk Per Trade (%)</label><input class="form-input" type="number" id="inp-risk" placeholder="e.g. 1" step="0.1" min="0.1" max="10"></div>
+      <div class="form-group"><label class="form-label">Capital (<span id="cur-label">₹</span>)</label><input class="form-input" type="number" id="inp-capital" oninput="calcPositionSize()" placeholder="e.g. 500000"></div>
+      <div class="form-group"><label class="form-label">Risk Per Trade (%)</label><input class="form-input" type="number" id="inp-risk" oninput="calcPositionSize()" placeholder="e.g. 1" step="0.1" min="0.1" max="10"></div>
       <div class="form-group"><label class="form-label">Max Daily Loss (%)</label><input class="form-input" type="number" id="inp-maxloss" placeholder="e.g. 3" step="0.5"></div>
       <div class="form-group"><label class="form-label">Max Trades / Day</label><input class="form-input" type="number" id="inp-maxtrades" placeholder="e.g. 3"></div>
       <div class="form-group"><label class="form-label">Risk : Reward Target</label><input class="form-input" type="text" id="inp-rr" placeholder="e.g. 1:2"></div>
@@ -2456,7 +2581,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
     </div>
     <!-- Position Size Calculator -->
     <div style="background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:8px;">
-      <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.6px;">🧮 Position Size Calculator</div>
+      <div class="pc-head"><div class="pc-title">🧮 Position Size Calculator</div><div class="pc-actions"><div class="pc-side" id="pcSide"><button type="button" class="buy active" onclick="setPositionSide('buy')">Buy</button><button type="button" class="sell" onclick="setPositionSide('sell')">Sell</button></div><button type="button" class="btn btn-ghost btn-sm" onclick="resetPositionCalc()" title="Reset" aria-label="Reset">↺<span class="pc-rst-txt"> Reset</span></button></div></div>
       <div class="grid-3">
         <div class="form-group"><label class="form-label">Entry Price</label><input class="form-input" type="number" id="calc-entry" placeholder="Entry price" oninput="calcPositionSize()"></div>
         <div class="form-group"><label class="form-label">Stop Loss Price</label><input class="form-input" type="number" id="calc-sl" placeholder="Stop loss" oninput="calcPositionSize()"></div>
@@ -2568,10 +2693,12 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
       <div class="section-title">Analytics & Visualization</div>
       <div class="section-subtitle">Deep insights across all dimensions</div>
     </div>
+    <button class="btn btn-ghost an-gear" id="anGearBtn" onclick="toggleAnSettings()" title="Chart settings" aria-label="Chart settings" aria-expanded="false">⚙️</button>
   </div>
 
   <!-- Toolbar: period + trade mode in one row -->
   <div class="an-toolbar">
+    <div class="an-set">
     <div class="an-grp"><span class="an-lbl">Period</span>
       <button class="btn btn-primary btn-sm" id="per-week" onclick="switchPeriod('week')">7 Days</button>
       <button class="btn btn-ghost btn-sm" id="per-month" onclick="switchPeriod('month')">30 Days</button>
@@ -2584,8 +2711,26 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
         <button class="btn btn-ghost btn-sm" id="an-mode-paper" onclick="setANMode('paper')" style="border-radius:0;">📝 Paper</button>
       </div>
     </div>
+    <label class="sn-curve an-sl"><span class="sn-lb">Text size</span><input type="range" id="anFsRange" min="80" max="220" step="5" value="100" oninput="anFontSet(this.value)" aria-label="Chart text size"><b id="anFsVal">100%</b></label>
+    <label class="sn-curve an-sl"><span class="sn-lb">Text opacity</span><input type="range" id="anOpRange" min="20" max="100" step="5" value="85" oninput="anOpSet(this.value)" aria-label="Chart text opacity"><b id="anOpVal">85%</b></label>
+    <div class="an-grp" style="margin-left:auto;"><button class="btn btn-ghost btn-sm" id="anEditBtn" onclick="anToggleEdit()">🎛 Customize</button></div>
+    </div>
   </div>
 
+  <div id="anBoard">
+  <div id="anEditBar">
+    <b>🎛 Layout editor</b>
+    <div class="an-seg2"><button data-a="mode" data-v="btn" title="Buttons mode: ▲▼ W± H± buttons">🔘 Buttons</button><button data-a="mode" data-v="drag" title="Drag mode: drag a card to move it, drag a corner to resize it">✋ Drag</button></div>
+    <span class="an-hint">Buttons mode: ▲▼ move · S M L F / W± / H± size · P priority · Drag mode: hold the top bar to move, drag a corner to resize</span>
+    <div class="an-bar-btns">
+      <button class="btn btn-ghost btn-sm" data-a="panel">＋ Widgets</button>
+      <button class="btn btn-ghost btn-sm" data-a="sortpri">⭐ Sort by priority</button>
+      <button class="btn btn-ghost btn-sm" data-a="undo" title="Undo your last layout change">↩ Undo</button>
+      <select class="form-select" data-a="slot" id="anSlotSel" style="width:auto;padding:5px 8px;font-size:12px;"><option value="">Custom layouts…</option></select>
+      <input type="file" id="anLayoutFile" accept=".json,application/json" hidden>
+      <button class="btn btn-primary btn-sm" data-a="done">✔ Done</button>
+    </div>
+  </div>
   <div class="an-sec">Daily progress</div>
   <div class="grid-2 an-row">
     <div class="card">
@@ -2652,6 +2797,8 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
   </div>
 
   <div id="anExtra" style="margin-top:8px;"></div>
+  <div id="anCustom"></div>
+  </div>
 </div>
 
 <!-- ═══ CALENDAR ═══ -->
@@ -2756,9 +2903,13 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
       <div class="section-title">📝 Notes</div>
       <div class="section-subtitle">Your sticky notes board</div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-ghost" id="stickyTiltBtn" onclick="toggleStickyTilt()" title="Switch between tilted and straight notes">Tilt: On</button>
-      <button class="btn btn-ghost" onclick="resetStickySize()" title="Put every note back to the default size">↺ Reset size</button>
+    <div class="sn-tools" style="display:flex;gap:8px;flex-wrap:wrap;">
+      <div class="sn-set">
+        <label class="sn-curve" title="Adjust the corner / edge curve of all notes"><span class="sn-lb"><span class="sn-lt">Curve</span></span><input type="range" id="stickyCurve" min="0" max="32" step="1" value="4" oninput="setStickyCurve(this.value)" aria-label="Note corner curve"><b id="stickyCurveVal">4px</b></label>
+        <button class="btn btn-ghost" id="stickyTiltBtn" onclick="toggleStickyTilt()" title="Switch between tilted and straight notes">Tilt: On</button>
+        <button class="btn btn-ghost" onclick="resetStickySize()" title="Put every note back to the default size">↺ Reset size</button>
+      </div>
+      <button class="btn btn-ghost sn-gear" id="stickyGearBtn" onclick="toggleStickySettings()" title="Notes settings" aria-label="Notes settings" aria-expanded="false">⚙️</button>
       <button class="btn btn-primary" onclick="addStickyNote()">+ New Note</button>
     </div>
   </div>
@@ -4910,7 +5061,7 @@ function drawIncomeExpenseChart() {
   
   const isDark = !document.body.classList.contains('light-theme');
   const gridColor = isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
-  const labelColor = isDark?'rgba(255,255,255,0.3)':'rgba(0,0,0,0.35)';
+  const labelColor = isDark?'#fff':'#000';
   
   const maxVal = Math.max(1000, ...incomeData, ...expenseData);
   const pad = {top:20,right:14,bottom:28,left:55};
@@ -5315,13 +5466,13 @@ function renderDrawdownChart() {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const W = Math.min(2000, Math.max(280, (canvas.parentElement.offsetWidth || canvas.parentElement.clientWidth) - 32));
-  const H = 160;
+  const H = window.anCH ? anCH(canvas) : 160;
   canvas.width = W; canvas.height = H;
   ctx.clearRect(0,0,W,H);
   if (!trades.length) return;
   const isDark = !document.body.classList.contains('light-theme');
   const gridColor = isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
-  const labelColor = isDark?'rgba(255,255,255,0.3)':'rgba(0,0,0,0.35)';
+  const labelColor = isDark?'#fff':'#000';
   let cum = 0;
   let peak = 0;
   const points = [{date:'start', val:0}, ...trades.map(t => {
@@ -5903,7 +6054,7 @@ function updateStorageInfo() {
 // ══════ BACKUP/RESTORE ══════
 // ══════ BACKUP / RESTORE (selectable modules + year-based) ══════
 const BK_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary'];
-const BK_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs'];
+const BK_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','anLayout'];
 const BK_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_theme'];
 // modules shown in the backup popup: key, label, storage keys, whether it is date-based (year filter applies)
 const BK_MODULES = [
@@ -5922,6 +6073,7 @@ const BK_MODULES = [
   { id:'strats',  label:'📈 Trading Strategies & Risk', arr:['strategies'], obj:['riskSettings','trendRules'], dated:false },
   { id:'psych',   label:'🧘 Psychology & Motivation', arr:['reminders','motivationQuotes'], dated:false },
   { id:'notes',   label:'📝 Notes & Strengths',   arr:['strengths'], sticky:true, dated:false },
+  { id:'anlayout',label:'📊 Analytics layout (cards, sizes, Custom 1 & 2)', obj:['anLayout'], dated:false },
   { id:'settings',label:'⚙️ Profile & Settings',  obj:['profile','moneyBudgets'], glb:true, dated:false },
 ];
 function bkYearOf(item) { return (item && typeof item.date === 'string') ? item.date.slice(0,4) : null; }
@@ -6570,7 +6722,7 @@ function renderHabits() {
 
   document.getElementById('habitList').innerHTML = habits.map(h => {
     const streak = getStreak(h);
-    return `<div class="habit-row" draggable="true" ondragstart="handleHabitDragStart(event, '${h.id}')" ondragover="handleHabitDragOver(event, this)" ondragleave="handleHabitDragLeave(event, this)" ondrop="handleHabitDrop(event, '${h.id}')">
+    return `<div class="habit-row" data-id="${h.id}">
       <div class="habit-info-row">
         <div class="drag-handle" style="margin-right: 4px;">☰</div>
         <div style="width:8px;height:8px;border-radius:50%;background:${h.completions?.[today]?'var(--green)':'var(--border)'};flex-shrink:0;"></div>
@@ -6700,10 +6852,23 @@ function saveRiskSettings() {
   showToast('Risk settings saved!');
 }
 
+let pcSide = 'buy';
+function setPositionSide(side) {
+  pcSide = side === 'sell' ? 'sell' : 'buy';
+  document.querySelectorAll('#pcSide button').forEach(b => b.classList.toggle('active', b.classList.contains(pcSide)));
+  calcPositionSize();
+}
+function resetPositionCalc() {
+  setPositionSide('buy');
+  ['calc-entry','calc-sl','calc-target'].forEach(id => { const e = document.getElementById(id); if (e) e.value = ''; });
+  const el = document.getElementById('calcResult'); if (el) el.innerHTML = '';
+  const f = document.getElementById('calc-entry'); if (f) f.focus();
+}
 function calcPositionSize() {
   const rs = DB.getObj('riskSettings');
-  const capital = parseFloat(rs.capital || 0);
-  const riskPct = parseFloat(rs.risk || 0);
+  const ci = document.getElementById('inp-capital'), ri = document.getElementById('inp-risk');
+  const capital = parseFloat(ci && ci.value !== '' ? ci.value : (rs.capital || 0));
+  const riskPct = parseFloat(ri && ri.value !== '' ? ri.value : (rs.risk || 0));
   const entry = parseFloat(document.getElementById('calc-entry').value);
   const sl = parseFloat(document.getElementById('calc-sl').value);
   const target = parseFloat(document.getElementById('calc-target').value);
@@ -6711,12 +6876,23 @@ function calcPositionSize() {
   const el = document.getElementById('calcResult');
   if (!capital || !riskPct || !entry || !sl) { el.textContent = ''; return; }
   const riskAmt = capital * riskPct / 100;
-  const slDist = Math.abs(entry - sl);
+  const isBuy = pcSide !== 'sell';
+  const slDist = isBuy ? entry - sl : sl - entry;
   if (!slDist) { el.textContent = ''; return; }
+  if (slDist < 0) { el.innerHTML = `<span class="pc-warn">⚠ For ${isBuy ? 'Buy, Stop Loss must be below' : 'Sell, Stop Loss must be above'} Entry</span>`; return; }
   const qty = Math.floor(riskAmt / slDist);
-  const potProfit = target ? (Math.abs(target-entry) * qty) : null;
-  const rr = target ? (Math.abs(target-entry)/slDist).toFixed(2) : null;
-  el.innerHTML = `<span style="color:var(--green);">Qty: <b>${qty}</b></span> &nbsp;|&nbsp; <span style="color:var(--red);">Risk: <b>${cur}${riskAmt.toLocaleString('en-IN',{maximumFractionDigits:0})}</b></span>${rr?` &nbsp;|&nbsp; <span style="color:var(--accent);">R:R <b>1:${rr}</b></span>`:''} ${potProfit?`&nbsp;|&nbsp; <span style="color:var(--teal);">Potential: <b>${cur}${potProfit.toLocaleString('en-IN',{maximumFractionDigits:0})}</b></span>`:''}`;
+  const rewDist = target ? (isBuy ? target - entry : entry - target) : 0;
+  const badTgt = target && rewDist <= 0;
+  const rr = target && !badTgt ? (rewDist/slDist).toFixed(2) : null;
+  const potTxt = rr ? cur + (rewDist * qty).toLocaleString('en-IN',{maximumFractionDigits:0}) : '';
+  const rrNum = rr ? rewDist/slDist : 0;
+  const rkPct = rr ? Math.round(100/(1+rrNum)) : 0;
+  el.innerHTML = `<div class="pc-grid">
+    <div class="pc-chip pc-qty"><small>Qty</small><b>${qty}</b></div>
+    <div class="pc-chip pc-risk"><small>Risk</small><b>${cur}${riskAmt.toLocaleString('en-IN',{maximumFractionDigits:0})}</b></div>
+    ${rr?`<div class="pc-chip pc-rr"><small>R:R</small><b>1:${rr}</b></div>`:''}
+    ${rr?`<div class="pc-chip pc-pot"><small>Potential</small><b>${potTxt}</b></div>`:''}
+  </div>${badTgt?`<div class="pc-warn" style="margin-top:6px">⚠ For ${isBuy ? 'Buy, Target must be above' : 'Sell, Target must be below'} Entry</div>`:''}${rr?`<div class="pc-bar" title="Risk ${rkPct}% : Reward ${100-rkPct}%"><i class="pc-bar-r" style="width:${rkPct}%"></i><i class="pc-bar-g" style="width:${100-rkPct}%"></i><span>1 : ${rr}</span></div>`:''}`;
 }
 
 function openAddStrategy() {
@@ -7590,7 +7766,7 @@ function drawBar(canvasId, data, color) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const W = Math.min(2000, Math.max(280, (canvas.parentElement.offsetWidth || canvas.parentElement.clientWidth) - 32));
-  const H = 160;
+  const H = window.anCH ? anCH(canvas) : 160;
   canvas.width = W; canvas.height = H;
   ctx.clearRect(0,0,W,H);
   const pad = {top:10,right:10,bottom:28,left:34};
@@ -7598,7 +7774,7 @@ function drawBar(canvasId, data, color) {
   const n = data.labels.length, step = cW/n;
   const isDark = !document.body.classList.contains('light-theme');
   const gridColor = isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
-  const labelColor = isDark?'rgba(255,255,255,0.3)':'rgba(0,0,0,0.35)';
+  const labelColor = isDark?'#fff':'#000';
 
   [0,25,50,75,100].forEach(v => {
     const y = pad.top + cH*(1-v/100);
@@ -7689,14 +7865,14 @@ function renderPnlChart() {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const W = Math.min(2000, Math.max(280, (canvas.parentElement.offsetWidth || canvas.parentElement.clientWidth) - 32));
-  const H = 160;
+  const H = window.anCH ? anCH(canvas) : 160;
   canvas.width = W; canvas.height = H;
   ctx.clearRect(0,0,W,H);
   if (!trades.length) return;
 
   const isDark = !document.body.classList.contains('light-theme');
   const gridColor = isDark?'rgba(255,255,255,0.06)':'rgba(0,0,0,0.06)';
-  const labelColor = isDark?'rgba(255,255,255,0.3)':'rgba(0,0,0,0.35)';
+  const labelColor = isDark?'#fff':'#000';
 
   let cum = 0;
   const points = [{date:'start', val:0}, ...trades.map(t => { cum += (t.pnl||0); return {date: t.date, val: cum}; })];
@@ -7756,11 +7932,11 @@ function renderHabitCategoryChart() {
   const canvas = document.getElementById('habitCategoryChart');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  const W = Math.min(2000, Math.max(280, (canvas.parentElement.offsetWidth || canvas.parentElement.clientWidth) - 32)), H = 160;
+  const W = Math.min(2000, Math.max(280, (canvas.parentElement.offsetWidth || canvas.parentElement.clientWidth) - 32)), H = window.anCH ? anCH(canvas) : 160;
   canvas.width=W; canvas.height=H;
   ctx.clearRect(0,0,W,H);
   const isDark = !document.body.classList.contains('light-theme');
-  const labelColor = isDark?'rgba(255,255,255,0.4)':'rgba(0,0,0,0.4)';
+  const labelColor = isDark?'#fff':'#000';
 
   const data = cats.map((c,i) => ({
     label: catLabels[i],
@@ -8011,7 +8187,7 @@ function renderSWRadar(items) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
-    const textColor = css('--text') || '#ccc', subColor = css('--text3') || '#888';
+    const textColor = css('--text') || '#ccc', subColor = css('--text2') || '#bbb';
     const GREEN = '#22c55e', RED = '#ef4444';
     const font = 'Space Grotesk, sans-serif';
     if (mode === 'radar') swDrawRadar(ctx, w, h, labels, S, W, textColor, subColor, GREEN, RED, font);
@@ -9437,24 +9613,45 @@ safe('cats', () => {
 /* ---------- 5. LONG-PRESS REORDER (rules, quotes, notes) ---------- */
 function sortable(container, o) {
   if (!container || container.__sort) return; container.__sort = true;
-  let timer = 0, sx = 0, sy = 0, drag = null, scr = 0, lastEl = null;
+  const HOLD = o.delay || 380, SLOP = 9, INTERACTIVE = 'button,a,input,select,textarea,label,[contenteditable],.sticky-resize,.sticky-color-dot';
+  let timer = 0, pend = null, drag = null, raf = 0, cool = 0;
   const items = () => Array.from(container.children).filter(c => c.matches(o.item));
-  const cancel = () => { clearTimeout(timer); timer = 0; };
-  const start = (el, x, y) => { const r = el.getBoundingClientRect(), g = el.cloneNode(true); g.classList.add('lp-ghost'); g.style.cssText += `;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:9999;pointer-events:none;`; document.body.appendChild(g);
-    drag = { el, g, dx: x - r.left, dy: y - r.top }; el.classList.add('lp-hold'); document.body.classList.add('lp-on'); try { navigator.vibrate && navigator.vibrate(18); } catch (e) {}
-    scr = setInterval(() => { if (!drag) return; if (drag.y < 70) scrollBy(0, -14); else if (drag.y > innerHeight - 70) scrollBy(0, 14); }, 30); };
-  const move = (x, y) => { drag.y = y; drag.g.style.left = (x - drag.dx) + 'px'; drag.g.style.top = (y - drag.dy) + 'px'; const t = document.elementFromPoint(x, y), over = t && t.closest && t.closest(o.item);
-    if (over && over !== drag.el && over.parentElement === container) { const r = over.getBoundingClientRect(), after = (drag.el.compareDocumentPosition(over) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0; if (after) over.after(drag.el); else over.before(drag.el); } };
-  const end = () => { if (!drag) return; clearInterval(scr); drag.g.remove(); drag.el.classList.remove('lp-hold'); document.body.classList.remove('lp-on'); const ids = items().map(e => e.dataset.id).filter(Boolean); drag = null; try { o.done(ids); } catch (e) { console.error(e); } };
-  container.addEventListener('pointerdown', e => { if (e.button > 0 || drag) return; const el = e.target.closest(o.item); if (!el || el.parentElement !== container) return; if (e.target.closest('button,a,input,select,textarea,label,[contenteditable],.sticky-resize,.sticky-color-dot') && !(o.allow && o.allow(e.target))) return; if (o.deny && o.deny(e.target)) return;
-    sx = e.clientX; sy = e.clientY; lastEl = el; cancel(); timer = setTimeout(() => { timer = 0; start(el, sx, sy); }, o.delay || 450); });
+  const cancel = () => { clearTimeout(timer); timer = 0; pend = null; };
+  const edgeV = y => { const z = Math.min(130, innerHeight * .22); let v = y < z ? -(z - y) / z : y > innerHeight - z ? (y - (innerHeight - z)) / z : 0; v = Math.max(-1, Math.min(1, v)); return Math.sign(v) * Math.pow(Math.abs(v), 1.5) * 26; };   // faster the closer to the screen edge
+  const flip = fn => { const its = items(), a = new Map(its.map(c => [c, c.getBoundingClientRect()])); fn();
+    its.forEach(c => { const p = a.get(c), n = c.getBoundingClientRect(), dx = p.left - n.left, dy = p.top - n.top; if ((!dx && !dy) || !c.animate) return;
+      c.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0 0' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); };
+  const hit = () => { const d = drag; if (!d || performance.now() < cool) return;
+    const t = document.elementFromPoint(d.x, d.y), over = t && t.closest && t.closest(o.item);
+    if (!over || over === d.el || over.parentElement !== container) return;
+    const r = over.getBoundingClientRect(), er = d.el.getBoundingClientRect(), same = Math.abs(r.top - er.top) < Math.min(r.height, er.height) * .5;
+    const before = same ? d.x < r.left + r.width / 2 : d.y < r.top + r.height / 2;
+    if (before ? over.previousElementSibling === d.el : over.nextElementSibling === d.el) return;
+    flip(() => { if (before) over.before(d.el); else over.after(d.el); }); cool = performance.now() + 110; };
+  const frame = t => { const d = drag; if (!d) return; const dt = Math.min(40, t - (d.t || t)) / 16.7; d.t = t;
+    const v = edgeV(d.y); if (v) scrollBy(0, v * dt);                       // page keeps scrolling while you hold near the top / bottom edge
+    d.g.style.transform = 'translate3d(' + (d.x - d.dx) + 'px,' + (d.y - d.dy) + 'px,0) scale(1.03)'; hit(); raf = requestAnimationFrame(frame); };
+  const start = (el, x, y, id) => { const r = el.getBoundingClientRect(), g = el.cloneNode(true); g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+    g.classList.add('lp-ghost'); g.style.cssText += ';position:fixed;left:0;top:0;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;z-index:9999;pointer-events:none;transform:translate3d(' + r.left + 'px,' + r.top + 'px,0) scale(1.03);'; document.body.appendChild(g);
+    drag = { el, g, dx: x - r.left, dy: y - r.top, x, y, id, t: 0 }; el.classList.add('lp-hold'); document.body.classList.add('lp-on'); cool = 0; try { navigator.vibrate && navigator.vibrate(18); } catch (e) {}
+    raf = requestAnimationFrame(frame); };
+  const end = () => { if (!drag) return; const d = drag; drag = null; cancelAnimationFrame(raf);
+    const r = d.el.getBoundingClientRect(), fin = () => { d.g.remove(); d.el.classList.remove('lp-hold'); document.body.classList.remove('lp-on'); try { o.done(items().map(e => e.dataset.id).filter(Boolean)); } catch (e) { console.error(e); } };
+    try { if (d.g.animate) d.g.animate([{ transform: d.g.style.transform }, { transform: 'translate3d(' + r.left + 'px,' + r.top + 'px,0) scale(1)' }], { duration: 170, easing: 'ease-out' }).onfinish = fin; else fin(); } catch (e) { fin(); } };
+  container.addEventListener('pointerdown', e => { if (e.button > 0 || drag) return; const el = e.target.closest(o.item); if (!el || el.parentElement !== container) return;
+    if (e.target.closest(INTERACTIVE) && !(o.allow && o.allow(e.target))) return; if (o.deny && o.deny(e.target)) return;
+    cancel(); pend = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    timer = setTimeout(() => { const p = pend; timer = 0; pend = null; if (p) start(el, p.x, p.y, p.id); }, e.pointerType === 'mouse' ? Math.min(HOLD, 220) : HOLD); });
   container.addEventListener('contextmenu', e => { if (timer || drag) e.preventDefault(); });
-  window.addEventListener('pointermove', e => { if (drag) { move(e.clientX, e.clientY); e.preventDefault(); return; } if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+  document.addEventListener('selectstart', e => { if (timer || drag) e.preventDefault(); });
+  window.addEventListener('pointermove', e => { if (drag) { drag.x = e.clientX; drag.y = e.clientY; e.preventDefault(); return; } if (pend && Math.hypot(e.clientX - pend.x, e.clientY - pend.y) > SLOP) cancel(); }, { passive: false });
   window.addEventListener('pointerup', () => { cancel(); end(); }); window.addEventListener('pointercancel', () => { cancel(); end(); });
   document.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
 }
+function reorderHabits(ids) { reorderStore('habits', ids); try { renderHabits(); renderDashboard(); } catch (e) { console.error(e); } }
 function reorderStore(key, ids) { const all = DB.get(key), pos = [], map = {}; all.forEach((x, i) => { map[x.id] = x; if (ids.indexOf(x.id) >= 0) pos.push(i); }); if (pos.length !== ids.length) return; pos.forEach((p, k) => { all[p] = map[ids[k]]; }); DB.set(key, all); dirty(); toast('✅ Order saved'); }
 safe('sort', () => {
+  sortable($('habitList'), { item: '.habit-row', done: reorderHabits });
   sortable($('motivationPageList'), { item: '[data-id]', done: ids => reorderStore('motivationQuotes', ids) });
   sortable($('reminderList'), { item: '[data-id]', done: ids => reorderStore('reminders', ids) });
   sortable($('stickyBoard'), { item: '.sticky-note', delay: 500, deny: t => !!t.closest('textarea'), done: ids => { const notes = getStickyNotes(), map = {}; notes.forEach(n => map[n.id] = n); if (ids.length !== notes.length) return; saveStickyNotes(ids.map(i => map[i]).filter(Boolean)); toast('✅ Order saved'); } });
@@ -10219,10 +10416,10 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-more
   const inB = (d, b) => d && d >= b.from && d <= b.to;
   function xBars(id, labels, values, color, fmt) {
     const c = $(id); if (!c) return;
-    const W = Math.min(2000, Math.max(280, ((c.parentElement && c.parentElement.offsetWidth) || 320) - 32)), H = 160; c.width = W; c.height = H;
+    const W = Math.min(2000, Math.max(280, ((c.parentElement && c.parentElement.offsetWidth) || 320) - 32)), H = window.anCH ? anCH(c) : 160; c.width = W; c.height = H;
     const ctx = c.getContext('2d'), p = { t: 14, r: 8, b: 26, l: 44 }, cW = W - p.l - p.r, cH = H - p.t - p.b;
     const max = Math.max(1, ...values, 0), min = Math.min(0, ...values), rg = (max - min) || 1, y0 = p.t + cH * max / rg;
-    const dark = !document.body.classList.contains('light-theme'), grid = dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.07)', lab = dark ? 'rgba(255,255,255,.4)' : 'rgba(0,0,0,.45)';
+    const dark = !document.body.classList.contains('light-theme'), grid = dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.07)', lab = dark ? '#fff' : '#000';
     fmt = fmt || (v => Math.abs(v) >= 1000 ? (v / 1000).toFixed(1) + 'k' : String(Math.round(v)));
     ctx.font = '9px monospace';
     [max, 0, min].forEach(v => { const y = p.t + cH * (max - v) / rg; ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(p.l, y); ctx.lineTo(p.l + cW, y); ctx.stroke(); ctx.fillStyle = lab; ctx.fillText(fmt(v), 2, y + 3); });
@@ -10340,7 +10537,7 @@ function netUI() {
   }
 }
 const SYNC_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','actlog'];
-const SYNC_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','customCats'];
+const SYNC_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','customCats','anLayout'];
 const SYNC_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_theme'];
 
 function syncCollect() {
@@ -10490,7 +10687,7 @@ function syncMerge(remote) {
   };
   SYNC_ARR.forEach(k => { out[k] = union(remote[k], local[k], k); });
   out.actlog = (out.actlog || []).sort((a, b) => a.ts < b.ts ? -1 : 1).slice(-150);
-  SYNC_OBJ.forEach(k => { out[k] = Object.assign({}, local[k], remote[k]); });
+  SYNC_OBJ.forEach(k => { out[k] = k === 'anLayout' ? ((remote[k] && remote[k].t || 0) > (local[k] && local[k].t || 0) ? remote[k] : (local[k] || remote[k])) : Object.assign({}, local[k], remote[k]); });
   SYNC_GLB.forEach(k => { if (out[k] == null) out[k] = local[k]; });
   out.lifeos_stickynotes = union(remote.lifeos_stickynotes, local.lifeos_stickynotes, 'notes');
   return out;
@@ -13733,6 +13930,14 @@ function applyStickyTilt() { const on = stickyTiltOn(), b = document.getElementB
   if (b) b.classList.toggle('no-tilt', !on); if (t) t.textContent = on ? 'Tilt: On' : 'Tilt: Off'; }
 function toggleStickyTilt() { try { localStorage.setItem('lifeos_sticky_tilt', stickyTiltOn() ? '0' : '1'); } catch (e) {} applyStickyTilt(); }
 applyStickyTilt();
+/* Notes: corner / edge curve slider (0-32px, remembered on this device) */
+function applyStickyCurve(v) { const b = document.getElementById('stickyBoard'), r = document.getElementById('stickyCurve'), l = document.getElementById('stickyCurveVal');
+  if (v == null) { try { v = localStorage.getItem('lifeos_sticky_curve'); } catch (e) {} } v = Math.max(0, Math.min(32, v == null || v === '' ? 4 : +v || 0));
+  if (b) b.style.setProperty('--sn-r', v + 'px'); if (r) { r.value = v; r.style.setProperty('--p', (v / 32 * 100) + '%'); } if (l) l.textContent = v + 'px'; return v; }
+function setStickyCurve(v) { v = applyStickyCurve(v); try { localStorage.setItem('lifeos_sticky_curve', String(v)); } catch (e) {} }
+applyStickyCurve();
+function toggleAnSettings() { const pg = document.getElementById('page-analytics'), b = document.getElementById('anGearBtn'); if (!pg) return; const on = pg.classList.toggle('an-open'); if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+function toggleStickySettings() { const pg = document.getElementById('page-stickynotes'), b = document.getElementById('stickyGearBtn'); if (!pg) return; const on = pg.classList.toggle('sn-open'); if (b) b.setAttribute('aria-expanded', on ? 'true' : 'false'); }
 
 /* Popups: lock the page behind any open modal (touch-scroll no longer moves the background) */
 (function () {
@@ -13743,6 +13948,323 @@ applyStickyTilt();
   const scrollable = (el, root) => { for (; el && el !== root && el.nodeType === 1; el = el.parentElement) { const s = getComputedStyle(el); if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1) return true; } return false; };
   document.addEventListener('touchmove', e => { if (!isOpen()) return; const ov = e.target.closest && e.target.closest('.modal-overlay,.cm-overlay'); if (!ov || !scrollable(e.target, ov.parentElement)) e.preventDefault(); }, { passive: false });
   sync();
+})();
+</script>
+
+<script>
+/* Analytics widget board: order · width · height · priority · hide · custom cards · 2 custom layout slots (saved in DB -> backup + Sheet sync) */
+(function () {
+  const LS_OLD = 'lifeos_an_layout_v1', $a = id => document.getElementById(id), SZ = ['S', 'M', 'L', 'F'], SZV = { S: 4, M: 6, L: 8, F: 12 }, SZN = { S: 'Small', M: 'Medium', L: 'Large', F: 'Full width' };
+  const HS = [120, 160, 200, 240, 300, 360, 450, 600], SNAP = ['order', 'size', 'hidden', 'pri', 'h'];
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const DEF = { anHeatCard: [1, 'F', 'viz'], axScore: [2, 'M', 'viz'], pnlCurveCard: [3, 'M', 'viz'],
+    taskChart: [10, 'M', 'chart'], habitChart: [11, 'M', 'chart'], drawdownChart: [12, 'M', 'chart'], axCl: [13, 'M', 'chart'], axMoney: [14, 'M', 'chart'], habitCategoryChart: [15, 'M', 'chart'], axWords: [16, 'M', 'chart'], axMk: [17, 'M', 'chart'],
+    taskPieChart: [30, 'S', 'pie'], tradePieChart: [31, 'S', 'pie'], learningPieChart: [32, 'S', 'pie'], axMood: [33, 'S', 'pie'], axParts: [34, 'S', 'pie'], axMkSt: [35, 'S', 'pie'], axMp: [36, 'S', 'pie'], axTs: [37, 'S', 'pie'], axWl: [38, 'S', 'pie'], axExp: [39, 'S', 'pie'],
+    statsPersonal: [60, 'S', 'tbl'], statsTrading: [61, 'S', 'tbl'], statsLearning: [62, 'S', 'tbl'], axSt1: [63, 'S', 'tbl'], axSt2: [64, 'S', 'tbl'], axSt3: [65, 'S', 'tbl'] };
+  const KN = { viz: 'Main visual', chart: 'Chart', pie: 'Pie', tbl: 'Table', kpi: 'Custom card' };
+  const blank = () => ({ order: [], size: {}, hidden: [], pri: {}, h: {}, custom: [], slots: {} });
+  /* Layout storage: desktop fields live at the root, mobile (<=768px) fields under .mob, custom cards are shared.
+     While Customize is open every change goes to an in-memory DRAFT only; it is written (-> backup & sync) when Done is pressed. */
+  const DEVF = ['order', 'size', 'hidden', 'pri', 'h', 'slots'], mq = window.matchMedia ? window.matchMedia('(max-width:768px)') : { matches: false };
+  const isMob = () => !!mq.matches, clone = o => JSON.parse(JSON.stringify(o));
+  const readRaw = () => { let o = null; try { o = DB.getObj('anLayout', null); } catch (e) {} if (!o || typeof o !== 'object') { try { o = JSON.parse(localStorage.getItem(LS_OLD) || 'null'); } catch (e) { o = null; } } return o && typeof o === 'object' ? o : {}; };
+  let draft = null, dirty = false;
+  const rawNow = () => draft || readRaw();
+  const norm = o => { const s = Object.assign(blank(), o || {}); ['size', 'pri', 'h', 'slots'].forEach(k => { if (!s[k] || typeof s[k] !== 'object' || Array.isArray(s[k])) s[k] = {}; }); ['order', 'hidden', 'custom'].forEach(k => { if (!Array.isArray(s[k])) s[k] = []; }); return s; };
+  const load = () => { const r = norm(clone(rawNow())); if (!isMob()) return r;
+    const seed = {}; DEVF.forEach(f => { seed[f] = r[f]; }); const v = norm(r.mob || seed); v.custom = r.custom; delete v.mob; return v; };   // mobile starts as a copy of desktop until first changed
+  const hist = []; let undoing = false;
+  const save = s => { try { const prev = JSON.stringify(rawNow()), r = norm(clone(rawNow()));
+      if (isMob()) { const m = {}; DEVF.forEach(f => { m[f] = s[f]; }); r.mob = m; } else DEVF.forEach(f => { r[f] = s[f]; });
+      r.custom = s.custom || []; r.t = Date.now();
+      if (editing) { if (!undoing) { hist.push(prev); if (hist.length > 30) hist.shift(); } draft = r; dirty = true; } else DB.set('anLayout', r);
+    } catch (e) { console.error('an-save', e); } };
+  const persist = () => { if (!draft) return; const o = clone(draft); o.t = Date.now(); DB.set('anLayout', o); dirty = false; };
+  const startEdit = () => { draft = clone(readRaw()); dirty = false; hist.length = 0; editing = true; };
+  const finishEdit = () => { const was = dirty; persist(); draft = null; hist.length = 0; editing = false; if (was) toast('✔ Layout saved · included in backup & sync'); };
+  function undo() { if (!editing) return; const p = hist.pop(); if (!p) { toast('Nothing to undo'); return; } undoing = true; try { draft = JSON.parse(p); dirty = true; } catch (e) {} undoing = false; redraw(); toast('↩ Undone'); }
+  const keepAbsent = (ord, old) => { const res = ord.slice(), have = new Set(ord); let prev = null;   // keep saved positions of widgets not on screen right now
+    (old || []).forEach(k => { if (have.has(k)) { prev = k; return; } have.add(k); res.splice(prev == null ? 0 : res.indexOf(prev) + 1, 0, k); prev = k; }); return res; };
+  const toast = m => { try { _toast(m); } catch (e) {} };
+  let editing = false, mode = 'btn'; try { mode = localStorage.getItem('lifeos_an_mode') === 'drag' ? 'drag' : 'btn'; } catch (e) {}
+  window.anCH = c => { const k = c && c.closest && c.closest('.card'), h = k ? +k.dataset.h : 0; return h >= 80 ? Math.min(900, h) : 160; };
+
+  /* ---- custom card metrics ---- */
+  const A = k => { try { return DB.get(k) || []; } catch (e) { return []; } };
+  const cur = () => { try { return getProfile().currency || '₹'; } catch (e) { return '₹'; } };
+  const num = n => n >= 1e7 ? (n / 1e7).toFixed(2) + ' Cr' : n >= 1e5 ? (n / 1e5).toFixed(2) + ' L' : Math.round(n).toLocaleString('en-IN');
+  const money = n => (n < 0 ? '-' : '') + cur() + num(Math.abs(n));
+  const trades = () => { try { return getModeTrades(anFilterMode) || []; } catch (e) { return A('trades'); } };
+  const todayS = () => new Date().toISOString().slice(0, 10);
+  const o = (t, c) => ({ t: String(t), c: c || 'var(--text)' });
+  const sumM = ty => A('money').filter(m => m.type === ty).reduce((s, m) => s + (+m.amount || 0), 0);
+  const METRICS = {
+    tasks_total: ['Total tasks', () => o(A('tasks').length)],
+    tasks_done: ['Tasks completed', () => o(A('tasks').filter(t => t.done).length, 'var(--green)')],
+    tasks_pending: ['Tasks pending', () => o(A('tasks').filter(t => !t.done).length, 'var(--yellow)')],
+    tasks_overdue: ['Tasks overdue', () => o(A('tasks').filter(t => !t.done && t.date < todayS()).length, 'var(--red)')],
+    habits_total: ['Habits', () => o(A('habits').length, 'var(--green)')],
+    goals_total: ['Goals', () => o(A('goals').length, 'var(--purple)')],
+    strategies_total: ['Strategies', () => o(A('strategies').length, 'var(--purple)')],
+    learnings_total: ['Learning entries', () => o(A('learnings').length, 'var(--teal)')],
+    trades_total: ['Trades (follows Live/Paper switch)', () => o(trades().length)],
+    win_rate: ['Win rate (follows Live/Paper switch)', () => { const t = trades(); if (!t.length) return o('—'); const p = Math.round(t.filter(x => x.result === 'win').length / t.length * 100); return o(p + '%', p >= 50 ? 'var(--green)' : 'var(--red)'); }],
+    net_pnl: ['Net P&L (follows Live/Paper switch)', () => { const t = trades(); if (!t.length) return o('—'); const v = t.reduce((s, x) => s + (x.pnl || 0), 0); return o((v >= 0 ? '+' : '') + money(v), v >= 0 ? 'var(--green)' : 'var(--red)'); }],
+    income_total: ['Total income', () => o(money(sumM('income')), 'var(--green)')],
+    expense_total: ['Total expense', () => o(money(sumM('expense')), 'var(--red)')],
+    net_money: ['Net balance', () => { const v = sumM('income') - sumM('expense'); return o(money(v), v >= 0 ? 'var(--green)' : 'var(--red)'); }]
+  };
+  function buildCustom(st) {
+    const h = $a('anCustom'); if (!h) return;
+    h.innerHTML = st.custom.map(c => { const m = METRICS[c.metric] || METRICS.tasks_total; let r; try { r = m[1](); } catch (e) { r = o('—'); }
+      return `<div class="card an-kpi" data-wk="cw:${esc(c.id)}"><div class="card-header"><div class="card-title"><div class="dot dot-blue"></div>${esc(c.title)}</div></div><div class="an-kv" style="color:${r.c}">${esc(r.t)}</div><div class="an-ks">${esc(m[0])}</div></div>`; }).join('');
+  }
+
+  /* ---- widget helpers ---- */
+  const widgets = () => { const b = $a('anBoard'); return b ? [...b.querySelectorAll('.card')].filter(c => !c.parentElement.closest('.card')) : []; };
+  const titleOf = c => { const t = c.querySelector('.card-title'); return (t ? t.textContent : c.dataset.wk || 'Widget').replace(/\s+/g, ' ').trim(); };
+  const keyOf = c => { if (!c.dataset.wk) { const e = c.id ? c : c.querySelector('[id]'); c.dataset.wk = e && e.id ? e.id : 't:' + titleOf(c).toLowerCase().replace(/[^a-z0-9]+/g, '-'); } return c.dataset.wk; };
+  const kindOf = (k, c) => { if (k.startsWith('cw:')) return 'kpi'; if (DEF[k]) return DEF[k][2]; const cv = c.querySelector('canvas'); return cv ? (cv.getAttribute('width') === '160' ? 'pie' : 'chart') : 'tbl'; };
+  const defP = (k, c) => DEF[k] ? DEF[k][0] : k.startsWith('cw:') ? 4 : ({ chart: 20, pie: 40, tbl: 70 }[kindOf(k, c)] || 50);
+  const defS = (k, c) => DEF[k] ? DEF[k][1] : k.startsWith('cw:') ? 'S' : ({ chart: 'M', pie: 'S', tbl: 'S' }[kindOf(k, c)] || 'M');
+  const colsOf = (st, k, c) => { const s = st.size[k] || defS(k, c); return SZV[s] || Math.max(2, Math.min(12, +s || 6)); };
+  const priOf = (st, k, c) => st.pri[k] || (kindOf(k, c) === 'viz' ? 1 : 2);
+  const usesCH = (k, c) => !!c.querySelector('canvas') && kindOf(k, c) !== 'pie';           // charts that draw at the chosen height
+  const hOf = (st, k, c) => st.h[k] || (usesCH(k, c) ? 160 : 0);
+  const getMap = () => { const m = new Map(); widgets().forEach(c => { const k = keyOf(c); if (!m.has(k)) m.set(k, c); }); return m; };
+  function order(map, st) {
+    const base = [...map.keys()].map((k, i) => [k, defP(k, map.get(k)), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+    const known = [...new Set(st.order.filter(k => map.has(k)))], seen = new Set(known);
+    return known.concat(base.filter(k => !seen.has(k)));
+  }
+  function ctl(k, c, st) {
+    const d = document.createElement('div'); d.className = 'an-ctl'; const n = colsOf(st, k, c), p = priOf(st, k, c), h = hOf(st, k, c);
+    d.innerHTML = `<span class="an-h" title="Hold & drag to move">⠿</span><span class="an-nm">${esc(titleOf(c))}</span><span class="an-dim">W${n} · H${h || 'auto'}</span><span class="an-br"></span>` +
+      `<button data-a="up" title="Move up">▲</button><button data-a="dn" title="Move down">▼</button>` +
+      SZ.map(s => `<button data-a="sz" data-v="${s}" class="${SZV[s] === n ? 'on' : ''}" title="${SZN[s]}">${s}</button>`).join('') +
+      `<button data-a="wm" title="Narrower">W−</button><button data-a="wp" title="Wider">W+</button><button data-a="hm" title="Shorter">H−</button><button data-a="hp" title="Taller">H+</button>` +
+      `<button data-a="pri" class="${p === 1 ? 'on' : ''}" title="Priority (tap to change)">P${p}</button><button data-a="hide" title="Hide this card">✕</button>`;
+    return d;
+  }
+  function dragbar(k, c, st) {
+    const d = document.createElement('div'); d.className = 'an-dragbar'; d.dataset.k = k; const n = colsOf(st, k, c), hh = hOf(st, k, c);
+    d.innerHTML = `<span class="an-h">⠿</span><span class="an-nm">${esc(titleOf(c))}</span><span class="an-dim">W${n} · H${hh || 'auto'}</span><button data-a="hide" title="Hide this card">✕</button>`;
+    return d;
+  }
+  function fillSlots() {
+    const s = $a('anSlotSel'); if (!s) return; const st = load(), lab = n => st.slots[n] && st.slots[n].t ? ' (' + new Date(st.slots[n].t).toLocaleDateString() + ')' : ' (empty)';
+    s.innerHTML = '<option value="">Custom layouts…</option>' + [1, 2].map(n => `<option value="save${n}">💾 Save current → Custom ${n}${lab(n)}</option>`).join('') + [1, 2].map(n => `<option value="load${n}"${st.slots[n] ? '' : ' disabled'}>📂 Load Custom ${n}${lab(n)}</option>`).join('') + '<option value="reset">↺ Reset layout to default</option><option value="export">⬇ Download layout file</option><option value="import">⬆ Import layout file</option>';
+  }
+  function apply() {
+    const b = $a('anBoard'); if (!b) return;
+    const st = load(); buildCustom(st);
+    const map = getMap(), ord = order(map, st);
+    b.classList.toggle('an-editing', editing);
+    const eb = $a('anEditBtn'); if (eb) { eb.className = 'btn btn-sm ' + (editing ? 'btn-primary' : 'btn-ghost'); eb.textContent = editing ? '✔ Done' : '🎛 Customize'; }
+    ord.forEach((k, i) => { const c = map.get(k), hid = st.hidden.includes(k), n = colsOf(st, k, c), h = st.h[k] || 0;
+      c.style.order = i + 1; c.style.setProperty('--c', n); c.style.setProperty('--cm', n <= 6 ? 6 : 12); c.style.display = hid ? 'none' : '';
+      c.dataset.h = h || ''; c.style.minHeight = h && !usesCH(k, c) ? h + 'px' : ''; c.classList.toggle('an-tbl', kindOf(k, c) === 'tbl');
+      c.querySelectorAll(':scope>.an-ctl,:scope>.an-dragbar,:scope>.an-rz').forEach(x => x.remove());
+      if (editing && !hid) { c.insertBefore(mode === 'drag' ? dragbar(k, c, st) : ctl(k, c, st), c.firstChild);
+        if (mode === 'drag') ['l', 'r'].forEach(s => { const z = document.createElement('div'); z.className = 'an-rz'; z.dataset.side = s; z.title = 'Drag corner to resize'; c.appendChild(z); }); } });
+    b.classList.toggle('an-mode-drag', editing && mode === 'drag');
+    document.querySelectorAll('#anEditBar [data-a="mode"]').forEach(x => x.classList.toggle('on', x.dataset.v === mode));
+    if (editing) fillSlots();
+    if ($a('anwList')) fillPanel();
+  }
+  const redraw = () => { try { window.renderAnalytics(); } catch (e) { apply(); } };
+
+  /* ---- actions ---- */
+  function move(st, map, k, d) {
+    const ord = order(map, st), vis = ord.filter(x => !st.hidden.includes(x)), i = vis.indexOf(k), j = i + d; if (i < 0 || j < 0 || j >= vis.length) return;
+    const a = ord.indexOf(vis[i]), b = ord.indexOf(vis[j]); [ord[a], ord[b]] = [ord[b], ord[a]]; st.order = keepAbsent(ord, st.order);
+  }
+  function stepH(st, k, c, d) {
+    const eff = hOf(st, k, c); let i = eff ? HS.findIndex(x => x >= eff) : -1; if (eff && i < 0) i = HS.length - 1;
+    const j = i + d; st.h[k] = j < 0 ? (usesCH(k, c) ? HS[0] : 0) : HS[Math.min(HS.length - 1, j)];
+    if (!st.h[k]) delete st.h[k];
+  }
+  function act(a, k, v) {
+    const st = load(), map = getMap(), c = map.get(k);
+    if (a === 'up' || a === 'dn') { move(st, map, k, a === 'up' ? -1 : 1); save(st); apply(); }
+    else if (a === 'sz') { st.size[k] = v; save(st); redraw(); }
+    else if (a === 'wm' || a === 'wp') { st.size[k] = Math.max(2, Math.min(12, colsOf(st, k, c) + (a === 'wp' ? 1 : -1))); save(st); redraw(); }
+    else if (a === 'hm' || a === 'hp') { stepH(st, k, c, a === 'hp' ? 1 : -1); save(st); redraw(); }
+    else if (a === 'hset') { if (+v) st.h[k] = +v; else delete st.h[k]; save(st); redraw(); }
+    else if (a === 'pri') { st.pri[k] = priOf(st, k, c) % 3 + 1; save(st); apply(); }
+    else if (a === 'hide') { if (!st.hidden.includes(k)) st.hidden.push(k); save(st); redraw(); }
+    else if (a === 'show') { st.hidden = st.hidden.filter(x => x !== k); save(st); redraw(); }
+    else if (a === 'del') { st.custom = st.custom.filter(x => 'cw:' + x.id !== k); [st.size, st.pri, st.h].forEach(m => delete m[k]); st.order = st.order.filter(x => x !== k); st.hidden = st.hidden.filter(x => x !== k); save(st); redraw(); }
+  }
+  function sortPri() {
+    const st = load(), map = getMap(), ord = order(map, st), oldOrd = st.order.slice();
+    const rank = k => { const c = map.get(k); return (kindOf(k, c) === 'tbl' ? 1000 : 0) + priOf(st, k, c) * 10; };
+    st.order = ord.map((k, i) => [k, rank(k), i]).sort((x, y) => x[1] - y[1] || x[2] - y[2]).map(x => x[0]); st.order = keepAbsent(st.order, oldOrd); save(st); apply(); toast('⭐ Sorted: P1 first, tables last');
+  }
+  function preset(n) {
+    const st = load(), map = getMap(); st.order = []; st.size = {}; st.hidden = []; st.pri = {}; st.h = {};
+    if (n === 'compact') map.forEach((c, k) => { st.size[k] = k === 'anHeatCard' ? 'F' : 'S'; });
+    if (n === 'large') map.forEach((c, k) => { const kd = kindOf(k, c); if (kd === 'viz' || kd === 'chart') { st.size[k] = 'F'; if (usesCH(k, c)) st.h[k] = 260; } });
+    save(st); redraw();
+  }
+  function slotAct(v) {
+    const st = load(); const m = /^(save|load)(\d)$/.exec(v);
+    if (m) { const n = m[2];
+      if (m[1] === 'save') { if (st.slots[n] && !confirm('Overwrite Custom ' + n + ' with the current layout?')) return; const snap = {}; SNAP.forEach(f => { snap[f] = JSON.parse(JSON.stringify(st[f])); }); st.slots[n] = { t: new Date().toISOString(), data: snap }; save(st); persist(); fillSlots(); toast('💾 Saved as Custom ' + n + ' (included in backup & sync)'); }
+      else if (st.slots[n]) { const d = st.slots[n].data || {}; SNAP.forEach(f => { if (d[f] != null) st[f] = JSON.parse(JSON.stringify(d[f])); }); save(st); redraw(); toast('📂 Loaded Custom ' + n); } }
+    else if (v === 'reset') { if (confirm('Reset the Analytics layout to the default order and sizes? (Custom 1 & 2 are kept. You can press ↩ Undo.)')) preset('default'); }
+    else if (v === 'export') { const blob = new Blob([JSON.stringify(st, null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'analytics-layout.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
+    else if (v === 'import') { const f = $a('anLayoutFile'); if (f) { f.value = ''; f.click(); } }
+  }
+  window.anToggleEdit = () => { if (editing) finishEdit(); else startEdit(); apply(); };
+
+  /* ---- widgets panel ---- */
+  function openPanel() {
+    if ($a('anwPanel')) return;
+    const d = document.createElement('div'); d.className = 'cm-overlay anw-ov'; d.id = 'anwPanel';
+    d.innerHTML = `<div class="anw-box"><div class="anw-h"><b>＋ Widgets &amp; custom cards</b><button class="btn btn-ghost btn-sm" data-a="closepanel">✕</button></div>
+      <div class="anw-new"><b>Create a custom number card</b><input class="form-input" id="anwTitle" placeholder="Card title (optional)"><select class="form-select" id="anwMetric">${Object.keys(METRICS).map(k => `<option value="${k}">${esc(METRICS[k][0])}</option>`).join('')}</select><select class="form-select" id="anwSize">${SZ.map(s => `<option value="${s}">${SZN[s]}</option>`).join('')}</select><button class="btn btn-primary btn-sm" data-a="add">Add card</button></div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:6px;">Tick = show · Width in columns (12 = full) · Height in px · P1 = most important</div>
+      <div class="anw-list" id="anwList"></div></div>`;
+    document.body.appendChild(d); fillPanel();
+  }
+  function fillPanel() {
+    const box = $a('anwList'); if (!box) return; const st = load(), map = getMap(), ord = order(map, st);
+    box.innerHTML = ord.map(k => { const c = map.get(k), hid = st.hidden.includes(k), n = colsOf(st, k, c), p = priOf(st, k, c), h = st.h[k] || 0, e = esc(k);
+      const wl = x => x + ({ 4: ' · S', 6: ' · M', 8: ' · L', 12: ' · Full' }[x] || '');
+      return `<div class="anw-r${hid ? ' off' : ''}"><input type="checkbox" data-a="vis" data-k="${e}" ${hid ? '' : 'checked'}><span class="anw-t">${esc(titleOf(c))}<small>${KN[kindOf(k, c)] || ''}</small></span>` +
+        `<select class="form-select" data-a="szsel" data-k="${e}" title="Width (columns)">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(x => `<option value="${x}"${x === n ? ' selected' : ''}>W ${wl(x)}</option>`).join('')}</select>` +
+        `<select class="form-select" data-a="hsel" data-k="${e}" title="Height">${[0].concat(!h || HS.includes(h) ? HS : HS.concat(h).sort((p, q) => p - q)).map(x => `<option value="${x}"${x === h ? ' selected' : ''}>${x ? 'H ' + x : 'H auto'}</option>`).join('')}</select>` +
+        `<select class="form-select" data-a="prisel" data-k="${e}">${[1, 2, 3].map(x => `<option value="${x}"${x === p ? ' selected' : ''}>P${x}</option>`).join('')}</select>` +
+        (k.startsWith('cw:') ? `<button class="btn btn-ghost btn-sm" data-a="del" data-k="${e}" title="Delete card">🗑</button>` : '') + `</div>`; }).join('');
+  }
+
+  /* ---- events ---- */
+  document.addEventListener('click', e => {
+    const cb = e.target.closest('#anBoard .an-ctl button'); if (cb) { const c = cb.closest('.card'); if (c) act(cb.dataset.a, c.dataset.wk, cb.dataset.v); return; }
+    const bb = e.target.closest('#anEditBar [data-a]'); if (bb && bb.tagName !== 'SELECT') { const a = bb.dataset.a; if (a === 'panel') openPanel(); else if (a === 'sortpri') sortPri(); else if (a === 'undo') undo(); else if (a === 'done') { finishEdit(); apply(); } else if (a === 'mode') { mode = bb.dataset.v === 'drag' ? 'drag' : 'btn'; try { localStorage.setItem('lifeos_an_mode', mode); } catch (e) {} apply(); } return; }
+    const pb = e.target.closest('#anwPanel [data-a]'); if (!pb) { if (e.target.id === 'anwPanel') e.target.remove(); return; }
+    const a = pb.dataset.a;
+    if (a === 'closepanel') $a('anwPanel').remove();
+    else if (a === 'del') act('del', pb.dataset.k);
+    else if (a === 'add') { const st = load(), m = $a('anwMetric').value, id = 'c' + Date.now().toString(36); st.custom.push({ id, metric: m, title: ($a('anwTitle').value || '').trim() || METRICS[m][0] }); st.size['cw:' + id] = $a('anwSize').value; save(st); $a('anwTitle').value = ''; redraw(); }
+  });
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.matches('#anEditBar select[data-a="slot"]')) { const v = t.value; t.value = ''; if (v) slotAct(v); return; }
+    if (t.id === 'anLayoutFile') { const f = t.files && t.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = ev => { try { const d = JSON.parse(ev.target.result); if (!d || typeof d !== 'object' || !Array.isArray(d.order || [])) throw 0; save(Object.assign(blank(), d)); redraw(); toast('⬆ Layout imported'); } catch (x) { toast('⚠️ Not a valid layout file'); } };
+      r.readAsText(f); return; }
+    if (!t.closest('#anwPanel')) return; const a = t.dataset.a, k = t.dataset.k, st = load();
+    if (a === 'vis') act(t.checked ? 'show' : 'hide', k);
+    else if (a === 'szsel') act('sz', k, +t.value);
+    else if (a === 'hsel') act('hset', k, t.value);
+    else if (a === 'prisel') { st.pri[k] = +t.value; save(st); apply(); }
+  });
+  /* ---- drag mode: pointer-based move + corner resize (works with mouse and touch) ---- */
+  let drag = null;
+  const reorderDOM = (ord, map) => { const cs = ord.map(k => map.get(k)).filter(Boolean), a = new Map(cs.map(c => [c, c.getBoundingClientRect()]));
+    ord.forEach((k, i) => { const c = map.get(k); if (c) c.style.order = i + 1; });
+    cs.forEach(c => { const p = a.get(c), n = c.getBoundingClientRect(), dx = p.left - n.left, dy = p.top - n.top; if ((!dx && !dy) || !c.animate) return; c.animate([{ translate: dx + 'px ' + dy + 'px' }, { translate: '0 0' }], { duration: 200, easing: 'cubic-bezier(.2,.8,.2,1)' }); }); };
+  function startMove(e, grip) {
+    const card = grip.closest('.card'); if (!card || e.button > 0) return; e.preventDefault();
+    const st = load(), map = getMap(), ord = order(map, st), key = card.dataset.wk;
+    const ghost = document.createElement('div'); ghost.className = 'an-ghost'; ghost.textContent = '⠿ ' + titleOf(card); document.body.appendChild(ghost);
+    drag = { type: 'move', key, card, st, map, ord, ghost, x: e.clientX, y: e.clientY, id: e.pointerId };
+    card.classList.add('an-moving'); try { grip.setPointerCapture(e.pointerId); } catch (x) {}
+    ghost.style.transform = 'translate3d(' + (e.clientX + 12) + 'px,' + (e.clientY + 12) + 'px,0)'; document.body.classList.add('lp-on');
+    const tick = () => { if (!drag || drag.type !== 'move') return; const z = Math.min(130, innerHeight * .22), y = drag.y; let v = y < z ? -(z - y) / z : y > innerHeight - z ? (y - (innerHeight - z)) / z : 0; v = Math.max(-1, Math.min(1, v)); if (v) window.scrollBy(0, Math.sign(v) * Math.pow(Math.abs(v), 1.5) * 26); hit(); drag.raf = requestAnimationFrame(tick); };
+    drag.raf = requestAnimationFrame(tick);
+  }
+  function hit() {
+    const d = drag; if (!d || d.type !== 'move') return;
+    const els = document.elementsFromPoint(d.x, d.y); let t = null;
+    for (const el of els) { const c = el.closest && el.closest('#anBoard .card'); if (c && !c.parentElement.closest('.card')) { t = c; break; } }
+    if (!t) return; if (t === d.card) { d.last = null; return; }
+    if (t.dataset.wk === d.last || performance.now() < (d.cool || 0)) return;
+    const from = d.ord.indexOf(d.key), to = d.ord.indexOf(t.dataset.wk); if (from < 0 || to < 0 || from === to) return;
+    d.ord.splice(from, 1); d.ord.splice(to, 0, d.key); reorderDOM(d.ord, d.map); d.last = t.dataset.wk; d.cool = performance.now() + 220;
+  }
+  function startResize(e, rz) {
+    const card = rz.closest('.card'); if (!card || e.button > 0) return; e.preventDefault();
+    const key = card.dataset.wk, board = $a('anBoard'), gap = parseFloat(getComputedStyle(board).columnGap) || 14, colW = (board.clientWidth - gap * 11) / 12;
+    const rect = card.getBoundingClientRect(), cv = card.querySelector('canvas'), ch = usesCH(key, card);
+    const over = ch && cv ? Math.max(0, rect.height - cv.getBoundingClientRect().height) : 0;
+    drag = { type: 'size', key, card, st: load(), gap, colW, sx: e.clientX, sy: e.clientY, sw: rect.width, sh: rect.height, dir: rz.dataset.side === 'l' ? -1 : 1, ch, over, cols: 0, hv: 0, id: e.pointerId };
+    try { rz.setPointerCapture(e.pointerId); } catch (x) {}
+  }
+  function sizeMove(e) {
+    const d = drag, nw = d.sw + d.dir * (e.clientX - d.sx), nh = Math.max(80, d.sh + (e.clientY - d.sy));
+    d.cols = Math.max(2, Math.min(12, Math.round((nw + d.gap) / (d.colW + d.gap))));
+    d.hv = Math.max(d.ch ? 80 : 0, Math.min(900, Math.round((nh - d.over) / 10) * 10));
+    d.card.style.setProperty('--c', d.cols); d.card.style.setProperty('--cm', d.cols <= 6 ? 6 : 12); d.card.style.height = nh + 'px';
+    const dim = d.card.querySelector(':scope>.an-dragbar .an-dim'); if (dim) dim.textContent = 'W' + d.cols + ' · H' + d.hv;
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!editing) return;
+    const rz = e.target.closest && e.target.closest('#anBoard .an-rz'); if (rz) { startResize(e, rz); return; }
+    const g = e.target.closest && e.target.closest('#anBoard .an-h, #anBoard .an-dragbar');
+    if (g && !(e.target.closest && e.target.closest('button'))) { if (e.pointerType === 'mouse') startMove(e, g); else holdMove(e, g); }
+  });
+  let hold = null;
+  const holdCancel = () => { if (hold) { clearTimeout(hold.t); hold = null; } };
+  function holdMove(e, g) { holdCancel(); const p = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    p.t = setTimeout(() => { hold = null; try { navigator.vibrate && navigator.vibrate(18); } catch (x) {} startMove({ button: 0, clientX: p.x, clientY: p.y, pointerId: p.id, preventDefault() {} }, g); }, 320); hold = p; }
+  document.addEventListener('pointermove', e => { if (hold && e.pointerId === hold.id && Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) holdCancel(); });
+  document.addEventListener('pointerup', holdCancel); document.addEventListener('pointercancel', holdCancel);
+  document.addEventListener('touchmove', e => { if (drag && drag.type === 'move') e.preventDefault(); }, { passive: false });
+  document.addEventListener('selectstart', e => { if (hold || (drag && drag.type === 'move')) e.preventDefault(); });
+  document.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return; e.preventDefault();
+    if (drag.type === 'move') { drag.x = e.clientX; drag.y = e.clientY; drag.ghost.style.transform = 'translate3d(' + (e.clientX + 12) + 'px,' + (e.clientY + 12) + 'px,0)'; hit(); }
+    else sizeMove(e);
+  }, { passive: false });
+  const endDrag = e => {
+    if (!drag || (e.pointerId != null && e.pointerId !== drag.id)) return; const d = drag; drag = null;
+    if (d.type === 'move') { cancelAnimationFrame(d.raf); d.ghost.remove(); document.body.classList.remove('lp-on'); d.card.classList.remove('an-moving'); const st = load(); st.order = keepAbsent(d.ord, st.order); save(st); apply(); }
+    else { d.card.style.height = ''; if (d.cols) { const st = load(); st.size[d.key] = d.cols; if (d.hv) st.h[d.key] = d.hv; else delete st.h[d.key]; save(st); redraw(); } else apply(); }
+  };
+  document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
+
+  /* ---- hook into renderAnalytics (layout first, then render, then fix chart widths) ---- */
+  let busy = false; const _r = window.renderAnalytics;
+  const needRedraw = () => { const st = load(), map = getMap(); for (const [k, c] of map) { if (!c.closest('#anExtra') || st.hidden.includes(k)) continue; if (usesCH(k, c) && (colsOf(st, k, c) !== 6 || st.h[k])) return true; } return false; };
+  if (typeof _r === 'function') window.renderAnalytics = function () {
+    if (busy) return _r.apply(this, arguments);
+    busy = true; let res;
+    try { apply(); res = _r.apply(this, arguments); } catch (e) { console.error('an-layout', e); }
+    try { apply(); if (needRedraw()) { _r.apply(this, arguments); apply(); } } catch (e) { console.error('an-layout', e); } finally { busy = false; }
+    return res;
+  };
+  /* safety net: if anything rebuilds the cards outside renderAnalytics, put order/size/controls back */
+  let moT = 0; const exH = $a('anExtra');
+  if (exH && window.MutationObserver) new MutationObserver(() => { if (busy || drag) return; cancelAnimationFrame(moT); moT = requestAnimationFrame(() => { try { apply(); } catch (e) {} }); }).observe(exH, { childList: true });
+  /* phone <-> desktop width change (rotate / resize): switch to that device's layout */
+  const onMq = () => { try { redraw(); } catch (e) {} };
+  if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq);
+})();
+</script>
+
+<script>
+/* Analytics chart text: size + opacity sliders */
+(function(){
+  var K1='lifeos_an_fs',K2='lifeos_an_op',fs=1,op=.85,t;
+  try{var v=parseFloat(localStorage.getItem(K1));if(v>=.8&&v<=2.2)fs=v;v=parseFloat(localStorage.getItem(K2));if(v>=.2&&v<=1)op=v;}catch(e){}
+  var inA=function(c){try{return c&&c.closest&&c.closest('#page-analytics')}catch(e){return false}};
+  var d=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'font');
+  if(d&&d.set)Object.defineProperty(CanvasRenderingContext2D.prototype,'font',{configurable:true,get:d.get,set:function(f){
+    if(inA(this.canvas))f=String(f).replace(/(\d+(?:\.\d+)?)px/,function(m,n){return Math.max(10,Math.round(parseFloat(n)*fs*1.15*10)/10)+'px';});
+    d.set.call(this,f);}});
+  var ft=CanvasRenderingContext2D.prototype.fillText;
+  CanvasRenderingContext2D.prototype.fillText=function(){
+    if(!inA(this.canvas))return ft.apply(this,arguments);
+    var g=this.globalAlpha;this.globalAlpha=g*op;try{return ft.apply(this,arguments)}finally{this.globalAlpha=g}};
+  function ui(){var a=document.getElementById('anFsRange'),b=document.getElementById('anFsVal'),c=document.getElementById('anOpRange'),e=document.getElementById('anOpVal');
+    if(a){a.value=Math.round(fs*100);a.style.setProperty('--p',((a.value-80)/140*100)+'%');}if(b)b.textContent=Math.round(fs*100)+'%';if(c){c.value=Math.round(op*100);c.style.setProperty('--p',((c.value-20)/80*100)+'%');}if(e)e.textContent=Math.round(op*100)+'%';}
+  function redraw(){clearTimeout(t);t=setTimeout(function(){try{window.renderAnalytics()}catch(e){}},60)}
+  window.anFontSet=function(v){fs=Math.min(2.2,Math.max(.8,v/100));try{localStorage.setItem(K1,fs)}catch(e){}ui();redraw()};
+  window.anOpSet=function(v){op=Math.min(1,Math.max(.2,v/100));try{localStorage.setItem(K2,op)}catch(e){}ui();redraw()};
+  document.addEventListener('DOMContentLoaded',ui);setTimeout(ui,1500);
 })();
 </script>
 </body>
