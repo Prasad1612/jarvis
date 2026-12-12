@@ -11812,7 +11812,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
 (() => {
 const P = 'll_ai_', LS = k => localStorage.getItem(P + k), SS = (k, v) => localStorage.setItem(P + k, v);
 const cfg = { on: LS('on') === '1', smart: LS('smart') === '1', speak: LS('speak') !== '0', confirm: LS('confirm') !== '0', hands: LS('hands') === '1',
-  lang: LS('lang') || 'en-IN', tok: LS('tok') || '', eng2: LS('eng2') || 'auto', curl: LS('curl') || '', mode: LS('mode') || 'normal', route: ['rules', 'mixed', 'ai'].includes(LS('route')) ? LS('route') : 'mixed', min: LS('min') === '1', prov: LS('prov') === 'gemini' ? 'gemini' : 'local', gkey: LS('gkey') || '', gmodel: LS('gmodel') || 'gemini-3.8-flash', fmt: ['lines', 'json'].includes(LS('fmt')) ? LS('fmt') : 'auto',
+  lang: LS('lang') || 'en-IN', tok: LS('tok') || '', eng2: LS('eng2') || 'auto', surl: LS('surl') || 'http://127.0.0.1:8080', curl: LS('curl') || '', mode: LS('mode') || 'normal', route: ['rules', 'mixed', 'ai'].includes(LS('route')) ? LS('route') : 'mixed', min: LS('min') === '1', prov: LS('prov') === 'gemini' ? 'gemini' : 'local', gkey: LS('gkey') || '', gmodel: LS('gmodel') || 'gemini-3.8-flash', fmt: ['lines', 'json'].includes(LS('fmt')) ? LS('fmt') : 'auto',
   think: LS('think') === '1', gthink: ['low', 'medium', 'high', 'dynamic'].includes(LS('gthink')) ? LS('gthink') : 'medium', showthink: LS('showthink') !== '0',
   vis: LS('vis') !== '0', aud: LS('aud') !== '0', mtp: LS('mtp') !== '0', vframes: [4, 6, 8].includes(+LS('vframes')) ? +LS('vframes') : 6, view: ['float', 'side', 'full'].includes(LS('view')) ? LS('view') : 'float' };
 cfg.smart = cfg.route !== 'rules'; cfg.aionly = cfg.route === 'ai';
@@ -12549,7 +12549,7 @@ function chatBudget() {
   // turns = max recent exchanges kept in full; chars = max chars per message; window = total char budget for history
   if (useGem()) return { turns: 10, chars: 900, window: 6000, keepFull: 6, sumN: 6, kwU: 8, kwA: 10 };      // Gemini: long window
   const id = window.LLAI?.activeId || cfg.eng2 || '';
-  if (id === 'e2b' || id === 'e2bg' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700, window: 4500, keepFull: 5, sumN: 6, kwU: 8, kwA: 10 };  // Gemma 4 E2B
+  if (id === 'e2b' || id === 'e2bg' || id === 'srv' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700, window: 4500, keepFull: 5, sumN: 6, kwU: 8, kwA: 10 };  // Gemma 4 E2B
   return { turns: 4, chars: 280, window: 1200, keepFull: 2, sumN: 3, kwU: 4, kwA: 5 };    // 270M: keep 2 turns in full, older ones squeezed to a few keywords                    // Gemma 3 270M
 }
 /* Extractive keyword summary: no paraphrasing, just the most telling words the text already contains (numbers, names, rare words), in original order. */
@@ -12650,7 +12650,7 @@ async function checkCache() {
   catch (e) { el.textContent = 'Model status unavailable: ' + fmtErr(e); }
 }
 let lastDropped = '';
-const lopt = () => ({ url: fixHfUrl(cfg.curl), token: cfg.tok, vision: cfg.vis, audio: cfg.aud, mtp: cfg.mtp });
+const lopt = () => ({ serverUrl: cfg.surl, url: fixHfUrl(cfg.curl), token: cfg.tok, vision: cfg.vis, audio: cfg.aud, mtp: cfg.mtp });
 async function load() {
   if (window.NativeLLM) return setSt('Ready (Native Android Gemma)');
   if (location.protocol === 'file:') throw new Error('Open via https:// or http://localhost (file:// blocks AI workers and storage).');
@@ -12699,7 +12699,7 @@ async function gen(build, o = {}) {              // one place that talks to the 
 }
 function stopAI() { stopped = true; try { gemAbort?.abort(); } catch (e) {} try { window.LLAI?.abort(); } catch (e) {} try { window.NativeLLM?.cancel?.(); } catch (e) {} setSt('Stopping…'); }
 const setBusyUI = on => { const b = $('llAiGo'); if (b) { b.textContent = on ? '⏹' : '➤'; b.classList.toggle('stop', on); b.title = on ? 'Stop' : 'Send'; } };
-const bigModel = () => useGem() || window.LLAI?.activeId === 'e2b' || window.LLAI?.activeId === 'e2bg';
+const bigModel = () => useGem() || window.LLAI?.activeId === 'e2b' || window.LLAI?.activeId === 'e2bg' || window.LLAI?.activeId === 'srv';
 const loopy = (full, tokens) => { const L = String(full).split('\n').map(x => x.trim().toLowerCase()).filter(x => x.length > 3), c = {}; for (const x of L) { c[x] = (c[x] || 0) + 1; if (c[x] >= 3) return true; }
   return full.length > (bigModel() ? 24000 : Math.max(600, (tokens || 160) * 7)); };      // small models can loop forever (and the native Android engine ignores the token limit): cut repeats and runaway length
 function humanizeAiJson(raw, label) {
@@ -12860,9 +12860,15 @@ async function pickModel() {                       // desktop: file picker that 
   $('llAiFile').click();
 }
 async function askLoad(then, why) {                // never loads by itself: shows buttons and waits for a tap
+  if (cfg.eng2 === 'srv' && !window.LLAI?.loaded) return choice((why ? why + '\n' : '') + 'Connect to the Gemma 4 E2B server on this phone (' + cfg.surl + ')?', [{ label: '🔌 Connect', fn: () => doLoad(then) }, { label: '❌ Not now', fn: () => say('OK, not connecting.', 'sys') }], 'sys');
   if (window.NativeLLM || window.LLAI?.loaded || loadOK || useGem()) { loadOK = true; return then && then(); }
   let sv = null; try { hooks(); sv = await LLAI.saved(cfg.eng2); } catch (e) {}
   const rm = remembered(), h = await IDB.get('model'), head = why ? why + '\n' : '';
+  if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) && (cfg.eng2 === 'e2b' || cfg.eng2 === 'e2bg' || (sv && (sv.id === 'e2b' || sv.id === 'e2bg')))) {      // a 2-3 GB model inside a phone browser tab crashes Chrome (Aw, Snap!)
+    const useSrv = () => { cfg.eng2 = 'srv'; SS('eng2', 'srv'); const e = $('llAiEng'); if (e) e.value = 'srv'; unload().then(() => doLoad(then)); };
+    return choice(head + 'Heavy warning: loading Gemma 4 E2B (2 to 3 GB) inside a phone browser usually crashes Chrome ("Aw, Snap!").\nRecommended: run the same Google .litertlm model in a free Android server app (for example OlliteRT), tap Start Server, then connect here.',
+      [{ label: '🔌 Connect to phone server', fn: useSrv }, { label: '⚠️ Try in browser anyway', fn: () => doLoad(then) }, { label: '❌ Not now', fn: () => say('OK, not loading.', 'sys') }], 'sys');
+  }
   if (sv) return choice(`${head}Saved model on this device: ${sv.label}${rm?.name && rm.via === 'file' ? ' (' + rm.name + ')' : ''}, ${Math.round(sv.mb)} MB.\nLoad it now?`,
     [{ label: '✅ Load now', fn: () => doLoad(then) }, { label: '❌ Not now', fn: () => say('OK, I will not load it. Rule commands still work.', 'sys') }], 'sys');
   const opts = [{ label: '⬇️ Download', fn: () => doLoad(then) }, { label: '📁 Pick file', fn: pickModel }];
@@ -14256,7 +14262,7 @@ function paintThink() { const b = $('llAiThink'); if (!b) return; b.textContent 
 function setThink(v, tell) {
   cfg.think = !!v; SS('think', v ? '1' : '0'); paintThink(); if (!tell) return;
   say(!v ? '🧠 Thinking off (fastest).' : useGem() ? `🧠 Thinking on: Gemini reasons first (effort: ${cfg.gthink}) and its thinking shows above each answer. Slower, better on hard questions.`
-    : (cfg.eng2 === 'e2b' || window.LLAI?.activeId === 'e2b') ? '🧠 Thinking on: Gemma 4 E2B reasons first and its thinking shows above each answer. Answers take longer.'
+    : (cfg.eng2 === 'e2b' || cfg.eng2 === 'srv' || window.LLAI?.activeId === 'e2b' || window.LLAI?.activeId === 'srv') ? '🧠 Thinking on: Gemma 4 E2B reasons first and its thinking shows above each answer. Answers take longer.'
     : '🧠 Thinking on. It works with Gemma 4 E2B and the Gemini API; the small Gemma 3 270M model ignores it.', 'sys');
 }
 function setView(v, quiet) {
@@ -14495,7 +14501,8 @@ function ui() {
      <option value="gpu">Gemma 3 270M · WebGPU .task (HF token or file)</option>
      <option value="lrt">Gemma 3 270M · LiteRT-LM (experimental, HF token or file)</option>
      <option value="e2bg">Gemma 4 E2B · GGUF (desktop CPU only · not for phones)</option>
-     <option value="e2b">Gemma 4 E2B · LiteRT-LM (thinking, picture, audio, video, MTP · ~2.5 GB)</option>
+     <option value="e2b">Gemma 4 E2B · LiteRT-LM (thinking, picture, audio, video, MTP · ~2.5 GB · desktop)</option>
+     <option value="srv">Gemma 4 E2B · Phone server (OlliteRT app or llama.cpp · best for phones)</option>
    </select></label>
    <div class="llai-info">Gemma 4 E2B switches (a change reloads the model the next time it is used)</div>
    <label><input type="checkbox" id="llAiVis"> 🖼️🎬 Picture + video understanding</label>
@@ -14508,6 +14515,7 @@ function ui() {
    <label>Gemini thinking effort (used when 🧠 Think is on) <select id="llAiGThink"><option value="low">Low (fast)</option><option value="medium">Medium</option><option value="high">High (slow, deepest)</option><option value="dynamic">Auto (model decides)</option></select></label>
    <label><input type="checkbox" id="llAiShowThink"> Show the thinking in chat (Gemini and Gemma 4 E2B)</label>
    <label>Output format <select id="llAiFmt"><option value="auto">Auto (lines for Gemma 3 270M, JSON for Gemma 4 E2B / Gemini)</option><option value="lines">Lines (best for small models)</option><option value="json">JSON (larger models)</option></select></label>
+   <label>Phone server URL (OlliteRT: http://127.0.0.1:8000 · llama.cpp: http://127.0.0.1:8080) <input type="text" id="llAiSrv" placeholder="http://127.0.0.1:8080"></label>
    <label>Custom model URL (optional) <input type="text" id="llAiUrl" placeholder="leave empty to use the default"></label>
    <label>HF Token (only for gated models) <input id="llAiTok" type="password" placeholder="hf_..."></label>
    <input type="file" id="llAiFile" accept=".gguf,.task,.litertlm,application/octet-stream" hidden>
@@ -14522,7 +14530,7 @@ function ui() {
   const bind = (id, k, after) => { const e = $(id), chk = e.type === 'checkbox'; e[chk ? 'checked' : 'value'] = cfg[k];
     e.onchange = () => { cfg[k] = chk ? e.checked : e.value.trim(); SS(k, chk ? (cfg[k] ? '1' : '0') : cfg[k]); after?.(); checkCache(); }; };
   bind('llAiOn', 'on', paint); bind('llAiSpeak', 'speak'); bind('llAiConf', 'confirm');
-  bind('llAiHands', 'hands'); bind('llAiLang', 'lang'); bind('llAiEng', 'eng2', unload); bind('llAiUrl', 'curl'); bind('llAiTok', 'tok'); bind('llAiGKey', 'gkey'); bind('llAiGModel', 'gmodel'); bind('llAiFmt', 'fmt');
+  bind('llAiHands', 'hands'); bind('llAiLang', 'lang'); bind('llAiEng', 'eng2', unload); bind('llAiUrl', 'curl'); bind('llAiSrv', 'surl', unload); bind('llAiTok', 'tok'); bind('llAiGKey', 'gkey'); bind('llAiGModel', 'gmodel'); bind('llAiFmt', 'fmt');
   bind('llAiGThink', 'gthink'); bind('llAiShowThink', 'showthink'); bind('llAiVis', 'vis', unload); bind('llAiAud', 'aud', unload); bind('llAiMtp', 'mtp', unload); bind('llAiVF', 'vframes');
   $('llAiProv').value = cfg.prov;
   $('llAiProv').onchange = async () => { const v = $('llAiProv').value;
