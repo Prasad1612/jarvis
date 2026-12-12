@@ -2164,6 +2164,10 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
   #page-settings .settings-section>.bk-row>.btn-primary{display:block!important;text-align:center;line-height:1.3}
   #page-settings .settings-section>.bk-row>.btn-primary .bk-sub{display:inline;font-size:inherit;font-weight:inherit;opacity:1;margin:0}
 }
+
+/* Date / time pickers follow the app theme (dark popup in dark mode, light popup in light mode) */
+input[type="date"],input[type="time"],input[type="month"],input[type="week"],input[type="datetime-local"]{color-scheme:dark}
+body.light-theme input[type="date"],body.light-theme input[type="time"],body.light-theme input[type="month"],body.light-theme input[type="week"],body.light-theme input[type="datetime-local"]{color-scheme:light}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
