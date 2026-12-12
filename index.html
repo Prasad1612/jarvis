@@ -1833,14 +1833,14 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
     flex:1 1 auto!important;width:auto!important;min-width:0;justify-content:center;
   }
   /* Backup / Sync button rows: primary full width, secondary 2-up */
-  #page-settings .settings-section>div[style*="display:flex"]{
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title){
     display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;align-items:stretch;
   }
-  #page-settings .settings-section>div[style*="display:flex"]>.btn{
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title)>.btn{
     width:100%;justify-content:center;text-align:center;padding:10px 8px;font-size:12px;line-height:1.25;white-space:normal;min-height:40px;
   }
   /* Export Backup is long — span full row */
-  #page-settings .settings-section>div[style*="display:flex"]>.btn-primary:first-child{
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title)>.btn-primary:first-child{
     grid-column:1/-1;
   }
   /* Sync status text under buttons */
@@ -1857,10 +1857,10 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
   }
 }
 @media (max-width:400px){
-  #page-settings .settings-section>div[style*="display:flex"]{
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title){
     grid-template-columns:1fr;
   }
-  #page-settings .settings-section>div[style*="display:flex"]>.btn-primary:first-child{
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title)>.btn-primary:first-child{
     grid-column:auto;
   }
 }
@@ -2062,6 +2062,38 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 .llai-agent .st pre{display:none;margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font:11.5px/1.55 var(--mono);color:var(--text2);max-height:none;overflow:visible;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px}
 .llai-agent .st.open pre{display:block}
 #llAiDown{position:absolute;right:16px;width:34px;height:34px;border-radius:50%;display:none;place-items:center;background:var(--accent);color:#fff;border:none;box-shadow:0 4px 14px rgba(0,0,0,.4);z-index:6;cursor:pointer;font-size:16px}
+
+
+.lsx-stats{font-size:14px;color:var(--text2);line-height:1.8;margin-bottom:10px}
+.lsx-stats b{font-size:16px;font-weight:700;color:var(--text)}
+.cm-row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
+.cm-row>select{flex:1 1 auto;min-width:0;width:auto!important}
+.cm-row>.cm-open{margin-top:0!important;flex:0 0 auto;white-space:nowrap}
+html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavior:none}
+.modal-overlay,.cm-overlay{overscroll-behavior:contain}
+#stickyBoard.no-tilt .sticky-note{--rot:0deg!important}
+@media (max-width:768px){
+  #page-stickynotes .section-header>div[style*="display:flex"]{flex-wrap:nowrap!important;gap:6px!important;width:100%}
+  #page-stickynotes .section-header>div[style*="display:flex"]>.btn{flex:1 1 0;min-width:0;width:auto!important;padding:9px 4px!important;font-size:12px!important;white-space:nowrap;justify-content:center;overflow:hidden;text-overflow:ellipsis}
+}
+/* ===== MOBILE PATCH: notes left, settings 2-col buttons, money numbers, strengths table ===== */
+.sw-row{grid-template-columns:104px 1fr 44px 44px}
+.sw-v{text-align:right;font-family:var(--mono,monospace);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw-vs{color:var(--green)}.sw-vw{color:var(--red)}
+.sw-row.sw-head{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);padding:2px 0 6px;border-top:0}
+.sw-row.sw-head .sw-v{font-weight:700;font-size:11px}
+@media (max-width:768px){
+  .sw-row{grid-template-columns:82px minmax(0,1fr) 38px 38px;gap:8px}
+  .sw-cat{font-size:12px}
+  #stickyBoard{justify-content:flex-start!important;align-items:flex-start!important;gap:12px!important;padding-left:0!important}
+  #stickyBoard .sticky-note{margin:0!important}
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title){display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;align-items:stretch!important}
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title)>.btn{width:100%;min-width:0;margin:0;padding:10px 6px;font-size:12.5px;line-height:1.25;justify-content:center;text-align:center;white-space:normal}
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title)>button[onclick^="openBackupModal"],#page-settings .settings-section>div[style*="display:flex"]:not(.settings-title)>button[onclick*="ipe"]{grid-column:1/-1}
+  #page-settings .settings-section>div[style*="display:flex"]:not(.settings-title)>select,#page-settings .settings-section>div[style*="display:flex"]:not(.settings-title)>span{grid-column:1/-1;width:100%;max-width:100%!important}
+  #page-money .money-summary-card{min-width:0;overflow:hidden}
+  #page-money .money-summary-card .stat-value{display:block;max-width:100%;overflow:hidden;white-space:nowrap}
+}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -2651,6 +2683,7 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
       <div class="section-subtitle">Your sticky notes board</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-ghost" id="stickyTiltBtn" onclick="toggleStickyTilt()" title="Switch between tilted and straight notes">↗ Tilt: On</button>
       <button class="btn btn-ghost" onclick="resetStickySize()" title="Put every note back to the default size">↺ Reset sizes</button>
       <button class="btn btn-primary" onclick="addStickyNote()">+ New Note</button>
     </div>
@@ -7907,6 +7940,7 @@ function renderSWRadar(items) {
     </div>
     <div class="sw-bal-cap">Strengths vs weaknesses · ${sCnt} strengths, ${wCnt} weaknesses</div>
     <div class="sw-key"><span><i style="background:#22c55e"></i>Strengths avg rating</span><span><i style="background:#ef4444"></i>Weaknesses avg rating</span></div>
+    <div class="sw-row sw-head"><span>Category</span><span>Rating</span><span class="sw-v sw-vs">S</span><span class="sw-v sw-vw">W</span></div>
     ${cats.map((c, i) => `
       <div class="sw-row">
         <span class="sw-cat">${SW_ICON[c]} ${labels[i]}</span>
@@ -7914,7 +7948,7 @@ function renderSWRadar(items) {
           <div class="sw-track"><i style="width:${S[i] === null ? 0 : S[i] * 10}%;background:var(--green);"></i></div>
           <div class="sw-track"><i style="width:${W[i] === null ? 0 : W[i] * 10}%;background:var(--red);"></i></div>
         </div>
-        <span class="sw-vals"><span style="color:var(--green);">S ${fmt(S[i])}</span> · <span style="color:var(--red);">W ${fmt(W[i])}</span></span>
+        <span class="sw-v sw-vs">${fmt(S[i])}</span><span class="sw-v sw-vw">${fmt(W[i])}</span>
       </div>`).join('')}`;
 }
 
@@ -8029,7 +8063,7 @@ function addStickyNote() {
     created: new Date().toLocaleDateString('en-IN'),
     rot: rotations[notes.length % rotations.length]
   };
-  notes.push(note);
+  notes.unshift(note);                       // newest note on top, older ones move down
   saveStickyNotes(notes);
   renderStickyNotes();
 }
@@ -9291,7 +9325,7 @@ function openCats(sc) {
 }
 function refreshAll() { ['renderMotivationPage', 'renderMotivationPageList', 'renderLearnings', 'renderReminders'].forEach(f => { try { window[f](); } catch (e) {} }); }
 safe('cats', () => {
-  const add = (afterSel, sc) => { const s = $(afterSel); if (!s || s.parentElement.querySelector('.cm-open[data-sc="' + sc + '"]')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost btn-sm cm-open'; b.dataset.sc = sc; b.textContent = '＋ ⚙️ Categories'; b.title = 'Create, edit or delete categories'; b.onclick = () => openCats(sc); s.insertAdjacentElement('afterend', b); };
+  const add = (afterSel, sc) => { const s = $(afterSel); if (!s || s.parentElement.querySelector('.cm-open[data-sc="' + sc + '"]')) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-ghost btn-sm cm-open'; b.dataset.sc = sc; b.textContent = '＋ ⚙️ Categories'; b.title = 'Create, edit or delete categories'; b.onclick = () => openCats(sc); let w = s.parentElement; if (!w.classList.contains('cm-row')) { w = document.createElement('div'); w.className = 'cm-row'; s.parentNode.insertBefore(w, s); w.appendChild(s); } w.appendChild(b); };
   add('mot-category', 'quotes'); add('learningFilter', 'learning'); add('l-category', 'learning'); add('r-type', 'rules');
   applyCats();
   wrap('renderLearnings', () => { const cs = customOf('learning'); if (!cs.length) return; $$('#learningList .learning-item span[style*="color"]').forEach(sp => { const m = sp.textContent.trim().replace(/^⬤\s*/, ''), c = cs.find(x => x.key === m); if (c) { sp.textContent = '⬤ ' + labelOf(c); sp.style.color = c.color; } }); });
@@ -9404,7 +9438,7 @@ safe('storage', () => {
   async function draw() {
     const st = LSX.stats(); let q = null; try { q = await navigator.storage.estimate(); } catch (e) {}
     const top = st.rows.slice(0, 8), mx = Math.max(1, ...top.map(r => r.n)), big = st.total > 50 * 1048576;
-    card.innerHTML = `<div style="font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:8px;">
+    card.innerHTML = `<div class="lsx-stats">
         Engine: <b>${st.mode === 'indexedDB' ? 'IndexedDB (25–200 MB+)' : 'localStorage (~5 MB limit)'}</b><br>
         Your data: <b>${mb(st.total)}</b>${q ? ` · Browser ~<b>${mb(q.quota)}</b> quota, <b>${mb(q.usage)}</b> used` : ''}<br>
         Last saved: <b>${st.lastSave ? new Date(st.lastSave).toLocaleTimeString() : 'nothing this session'}</b></div>
@@ -11448,7 +11482,7 @@ function chatBudget() {
   // turns = max recent exchanges kept in full; chars = max chars per message; window = total char budget for history
   if (useGem()) return { turns: 10, chars: 900, window: 6000, keepFull: 6, sumN: 6, kwU: 8, kwA: 10 };      // Gemini: long window
   const id = window.LLAI?.activeId || cfg.eng2 || '';
-  if (id === 'e2b' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700, window: 4500, keepFull: 5, sumN: 6, kwU: 8, kwA: 10 };  // Gemma 4 E2B
+  if (id === 'e2b' || id === 'e2bg' || /E2B|E4B/i.test(window.LLAI?.active?.label || '')) return { turns: 8, chars: 700, window: 4500, keepFull: 5, sumN: 6, kwU: 8, kwA: 10 };  // Gemma 4 E2B
   return { turns: 4, chars: 280, window: 1200, keepFull: 2, sumN: 3, kwU: 4, kwA: 5 };    // 270M: keep 2 turns in full, older ones squeezed to a few keywords                    // Gemma 3 270M
 }
 /* Extractive keyword summary: no paraphrasing, just the most telling words the text already contains (numbers, names, rare words), in original order. */
@@ -11598,7 +11632,7 @@ async function gen(build, o = {}) {              // one place that talks to the 
 }
 function stopAI() { stopped = true; try { gemAbort?.abort(); } catch (e) {} try { window.LLAI?.abort(); } catch (e) {} try { window.NativeLLM?.cancel?.(); } catch (e) {} setSt('Stopping…'); }
 const setBusyUI = on => { const b = $('llAiGo'); if (b) { b.textContent = on ? '⏹' : '➤'; b.classList.toggle('stop', on); b.title = on ? 'Stop' : 'Send'; } };
-const bigModel = () => useGem() || window.LLAI?.activeId === 'e2b';
+const bigModel = () => useGem() || window.LLAI?.activeId === 'e2b' || window.LLAI?.activeId === 'e2bg';
 const loopy = (full, tokens) => { const L = String(full).split('\n').map(x => x.trim().toLowerCase()).filter(x => x.length > 3), c = {}; for (const x of L) { c[x] = (c[x] || 0) + 1; if (c[x] >= 3) return true; }
   return full.length > (bigModel() ? 24000 : Math.max(600, (tokens || 160) * 7)); };      // small models can loop forever (and the native Android engine ignores the token limit): cut repeats and runaway length
 function humanizeAiJson(raw, label) {
@@ -11767,7 +11801,7 @@ async function askLoad(then, why) {                // never loads by itself: sho
   const opts = [{ label: '⬇️ Download', fn: () => doLoad(then) }, { label: '📁 Pick file', fn: pickModel }];
   if (h) opts.unshift({ label: '🔗 Re-link ' + (rm?.name || 'saved file'), fn: async () => { try { if ((await h.requestPermission({ mode: 'read' })) !== 'granted') throw new Error('Permission not given'); await importPicked(await h.getFile()); if (then) await then(); } catch (e) { say('❌ ' + fmtErr(e), 'sys'); } } });
   opts.push({ label: '❌ Not now', fn: () => say('OK, not loading.', 'sys') });
-  choice(`${head}No model is saved on this device yet. Download needs about ${cfg.eng2 === 'e2b' ? '2.5 GB' : '280 MB'}, or pick a .gguf/.task/.litertlm file from your device.`, opts, 'sys');
+  choice(`${head}No model is saved on this device yet. Download needs about ${cfg.eng2 === 'e2b' ? '2.5 GB' : cfg.eng2 === 'e2bg' ? '3.2 GB' : '280 MB'}, or pick a .gguf/.task/.litertlm file from your device.`, opts, 'sys');
 }
 async function startAsk(force) {                   // once per app start: if a model was ever loaded here, only ASK (Load now / Not now)
   if ((asked && !force) || !cfg.on || !cfg.smart || window.NativeLLM || useGem() || !window.LLAI || window.LLAI.loaded || loadOK) return; asked = true;
@@ -13393,6 +13427,7 @@ function ui() {
      <option value="cpu">Gemma 3 270M · CPU (phone and desktop, ~278 MB)</option>
      <option value="gpu">Gemma 3 270M · WebGPU .task (HF token or file)</option>
      <option value="lrt">Gemma 3 270M · LiteRT-LM (experimental, HF token or file)</option>
+     <option value="e2bg">Gemma 4 E2B · GGUF (phone CPU, import .gguf file · ~3.2 GB)</option>
      <option value="e2b">Gemma 4 E2B · LiteRT-LM (thinking, picture, audio, video, MTP · ~2.5 GB)</option>
    </select></label>
    <div class="llai-info">Gemma 4 E2B switches (a change reloads the model the next time it is used)</div>
@@ -13500,6 +13535,53 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
     D.documentElement.classList.add('lsx-ready');
   }
   (W.LSX ? W.LSX.ready : Promise.resolve()).then(go, go);
+})();
+</script>
+
+<script>
+/* Money cards (mobile): shrink long amounts to fit; if still too wide show 12.3 Cr / 4.5 L (full amount stays in the tooltip) */
+(function () {
+  const IDS = ['m-income', 'm-expense', 'm-balance', 'm-month'], mq = matchMedia('(max-width:768px)');
+  const compact = s => { const n = parseFloat(String(s).replace(/[^0-9.]/g, '')); if (!isFinite(n)) return s; const a = Math.abs(n), neg = /^\s*[-\u2212]/.test(s);
+    const t = a >= 1e7 ? (a / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? (a / 1e5).toFixed(2) + ' L' : null; return t ? (neg ? '-' : '') + '\u20b9' + t : s; };
+  let busy = false;
+  const mo = new MutationObserver(() => run());
+  const fits = el => el.scrollWidth <= el.clientWidth + 1;
+  const shrink = el => { for (let f = 22; f >= 11; f--) { el.style.fontSize = f + 'px'; if (fits(el)) return true; } return false; };
+  function one(el) {
+    const cur = el.textContent;
+    if (cur !== el.dataset.short) el.dataset.full = cur;
+    el.textContent = el.dataset.full; el.style.fontSize = ''; el.removeAttribute('title'); delete el.dataset.short;
+    if (!mq.matches || !el.clientWidth) return;
+    if (shrink(el)) return;
+    const c = compact(el.dataset.full);
+    if (c !== el.dataset.full) { el.dataset.short = c; el.textContent = c; el.title = el.dataset.full; shrink(el); }
+  }
+  function run() { if (busy) return; busy = true; mo.disconnect();
+    try { IDS.forEach(id => { const el = document.getElementById(id); if (el) one(el); }); } catch (e) {}
+    IDS.forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true, characterData: true, subtree: true }); }); busy = false; }
+  function boot() { run(); const g = document.getElementById('m-income'); if (g && window.ResizeObserver) { let w = 0; new ResizeObserver(() => { const nw = g.clientWidth; if (nw !== w) { w = nw; run(); } }).observe(g.parentElement); } mq.addEventListener && mq.addEventListener('change', run); }
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', boot) : boot();
+})();
+</script>
+
+<script>
+/* Notes: tilted / straight switch (default: straight on phones, tilted on desktop) */
+function stickyTiltOn() { let v = null; try { v = localStorage.getItem('lifeos_sticky_tilt'); } catch (e) {} return v === null ? !matchMedia('(max-width:768px)').matches : v === '1'; }
+function applyStickyTilt() { const on = stickyTiltOn(), b = document.getElementById('stickyBoard'), t = document.getElementById('stickyTiltBtn');
+  if (b) b.classList.toggle('no-tilt', !on); if (t) t.textContent = on ? '\u2197 Tilt: On' : '\u2796 Tilt: Off'; }
+function toggleStickyTilt() { try { localStorage.setItem('lifeos_sticky_tilt', stickyTiltOn() ? '0' : '1'); } catch (e) {} applyStickyTilt(); }
+applyStickyTilt();
+
+/* Popups: lock the page behind any open modal (touch-scroll no longer moves the background) */
+(function () {
+  const OPEN = '.modal-overlay.open,.cm-overlay,#llAiOverlay.open';
+  const isOpen = () => !!document.querySelector(OPEN);
+  const sync = () => document.documentElement.classList.toggle('modal-lock', isOpen());
+  new MutationObserver(sync).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  const scrollable = (el, root) => { for (; el && el !== root && el.nodeType === 1; el = el.parentElement) { const s = getComputedStyle(el); if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1) return true; } return false; };
+  document.addEventListener('touchmove', e => { if (!isOpen()) return; const ov = e.target.closest && e.target.closest('.modal-overlay,.cm-overlay'); if (!ov || !scrollable(e.target, ov.parentElement)) e.preventDefault(); }, { passive: false });
+  sync();
 })();
 </script>
 </body>

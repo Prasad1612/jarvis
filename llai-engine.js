@@ -9,7 +9,7 @@
 (() => {
 'use strict';
 const CDN = 'https://cdn.jsdelivr.net/npm/';
-const VER = { mediapipe: '@0.10.30', wllama: '@2.4.0', litertlm: '@0.20.1' };   // pinned: engine files download once and API changes cannot break the app
+const VER = { mediapipe: '@0.10.30', wllama: '@2.4.0', wllama3: '@3.8.1', litertlm: '@0.20.1' };   // pinned: engine files download once and API changes cannot break the app
 const MODELS = {
   cpu: { engine: 'wllama', label: 'Gemma 3 270M · CPU', file: 'll-model.gguf', ext: 'gguf', mb: 278,
          url: 'https://huggingface.co/unsloth/gemma-3-270m-it-GGUF/resolve/main/gemma-3-270m-it-Q8_0.gguf' },
@@ -17,6 +17,7 @@ const MODELS = {
          url: 'https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8-web.task' },
   lrt: { engine: 'litertlm', label: 'Gemma 3 270M · LiteRT-LM (experimental)', file: 'll-model-270m.litertlm', ext: 'litertlm', mb: 304,
          url: 'https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8.litertlm' },   // gated: needs token or file import
+  e2bg: { engine: 'wllama3', label: 'Gemma 4 E2B · CPU (GGUF)', file: 'll-model-e2b.gguf', ext: 'gguf', mb: 3200, rich: true, url: '' },   // import a Gemma 4 E2B .gguf (Q4_K_M ~3.2 GB); wllama 3.x knows the gemma4 architecture
   e2b: { engine: 'litertlm', label: 'Gemma 4 E2B · WebGPU', file: 'll-model.litertlm', ext: 'litertlm', mb: 2500, full: true,   // full = thinking, image, audio, video, MTP
          url: 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-web.litertlm' }
 };
@@ -180,6 +181,29 @@ const ADAPT = {
         } catch (err) { if (o.signal && o.signal.aborted) return part; throw err; }       // Stop button: keep what was written
       } };
   },
+  async wllama3(src, m, opt) {
+    const base = CDN + '@wllama/wllama' + VER.wllama3 + '/esm/';
+    const mod = await import(base + 'index.js'), { Wllama } = mod;
+    let paths = null; try { paths = (await import(base + 'wasm-from-cdn.js')).default; } catch {}
+    const w = new Wllama(paths || { default: base + 'wasm/wllama.wasm' });
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), cores = navigator.hardwareConcurrency || 4, ctx = mobile ? 2048 : 4096;
+    await w.loadModel([src], { n_ctx: ctx, n_threads: mobile ? Math.min(4, Math.max(2, cores >> 1)) : Math.max(2, Math.min(8, cores - 2)) });
+    const clean = t => /<\|channel>|<channel\|>|<think>|<thinking>/.test(t) ? (splitThink(t).answer || '') : t;      // hide Gemma 4's own thinking markers
+    return { ctx, feat: {}, rich: !!m.rich, close() { try { w.exit(); } catch {} },
+      async gen(msgs, o) {
+        let part = '';
+        try {
+          const stream = await w.createChatCompletion({ messages: msgs, max_tokens: o.maxTokens || 256, stream: true,
+            temperature: o.temp == null ? 0.4 : o.temp, top_k: 64, top_p: 0.95, chat_template_kwargs: { enable_thinking: false } });
+          for await (const ch of stream) {
+            if (o.signal && o.signal.aborted) break;
+            part += (ch && ch.choices && ch.choices[0] && ch.choices[0].delta && ch.choices[0].delta.content) || '';
+            o.onToken && o.onToken(clean(part));
+          }
+        } catch (err) { if (!(o.signal && o.signal.aborted)) throw err; }                     // Stop button: keep what was written
+        return clean(part);
+      } };
+  },
   async litertlm(src, m, opt = {}) {
     if (!navigator.gpu) throw new Error('No WebGPU in this browser');
     const LM = await import(CDN + '@litert-lm/core' + VER.litertlm + '/+esm'), { Engine } = LM;
@@ -270,11 +294,12 @@ async function unload() {            // also cancels a running download, load or
 }
 const alive = epoch => { if (epoch !== S.epoch) throw new Error('Cancelled'); };
 const featKey = o => JSON.stringify([o.vision !== false, o.audio !== false, o.mtp !== false]);
-const featTail = () => { const f = S.feat || {}; if (!S.h || !S.h.rich) return ''; const on = ['thinking', f.vision && 'image+video', f.audio && 'audio', f.mtp && 'MTP'].filter(Boolean);
+const featTail = () => { const f = S.feat || {}; if (!S.h || !S.h.rich) return ''; const on = [f.think && 'thinking', f.vision && 'image+video', f.audio && 'audio', f.mtp && 'MTP'].filter(Boolean);
   return ' · ' + on.join(' · ') + (f.dropped && f.dropped.length ? ' (not loaded: ' + f.dropped.map(x => x.split(' (')[0]).join(', ') + ')' : ''); };
 async function start(id, opt, explicit, epoch) {
   const m = MODELS[id]; H.status('Preparing ' + m.label + '…');
   let src = await stored(m.file, true);
+  if (!src && !m.url && !(explicit && opt.url)) { const er = new Error('No file yet: tap \u201cLoad model file\u201d and pick your Gemma 4 E2B .gguf'); er.network = true; throw er; }
   if (!src) {
     try { await download((explicit && opt.url) || m.url, m.file, opt.token); src = await stored(m.file, true); if (!src) throw new Error('Could not save the model (storage full or private window?)'); }
     catch (e) { e.network = true; throw e; }              // not the engine's fault: do not flag it as bad
@@ -327,9 +352,10 @@ async function generate(messages, o = {}) {
 }
 async function importFile(file) {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
-  if (/embed/i.test(file.name)) throw new Error('"' + file.name + '" is an EmbeddingGemma (embedding / decision) model. It scores options but cannot chat, so it cannot be the assistant model. Pick a Gemma 3 270M chat file instead (.gguf works on every device).');
+  if (/embed/i.test(file.name)) throw new Error('"' + file.name + '" is an EmbeddingGemma (embedding / decision) model. It scores options but cannot chat, so it cannot be the assistant model. Pick a Gemma 3 270M chat file instead (.gguf works on every device; a Gemma 4 E2B .gguf is accepted too).');
   let id = Object.keys(MODELS).find(k => MODELS[k].ext === ext);
   if (ext === 'litertlm') id = /270m/i.test(file.name) ? 'lrt' : 'e2b';
+  if (ext === 'gguf' && (/e2b|e4b|gemma[-_ .]?4/i.test(file.name) || file.size > 1.2e9)) id = 'e2bg';      // Gemma 4 E2B .gguf -> wllama 3 adapter (270M .gguf keeps the old one)
   if (!id) throw new Error('Unsupported file type .' + ext + ' (use .gguf, .task or .litertlm)');
   const m = MODELS[id]; delete DIRECT[m.file];
   H.status('Saving ' + file.name + ' to app storage…');
