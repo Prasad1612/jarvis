@@ -1744,7 +1744,7 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 .mv-donut{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.mv-dsvg{width:200px;max-width:100%;flex:0 0 auto}.mv-list{flex:1;min-width:210px;display:flex;flex-direction:column;gap:4px}.mv-sc{display:flex;gap:6px;margin-bottom:4px}
 .mv-row{display:grid;grid-template-columns:12px 1fr auto 44px;gap:8px;align-items:center;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:7px 10px;color:var(--text);font-size:12.5px;cursor:pointer;text-align:left}.mv-row i{width:10px;height:10px;border-radius:50%}.mv-row small{color:var(--text3);text-align:right}.mv-row.on,.mv-row:hover{border-color:var(--accent)}.mv-row span{text-transform:capitalize;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* storage panel */
-.lsx-row{display:grid;grid-template-columns:110px 1fr 64px;gap:8px;align-items:center;font-size:12px;margin:4px 0}.lsx-bar{height:8px;background:var(--bg4);border-radius:6px;overflow:hidden}.lsx-bar i{display:block;height:100%;background:var(--accent)}.lsx-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);font-size:12px;color:var(--text)}
+.lsx-row{display:grid;grid-template-columns:92px 1fr 56px;gap:8px;padding-right:4px;align-items:center;font-size:10.5px;margin:3px 0}.lsx-bar{height:8px;background:var(--bg4);border-radius:6px;overflow:hidden}.lsx-bar i{display:block;height:100%;background:var(--accent)}.lsx-warn{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);font-size:12px;color:var(--text)}
 .more-row{text-align:center;padding:10px}
 /* Market sub tabs: same look as the main tab bar, scroll sideways */
 .mkt-subnav{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;gap:2px!important;padding:0 4px!important;background:var(--bg2)!important;border:none!important;border-bottom:1px solid var(--border)!important;border-radius:0!important;margin:0 0 16px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
@@ -2064,8 +2064,13 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 #llAiDown{position:absolute;right:16px;width:34px;height:34px;border-radius:50%;display:none;place-items:center;background:var(--accent);color:#fff;border:none;box-shadow:0 4px 14px rgba(0,0,0,.4);z-index:6;cursor:pointer;font-size:16px}
 
 
-.lsx-stats{font-size:14px;color:var(--text2);line-height:1.8;margin-bottom:10px}
-.lsx-stats b{font-size:16px;font-weight:700;color:var(--text)}
+.lsx-stats{font-size:10.5px;color:var(--text2);line-height:1.6;margin-bottom:8px}
+.lsx-q{display:block;height:4px;border-radius:3px;background:var(--bg4);overflow:hidden;margin-top:6px;margin-right:68px}
+.lsx-q i{display:block;height:100%;border-radius:3px;background:var(--accent,#3b82f6)}
+.lsx-r{display:grid;grid-template-columns:92px 1fr;gap:6px 8px;align-items:baseline}
+.lsx-r>span:first-child{color:var(--text3)}
+.lsx-row small{white-space:nowrap}
+.lsx-stats b{font-size:11.5px;font-weight:700;color:var(--text)}
 .cm-row{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
 .cm-row>select{flex:1 1 auto;min-width:0;width:auto!important}
 .cm-row>.cm-open{margin-top:0!important;flex:0 0 auto;white-space:nowrap}
@@ -2073,9 +2078,15 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
 .modal-overlay,.cm-overlay{overscroll-behavior:contain}
 #stickyBoard.no-tilt .sticky-note{--rot:0deg!important}
 @media (max-width:768px){
-  #page-stickynotes .section-header>div[style*="display:flex"]{flex-wrap:nowrap!important;gap:6px!important;width:100%}
-  #page-stickynotes .section-header>div[style*="display:flex"]>.btn{flex:1 1 0;min-width:0;width:auto!important;padding:9px 4px!important;font-size:12px!important;white-space:nowrap;justify-content:center;overflow:hidden;text-overflow:ellipsis}
+  #page-stickynotes .section-header{flex-direction:row!important;align-items:center!important;flex-wrap:nowrap!important;gap:8px!important}
+  #page-stickynotes .section-header .section-subtitle{font-size:11px!important;line-height:1.3!important;margin-top:2px}
+  #page-stickynotes .section-header>div:first-child{flex:0 1 auto;min-width:0;max-width:36%}
+  #page-stickynotes .section-header>div[style*="display:flex"]{flex:1 1 auto;flex-wrap:nowrap!important;justify-content:flex-end;gap:6px!important;width:auto!important}
+  #page-stickynotes .section-header>div[style*="display:flex"]>.btn{flex:0 0 auto;width:auto!important;padding:8px 7px!important;font-size:11.5px!important;white-space:nowrap}
+  #page-strengths .section-header .section-subtitle{font-size:12px!important;line-height:1.35!important}
+  #page-strengths .section-header{align-items:flex-start}
 }
+.m-full{font-family:var(--mono,monospace);font-size:11px;color:var(--text3);margin-top:5px;white-space:nowrap;overflow:hidden;text-align:center}
 /* ===== MOBILE PATCH: notes left, settings 2-col buttons, money numbers, strengths table ===== */
 .sw-row{grid-template-columns:104px 1fr 44px 44px}
 .sw-v{text-align:right;font-family:var(--mono,monospace);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -2683,8 +2694,8 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
       <div class="section-subtitle">Your sticky notes board</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-ghost" id="stickyTiltBtn" onclick="toggleStickyTilt()" title="Switch between tilted and straight notes">↗ Tilt: On</button>
-      <button class="btn btn-ghost" onclick="resetStickySize()" title="Put every note back to the default size">↺ Reset sizes</button>
+      <button class="btn btn-ghost" id="stickyTiltBtn" onclick="toggleStickyTilt()" title="Switch between tilted and straight notes">Tilt: On</button>
+      <button class="btn btn-ghost" onclick="resetStickySize()" title="Put every note back to the default size">↺ Reset size</button>
       <button class="btn btn-primary" onclick="addStickyNote()">+ New Note</button>
     </div>
   </div>
@@ -2696,7 +2707,7 @@ html.modal-lock,html.modal-lock body{overflow:hidden!important;overscroll-behavi
   <div class="section-header">
     <div>
       <div class="section-title">💪 Strengths & Weaknesses</div>
-      <div class="section-sub">Know yourself — track what you're great at and what needs work</div>
+      <div class="section-subtitle">Know yourself — track what you're great at and what needs work</div>
     </div>
     <button class="btn btn-primary" onclick="openAddSW()">+ Add Entry</button>
   </div>
@@ -9439,9 +9450,10 @@ safe('storage', () => {
     const st = LSX.stats(); let q = null; try { q = await navigator.storage.estimate(); } catch (e) {}
     const top = st.rows.slice(0, 8), mx = Math.max(1, ...top.map(r => r.n)), big = st.total > 50 * 1048576;
     card.innerHTML = `<div class="lsx-stats">
-        Engine: <b>${st.mode === 'indexedDB' ? 'IndexedDB (25–200 MB+)' : 'localStorage (~5 MB limit)'}</b><br>
-        Your data: <b>${mb(st.total)}</b>${q ? ` · Browser ~<b>${mb(q.quota)}</b> quota, <b>${mb(q.usage)}</b> used` : ''}<br>
-        Last saved: <b>${st.lastSave ? new Date(st.lastSave).toLocaleTimeString() : 'nothing this session'}</b></div>
+        <div class="lsx-r"><span>Engine</span><span><b>${st.mode === 'indexedDB' ? 'IndexedDB (25–200 MB+)' : 'localStorage (~5 MB limit)'}</b></span></div>
+        <div class="lsx-r"><span>Your data</span><span><b>${mb(st.total)}</b></span></div>
+        ${q ? `<div class="lsx-r"><span>Browser</span><span>~<b>${mb(q.quota)}</b> quota · <b>${mb(q.usage)}</b> used<span class="lsx-q" title="${(q.usage / q.quota * 100).toFixed(4)}% of browser quota used"><i style="width:${Math.max(1.5, Math.min(100, q.usage / q.quota * 100)).toFixed(2)}%"></i></span></span></div>` : ''}
+        <div class="lsx-r"><span>Last saved</span><span><b>${st.lastSave ? new Date(st.lastSave).toLocaleTimeString() : 'nothing this session'}</b></span></div></div>
       ${st.err ? `<div class="lsx-warn">⚠️ ${esc(st.err)}</div>` : ''}${big ? '<div class="lsx-warn">⚠️ Large data. Lists paginate; keep a backup.</div>' : ''}
       <div style="margin-top:6px">${top.map(r => `<div class="lsx-row"><span>${esc(r.k)}</span><div class="lsx-bar"><i style="width:${Math.max(2, r.n / mx * 100)}%"></i></div><small>${mb(r.n)}</small></div>`).join('') || '<small>No data yet.</small>'}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn btn-ghost btn-sm" id="lsxSave">💾 Save now</button><button class="btn btn-ghost btn-sm" id="lsxPersist">🛡️ Keep my data</button></div>`;
@@ -13542,8 +13554,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 /* Money cards (mobile): shrink long amounts to fit; if still too wide show 12.3 Cr / 4.5 L (full amount stays in the tooltip) */
 (function () {
   const IDS = ['m-income', 'm-expense', 'm-balance', 'm-month'], mq = matchMedia('(max-width:768px)');
-  const compact = s => { const n = parseFloat(String(s).replace(/[^0-9.]/g, '')); if (!isFinite(n)) return s; const a = Math.abs(n), neg = /^\s*[-\u2212]/.test(s);
-    const t = a >= 1e7 ? (a / 1e7).toFixed(2) + ' Cr' : a >= 1e5 ? (a / 1e5).toFixed(2) + ' L' : null; return t ? (neg ? '-' : '') + '\u20b9' + t : s; };
+  const compact = s => { const n = parseFloat(String(s).replace(/[^0-9.]/g, '')); if (!isFinite(n)) return s; const a = Math.abs(n), neg = /^\s*[-\u2212]/.test(s); let t = null;
+    if (a >= 1e7) { const cr = a / 1e7; t = cr >= 1e5 ? (cr / 1e5).toFixed(2) + ' L Cr' : cr.toFixed(2) + ' Cr'; } else if (a >= 1e5) t = (a / 1e5).toFixed(2) + ' L';
+    return t ? (neg ? '-' : '') + '\u20b9' + t : s; };
+  const cap = (el, t) => { let n = el.nextElementSibling; if (n && !n.classList.contains('m-full')) n = null; if (!t) { n && n.remove(); return; }
+    if (!n) { n = document.createElement('div'); n.className = 'm-full'; el.insertAdjacentElement('afterend', n); } n.textContent = t; n.style.fontSize = ''; for (let f = 11; f >= 8 && n.scrollWidth > n.clientWidth + 1; f--) n.style.fontSize = f + 'px'; };
   let busy = false;
   const mo = new MutationObserver(() => run());
   const fits = el => el.scrollWidth <= el.clientWidth + 1;
@@ -13551,11 +13566,12 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   function one(el) {
     const cur = el.textContent;
     if (cur !== el.dataset.short) el.dataset.full = cur;
-    el.textContent = el.dataset.full; el.style.fontSize = ''; el.removeAttribute('title'); delete el.dataset.short;
+    const full = el.dataset.full;
+    el.textContent = full; el.style.fontSize = ''; el.removeAttribute('title'); delete el.dataset.short; cap(el, null);
     if (!mq.matches || !el.clientWidth) return;
-    if (shrink(el)) return;
-    const c = compact(el.dataset.full);
-    if (c !== el.dataset.full) { el.dataset.short = c; el.textContent = c; el.title = el.dataset.full; shrink(el); }
+    const c = compact(full);
+    if (c !== full) { el.dataset.short = c; el.textContent = c; el.title = full; shrink(el); cap(el, full); return; }   // lakhs / crores: short value big, exact amount small below
+    shrink(el);
   }
   function run() { if (busy) return; busy = true; mo.disconnect();
     try { IDS.forEach(id => { const el = document.getElementById(id); if (el) one(el); }); } catch (e) {}
@@ -13569,7 +13585,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 /* Notes: tilted / straight switch (default: straight on phones, tilted on desktop) */
 function stickyTiltOn() { let v = null; try { v = localStorage.getItem('lifeos_sticky_tilt'); } catch (e) {} return v === null ? !matchMedia('(max-width:768px)').matches : v === '1'; }
 function applyStickyTilt() { const on = stickyTiltOn(), b = document.getElementById('stickyBoard'), t = document.getElementById('stickyTiltBtn');
-  if (b) b.classList.toggle('no-tilt', !on); if (t) t.textContent = on ? '\u2197 Tilt: On' : '\u2796 Tilt: Off'; }
+  if (b) b.classList.toggle('no-tilt', !on); if (t) t.textContent = on ? 'Tilt: On' : 'Tilt: Off'; }
 function toggleStickyTilt() { try { localStorage.setItem('lifeos_sticky_tilt', stickyTiltOn() ? '0' : '1'); } catch (e) {} applyStickyTilt(); }
 applyStickyTilt();
 
