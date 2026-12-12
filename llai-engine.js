@@ -186,8 +186,18 @@ const ADAPT = {
     const mod = await import(base + 'index.js'), { Wllama } = mod;
     let paths = null; try { paths = (await import(base + 'wasm-from-cdn.js')).default; } catch {}
     const w = new Wllama(paths || { default: base + 'wasm/wllama.wasm' });
-    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), cores = navigator.hardwareConcurrency || 4, ctx = mobile ? 2048 : 4096;
-    await w.loadModel([src], { n_ctx: ctx, n_threads: mobile ? Math.min(4, Math.max(2, cores >> 1)) : Math.max(2, Math.min(8, cores - 2)) });
+    const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent), cores = navigator.hardwareConcurrency || 4, ctx = mobile ? 1536 : 4096;
+    /* Phone freeze guard: without JSPI wllama falls back to mmap = copies the WHOLE file (3+ GB) into WASM memory => tab hangs / is killed.
+       With JSPI the file is streamed from disk, so a 3 GB model is fine. Refuse early with a clear message instead of freezing. */
+    const jspi = !!(WebAssembly && WebAssembly.Suspending), big = (src.size || 0) > 1.5e9;
+    if (mobile && big && !jspi) { try { w.exit(); } catch {} throw Object.assign(new Error('This browser cannot stream a ' + (src.size / 1e9).toFixed(1) + ' GB model (no WebAssembly JSPI), so loading would freeze the phone. Update Chrome, or turn on chrome://flags "Experimental WebAssembly JSPI", or use a smaller model.'), { network: true }); }
+    const t0 = Date.now(), tick = setInterval(() => H.status('Loading ' + m.label + ' into memory… ' + Math.round((Date.now() - t0) / 1000) + ' s (first load can take 1 to 3 min)'), 1000);
+    let dog; const timeout = new Promise((_, rej) => { dog = setTimeout(() => rej(Object.assign(new Error('Model load timed out after 5 min (phone ran out of memory?). Close other apps/tabs, or use a smaller quant.'), { network: true })), 300000); });
+    try {
+      await Promise.race([ w.loadModel([src], { n_ctx: ctx, n_batch: mobile ? 128 : 512, n_ubatch: mobile ? 128 : 512, n_parallel: 1,        // n_parallel 1: default is 4 and costs extra memory
+        n_threads: mobile ? Math.min(4, Math.max(2, cores >> 1)) : Math.max(2, Math.min(8, cores - 2)) }), timeout ]);
+    } catch (e) { try { w.exit(); } catch {} throw e; }
+    finally { clearInterval(tick); clearTimeout(dog); }
     const clean = t => /<\|channel>|<channel\|>|<think>|<thinking>/.test(t) ? (splitThink(t).answer || '') : t;      // hide Gemma 4's own thinking markers
     return { ctx, feat: {}, rich: !!m.rich, close() { try { w.exit(); } catch {} },
       async gen(msgs, o) {
