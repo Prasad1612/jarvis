@@ -2380,6 +2380,19 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Patrick+Hand&family=Indie+Flower&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style id="llai-fit-fix">
+#llAi .llai-agent,#llAi .llai-agent *{min-width:0;box-sizing:border-box}
+#llAi .llai-agent>summary{flex-wrap:wrap}
+#llAi .llai-agent>summary .ttl{flex:1 1 120px;white-space:normal;overflow-wrap:anywhere}
+#llAi .llai-agent .st{overflow:hidden}
+#llAi .llai-agent .sw{min-width:0;overflow:hidden}
+#llAi .llai-agent .sh{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;row-gap:2px;align-items:start}
+#llAi .llai-agent .sh b{max-width:none;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+#llAi .llai-agent .sh .chev{grid-column:2;grid-row:1;padding-top:2px}
+#llAi .llai-agent .sh .pv{grid-column:1/-1;grid-row:2;display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#llAi .llai-agent .st pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-x:hidden}
+#llAi .llai-plan .r{flex-wrap:wrap;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 
@@ -2606,6 +2619,7 @@ body.ll-kb #llAi .llai-modes,body.ll-kb #llAi .llai-q,body.ll-kb #llAi .llai-chi
 .llai-agent{overflow:visible!important}
 .llai-agent>summary{position:sticky;top:0;z-index:2;background:var(--bg2);border-radius:14px}
 .llai-prompt>pre{font-size:10.5px}
+.llai-bb{font-size:11px;padding:5px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer}.llai-bb:active{transform:scale(.97)}
 /* Lock the Sync / Storage / About proportions (Sync = 9 of 12 columns, Storage + About = 3) so nothing else can shrink Sync */
 @media (min-width:1280px){
   #page-settings.active #set-sync{grid-column:1/9!important}
@@ -13257,6 +13271,13 @@ function parseVal(f, s) {
   return s.replace(/^["“]|["”]$/g, '');
 }
 const STOPSYM = new Set('trade trades long short buy sell entry exit qty quantity sl stop loss target win loss new add log record create make my the a an for in on at'.split(' '));
+function moneyParse(t) {                    // "spent 250 on lunch" / "salary is 1500 rs" / "earned 2000 from freelance" -> {amount,type,desc}
+  const s = String(t), o = {}, am = /(?:rs\.?|₹|inr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k\b)?\s*(?:rs\b|rupees|₹|inr\b)?/i.exec(s); if (!am) return o;
+  o.amount = +am[1].replace(/,/g, '') * (am[2] ? 1000 : 1);
+  o.type = /\b(earned|earn|received|receive|salary|income|bonus|refund|credited|got paid|profit|interest|sold)\b/i.test(s) && !/\b(spent|spend|paid|bought|purchased)\b/i.test(s) ? 'income' : 'expense';
+  const d = s.replace(am[0], ' ').replace(/\b(i|just|today|yesterday|spent|spend|paid|pay|bought|buy|purchased|earned|earn|received|receive|got|credited|is|was|were|on|for|from|via|using|by|through|with|at|in|my|the|a|an|of|to|rs|rupees|inr|add|new|expense|income|entry|money|log|record|upi|gpay|phonepe|paytm|cash|card)\b/gi, ' ').replace(/[₹.,;:]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (d) o.desc = d; return o;
+}
 function extract(E, s, preset) {
   const v = { ...(preset || {}) }, lc = s; let head = s;
   const rx = labelRx(E), lab = rx.length ? new RegExp('(?:^|\\s)(' + rx.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\?/g, '?').replace(/ /g, '\\s+')).join('|') + ')(?![A-Za-z0-9])(?=\\s*(?:=|:|\\bis\\b|\\bas\\b|\\bto\\b|\\bat\\b|\\bof\\b)?\\s*\\S)', 'ig') : null;
@@ -14021,8 +14042,9 @@ function brainPrompt(tab) {
 function parseLines(out) {                     // "Action: add / Item: task / Title: buy milk" -> the object the checker understands
   const j = { fields: {} }; let any = false;
   String(out).split('\n').forEach(line => { const m = line.match(/^\s*(?:[-*•]\s*)?([A-Za-z][A-Za-z /]{1,28}?)\s*[:=]\s*(.+?)\s*$/); if (!m) return; const k = m[1].toLowerCase().trim(), v = m[2].replace(/^["“]|["”]$/g, '').trim();
-    if (k === 'action') { j.action = v.toLowerCase().split(/[\s|,]/)[0]; any = true; } else if (k === 'item' || k === 'entity') j.entity = v.toLowerCase().split(/[\s|,]/)[0]; else if (k === 'target') j.target = v; else if (!/^user$/.test(k)) j.fields[k] = v; });
-  return any ? j : null;
+    if (k === 'action') { j.action = v.toLowerCase().split(/[\s|,]/)[0]; any = true; } else if (k === 'item' || k === 'entity') j.entity = v.toLowerCase().split(/[\s|,]/)[0]; else if (k === 'target') j.target = v; else if (!/^user$/.test(k)) { j.fields[k] = v; j._n = (j._n || 0) + 1; } });
+  if (!j.action) { const b = String(out).match(/^\s*(add|edit|delete|copy|complete)\b/i); if (b) { j.action = b[1].toLowerCase(); any = true; } }
+  return any || j._n >= 1 ? j : null;
 }
 const parseJSONLoose = s => { s = String(s || ''); const i = s.indexOf('{'); if (i < 0) return null; let t = s.slice(i); const k = t.lastIndexOf('}'); t = k > 0 ? t.slice(0, k + 1) : t;
   for (const c of [t, t + '}', t + '}}', t.replace(/,\s*}/g, '}')]) { try { const o = JSON.parse(c); if (o && typeof o === 'object') return o; } catch (e) {} } return null; };
@@ -14107,8 +14129,11 @@ const MCP_QSTART = /^(?:how|what|why|where|which|when|who|is|are|does|do|should|
 const MCP_MENTOR = /\b(mentor|coach|advice|guide me|solution|improve|tips?|act as)\b/i;
 function mcpClassify(raw) {
   const q = String(raw || '').trim(), l = q.toLowerCase(), tab = findTabIn(q) || null, ek = entOf(q.replace(MCP_VERB, ' '), false) || null;
-  /* a plain statement like "spent 250 on lunch" / "paid 500 for rent" / "earned 2000 from freelance" = log a Money entry (shown as a plan card you approve) */
-  if (/^(?:(?:i|just|today|yesterday)\s+)*(?:spent|spend|paid|pay|bought|purchased|earned|received|got paid)\b/.test(l) && /\d/.test(l) && !/\?\s*$/.test(l) && !MCP_QSTART.test(l) && ENT.money)
+  /* a plain statement like "spent 250 on lunch" / "salary is 1500 rs" / "250 for lunch" = log a Money entry (shown as a plan card you approve) */
+  const MONEY_SAY = /^(?:(?:i|just|today|yesterday)\s+)*(?:spent|spend|paid|pay|bought|purchased|earned|received|got paid)\b/.test(l)
+    || /^(?:my\s+)?(?:salary|income|bonus|refund|pocket money)\s+(?:is|was|of|came|credited)?\s*(?:rs\.?|₹|inr)?\s*\d/.test(l)
+    || /^(?:rs\.?|₹|inr)?\s*\d[\d,]*(?:\.\d+)?\s*(?:k|rs|rupees|₹|inr)?\s+(?:on|for)\s+[a-z]/.test(l);
+  if (MONEY_SAY && /\d/.test(l) && !/\?\s*$/.test(l) && !MCP_QSTART.test(l) && !/\b(shares?|stocks?|qty|lots?|calls?|puts?|nifty|banknifty|sensex|crypto|btc|eth|options?|futures?)\b/.test(l) && ENT.money)
     return { kind: 'action', data: true, ek: 'money', tab: 'money' };
   const verb = MCP_VERB.test(l) && !MCP_QSTART.test(l) && (ek || tab || /\b(it|that|this)\b/.test(l));
   if (verb) return { kind: 'action', data: true, ek, tab };
@@ -14165,6 +14190,8 @@ const MCP = (() => {
         if (q) { const c = cands(E, q.replace(/\b(pending|open|all|recent|latest|show|list)\b/gi, ' ')); if (c.length) rows = c; }
         if (/pending|open|not done/i.test(q) && rows.some(r => 'done' in r)) rows = rows.filter(r => !r.done);
         return `${tot} ${E.n}(s) saved${q ? `, ${rows.length} match "${q}"` : ''}:\n` + (rows.slice(-8).reverse().map(r => '- ' + eLab(E, r).slice(0, 70)).join('\n') || '(none)'); }),
+    recall: mk('read', '🧠', 'Find saved items by MEANING across all tabs (best for fuzzy questions like "notes about risk")', '{"query":"food spending","entity":"money"}', 'the most relevant saved items', 'what did I write about stop loss', { query: 'a' },
+      ({ query, entity, tab, k }) => { query = String(query || '').trim(); if (!query) return 'Give a short description of what to find.'; const r = BRAIN.recallSync(query, { entity: entity ? nEnt(entity) : '', tab: tab ? nTab(tab) : '', k: Math.min(+k || BRAIN.prof().k, 8) }); return r || 'No matching saved item.'; }),
     search: mk('read', '🔎', 'Find a word across all shared tabs', '{"q":"TCS"}', 'titles of items in shared tabs', 'find anything about TCS', { q: 'a' },
       ({ q }) => { q = String(q || '').toLowerCase().trim(); if (!q) return 'Give a word to search for.'; const hits = [];
         Object.keys(ENT).forEach(k => { const E = ENT[k]; if (!tabOk(E.tab)) return; let rows = []; try { rows = eGet(E); } catch (e) { return; } rows.forEach(r => { if ((eLab(E, r) + ' ' + (r[E.ti] || '')).toLowerCase().includes(q)) hits.push(`- [${E.n}] ${eLab(E, r).slice(0, 60)}`); }); });
@@ -14230,7 +14257,7 @@ const MCP = (() => {
     if (!out.length) out.push(['summary', { tab: activeTab() }]);
     return out.filter(([n]) => toolOn(n)).slice(0, 3);
   }
-  const LBL = { tabs: 'List of tabs', tab_info: 'Tab guide', schema: 'Form fields', records: 'Saved items', summary: 'Tab summary', week: 'Last 7 days vs previous 7', how_to: 'App guide', facts: 'Remembered facts' };
+  const LBL = { tabs: 'List of tabs', tab_info: 'Tab guide', schema: 'Form fields', records: 'Saved items', summary: 'Tab summary', week: 'Last 7 days vs previous 7', how_to: 'App guide', facts: 'Remembered facts', recall: 'Search by meaning' };
   const lbl = (n, a) => (LBL[n] || n) + (a && a.tab ? ' · ' + tabLabel(nTab(a.tab)) : a && a.entity ? ' · ' + nEnt(a.entity) : '');
   const FORMAT = '\nFORMAT: line 1 = a one-line verdict. Then "Going well:" and "Fix this week:" using the FINDINGS. Then "Next steps:" with 3 short actions. Use only the numbers given.';
   async function ask(q, mode, K, ctx) {
@@ -14249,17 +14276,18 @@ const MCP = (() => {
     const res = [...pre]; for (const [n, a] of sts) { const st = card.step('Reading ' + lbl(n, a)); const t = run(n, a); st.ok(t); res.push({ n, a, t }); }
     card.title('Asking the AI model…');
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
-    const sysFor = last => `You are Life Ledger Assistant. Answer using ONLY the TOOL RESULTS (the user's real data). Never invent data. Be short, concrete, friendly. If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
+    const sysFor = last => `${BRAIN.capLine()} Answer using ONLY the TOOL RESULTS (the user's real data). Never invent data. Be short, concrete, friendly. If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
       (last ? 'Answer now.' : 'If you need other details, reply with exactly ONE line and nothing else: CALL <tool> {json}\nTools: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a).join(' | ')) +
       `\nToday is ${addDays(0)}.\nTOOL RESULTS:\n` + res.map(x => `[${x.n}] ${x.t}`).join('\n').slice(0, budget);
     const extra = []; let out = '', sys = '';
-    for (let round = 0; round < 5; round++) {
-      sys = sysFor(round === 4);
+    const RMAX = BRAIN.prof().rounds;
+    for (let round = 0; round < RMAX; round++) {
+      sys = sysFor(round === RMAX - 1);
       const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: M.tokens, temp: Math.min(M.temp, .3), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think && !round });
       if (!r || r.error || !r.out) { card.finish('Stopped'); return; }
-      const am = round < 4 && /^\s*ASK\s+([\s\S]{3,240})/i.exec(r.out);
+      const am = round < RMAX - 1 && /^\s*ASK\s+([\s\S]{3,240})/i.exec(r.out);
       if (am) { r.d.remove(); card.finish('Needs one detail from you'); const qn = am[1].trim().split('\n')[0]; say('❓ ' + qn, 'ai'); pushChat(cq, qn); return; }
-      const m = round < 4 && /^\s*CALL\s+(\w+)\s*(\{[\s\S]*?\})?/i.exec(r.out);
+      const m = round < RMAX - 1 && /^\s*CALL\s+(\w+)\s*(\{[\s\S]*?\})?/i.exec(r.out);
       if (m) {
         const a = parseJSONLoose(m[2] || '') || {}, nm = m[1].toLowerCase(), st = card.step('AI asked for ' + lbl(nm, a)); r.d.remove();
         const t = run(nm, a); st.ok(t); res.push({ n: nm, a, t });
@@ -14278,8 +14306,8 @@ const MCP = (() => {
     let out = ''; setBusyUI(true); setSt('Understanding your request…');
     try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(user).slice(0, 360) }], { tokens, temp: .1, json: js }); } catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setSt('Ready'); return out;
   }
-  function planCard(title, rows, foot) {
-    const d = bubble('', 'ai', 'ai'); d.classList.add('llai-plan');
+  function planCard(title, rows, foot, src) {
+    const d = bubble('', 'ai', src || 'ai'); d.classList.add('llai-plan');
     d.body.innerHTML = `<div class="ph">${esc(title)} <span class="bd">needs your approval</span></div>` + rows.map(r => `<div class="r ${r.c}"><span>${r.i}</span><b>${esc(r.k)}</b><em>${esc(r.v)}</em></div>`).join('') + `<div class="pf">${esc(foot)}</div>`; return d;
   }
   /* returns true when handled (plan shown / asked), false when the caller should treat it as a normal question */
@@ -14302,32 +14330,173 @@ const MCP = (() => {
       : `Reply in plain lines: Action (add, edit, delete, copy or complete), Item: ${ek}, Target (existing item name, not for add), then "Label: value" lines using only these labels: ${E.f.map(f => f.l).join(', ')}.`)
       + ` Use the user's own words for titles and names. Never invent dates, amounts or names: leave a field out if the user did not say it.\n${pack}`;
     const parse = o => js ? (parseJSONLoose(o) || parseLines(o)) : (parseLines(String(o).split(/\n\s*User:/)[0]) || parseJSONLoose(o));
-    const s3 = card.step('Ask the AI to fill the fields'), out = await callModel(sys, 'User: ' + text + (js ? '\nJSON:' : '\nAction:'), js, js ? 170 : 110); s3.ok(String(out).trim() || '(no answer: using your own words only)');
-    let v = brainValidate(parse(out), text, E.tab);
+    /* AI-FIRST: Gemma fills the form (AI generated). The app only (1) hints what it can read in your message, (2) verifies every value against your words, (3) corrects or fills what Gemma got wrong or missed, and says so. */
+    let rf = {}; if (A === 'add') { try { rf = extract(E, text, {}); if (E === ENT.money) rf = { ...rf, ...moneyParse(text), ...(rf.mode ? { mode: rf.mode } : {}) }; } catch (e) {} }
+    const keysOk = new Set(E.f.map(f => f.k)); Object.keys(rf).forEach(k => { if (!keysOk.has(k) || rf[k] === undefined || rf[k] === '') delete rf[k]; });
+    const reqK = E.f.filter(f => f.req).map(f => f.k), ruleFull = A === 'add' && reqK.length > 0 && reqK.every(k => rf[k] !== undefined), aiFirst = BRAIN.aiFirst(), src = {}, notes = [];
+    let v = null, usedModel = false;
+    if (aiFirst || !ruleFull) {
+      usedModel = true; const hint = Object.keys(rf).length ? `\nSYSTEM HINTS (words/numbers the app found in the user message; use them when they fit): ` + Object.entries(rf).map(([k, x]) => k + '=' + x).join(', ') : '';
+      const s3 = card.step('Ask the AI to fill the fields' + (hint ? ' (with system hints)' : '')), out = await callModel(sys + hint, 'User: ' + text + (js ? '\nJSON:' : '\nAction:'), js, js ? 170 : 110); s3.ok(String(out).trim() || '(no answer)');
+      const pj = parse(out); if (pj) { pj.action = pj.action || A; pj.entity = ek; }                               // the item kind comes from the router, never from the model's guess
+      const vm = brainValidate(pj, text, E.tab); if (vm && vm.ek && vm.A !== 'chat') { v = vm; Object.keys(vm.fields).forEach(k => src[k] = 'ai'); }
+    }
+    if (v && v.A === 'add') {                                                                                 // system verification of invented values
+      const dateSaid = /\b(today|yesterday|tomorrow|tonight|\d{1,2}[\/.-]\d{1,2}|\d{4}-\d{2}-\d{2}|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|mon|tue|wed|thu|fri|sat|sun|week|month)\w*\b/i.test(text);
+      if (E === ENT.money && v.fields.mode !== undefined && !/\b(upi|cash|card|gpay|google pay|phonepe|paytm|net ?banking|cheque|check|bank|wallet|credit|debit|neft|imps|cod)\b/i.test(String(v.fields.mode))) { notes.push(`payment mode: the AI wrote "${v.fields.mode}", which is not a payment method → removed`); delete v.fields.mode; delete src.mode; }
+      E.f.forEach(f => { if (f.t === 'date' && v.fields[f.k] !== undefined && src[f.k] === 'ai' && !dateSaid) { notes.push(`${f.l}: the AI wrote ${v.fields[f.k]} but you gave no date → removed (today is used)`); delete v.fields[f.k]; delete src[f.k]; } });
+    }
+    if (A === 'add' && Object.keys(rf).length) {                                                              // system verification: fill gaps, fix clear mistakes
+      v = v || { A: 'add', ek, target: '', fields: {}, dropped: [] };
+      for (const [k, x] of Object.entries(rf)) {
+        const f = E.f.find(y => y.k === k), cur = v.fields[k];
+        if (cur === undefined) { v.fields[k] = x; src[k] = 'sys'; notes.push(`${f.l}: the AI left it out → filled from your message (${x})`); }
+        else if (f.t === 'num' && +cur !== +x) { notes.push(`${f.l}: the AI said ${cur}, your message says ${x} → corrected`); v.fields[k] = x; src[k] = 'fix'; }
+        else if (E === ENT.money && k === 'type' && cur !== x) { notes.push(`${f.l}: the AI said ${cur}, your words mean ${x} → corrected`); v.fields[k] = x; src[k] = 'fix'; }
+      }
+    }
     if (!v || !v.ek || v.A === 'chat') v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] };   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
     const E2 = ENT[v.ek];
     if (v.A === 'add') {                                // system checks the required fields; asks the model once for what is missing
       const miss = E2.f.filter(f => f.req && v.fields[f.k] === undefined);
-      if (miss.length) {
+      if (miss.length && BRAIN.prof().gemmaRouter) {
         const s5 = card.step(`Missing ${miss.map(f => f.l).join(', ')}: asking the AI again`);
         const ks = miss.map(f => f.k + (f.t === 'enum' ? ':' + f.o.join('|') : f.t === 'num' ? ':number' : f.t === 'date' ? ':date' : '')).join(', ');
-        const o2 = await callModel(`Re-read the user's message. ` + (js ? `Reply with ONE JSON object {"fields":{...}} holding ONLY these keys, and only if the user clearly said them: ${ks}. Otherwise {"fields":{}}.` : `Reply only with "Label: value" lines for these labels, and only if the user clearly said them: ${miss.map(f => f.l).join(', ')}.`), 'User: ' + text + (js ? '\nJSON:' : '\n'), js, 90);
+        const o2 = await callModel(`Re-read the user's message. ` + (js ? `Reply with ONE JSON object {"fields":{...}} holding ONLY these keys, and only if the user clearly said them: ${ks}. Otherwise {"fields":{}}.` : `Reply only with lines such as "${miss[0].l}: <what the user said>" for these labels, and only if the user clearly said them: ${miss.map(f => f.l).join(', ')}.`), 'User: ' + text + (js ? '\nJSON:' : '\n'), js, 90);
         const j2 = js ? (parseJSONLoose(o2) || {}) : (parseLines('Action: add\n' + o2) || {});
         const v2 = brainValidate({ action: 'add', entity: v.ek, fields: j2.fields || {} }, text, E.tab);
         if (v2) { Object.entries(v2.fields).forEach(([k, x]) => { if (v.fields[k] === undefined) v.fields[k] = x; }); v.dropped = (v.dropped || []).concat(v2.dropped || []); }
         s5.ok(String(o2).trim() || '(nothing found)');
       }
     }
+    v.dropped = (v.dropped || []).filter(k => v.fields[k] === undefined);
     const rows = []; if (v.target) rows.push({ i: '🎯', c: 'ok', k: 'Item', v: v.target });
-    Object.entries(v.fields).forEach(([k, x]) => { const f = E2.f.find(y => y.k === k); rows.push({ i: '✔', c: 'ok', k: f.l, v: String(fmtV(f, x)) }); });
+    Object.entries(v.fields).forEach(([k, x]) => { const f = E2.f.find(y => y.k === k); rows.push({ i: src[k] === 'ai' ? '🤖' : src[k] ? '🛠' : '✔', c: 'ok', k: f.l, v: String(fmtV(f, x)) + (src[k] === 'fix' ? ' (system-corrected)' : src[k] === 'sys' ? ' (system-filled)' : '') }); });
     (v.dropped || []).forEach(k => rows.push({ i: '⚠', c: 'warn', k: String(k), v: 'not found in your message, ignored' }));
     const still = v.A === 'add' ? E2.f.filter(f => f.req && v.fields[f.k] === undefined) : []; still.forEach(f => rows.push({ i: '❓', c: 'need', k: f.l, v: 'I will ask you' }));
-    card.step('Check against your message').ok(rows.map(r => `${r.i} ${r.k}: ${r.v}`).join('\n') || 'Nothing to check: I will ask you the details.');
+    card.step('System check against your message').ok(rows.map(r => `${r.i} ${r.k}: ${r.v}`).join('\n') + (notes.length ? '\n' + notes.join('\n') : '') + '\n🤖 = filled by the AI and confirmed in your words · 🛠 = system filled or corrected' || 'Nothing to check: I will ask you the details.');
     card.finish(`Planned in ${Math.round((Date.now() - t0) / 1000)}s`);
     const vl = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[v.A] || v.A;
-    planCard(`🧭 ${vl} ${E2.n}`, rows, `📍 ${pagePath(E2.tab)} · nothing is saved until you approve`);
+    planCard(`🧭 ${vl} ${E2.n}`, rows, `📍 ${pagePath(E2.tab)} · AI generated, system verified · nothing is saved until you approve`, usedModel ? 'ai' : 'rule');
     return brainRun(v, text, E2.tab) || true;
   }
+
+  /* ===================== BRAIN: model tiers + EmbeddingGemma retrieval + Decision Maker router =====================
+     tiny (Gemma 3 270M)  : no JSON/agent planning by the model; rules + Decision Maker decide, 3 short retrieved chunks, 3 rounds
+     mid  (Gemma 4 E2B…)  : full capability briefing, Gemma may classify + plan, 6 chunks, 5 rounds
+     Retrieval = BM25 (always works, instant) fused with EmbeddingGemma vectors when that model is loaded (hybrid, reciprocal-rank fusion).
+     Everything is lazy: nothing downloads until you press a button in ⚙️ Settings → 🧬 Embedding + Decision Maker. */
+  const BRAIN = (() => {
+    const HF = 'https://huggingface.co/litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/main/embeddinggemma-2-text-270m.litertlm';
+    const st = { emb: null, embState: 'off', embWhy: '', dm: null, dmState: 'off', dmWhy: '', vecs: new Map(), todo: 0, warming: false, last: '' };
+    const PROF = { tiny: { rounds: 3, k: 3, chunk: 300, gemmaRouter: false }, mid: { rounds: 5, k: 6, chunk: 480, gemmaRouter: true } };
+    function tier() { const id = String(window.LLAI?.activeId || cfg.eng2 || '').toLowerCase(); if (/e2b|e4b|srv|gemma-?4/.test(id)) return 'mid'; return (window.LLAI?.ctx || 0) >= 4096 ? 'mid' : 'tiny'; }
+    const prof = () => PROF[tier()];
+    const capLine = () => tier() === 'mid'
+      ? 'You are Life Ledger Assistant, a smart, friendly agent inside a personal planner app (tasks, goals, habits, money, diary, trading, notes).\nCAPABILITIES: answer any general question yourself; read the user\'s real saved data with tools (CALL <tool> {json}); find saved items by meaning (CALL recall); propose add/edit/copy/delete/complete as a plan card that the USER approves. You never change data yourself; the app checks every value you give.\nHOW TO WORK: 1) decide if the message is general, about saved data, a task, or both. 2) If you need data, CALL a tool, read the result, and CALL again if still missing (you may do this several times). 3) Check numbers against the tool results before answering. 4) Be a mentor: give the answer, then one concrete insight or next step. 5) If a detail is unclear or missing, reply ASK <one short question> and wait. Never invent the user\'s data.'
+      : 'You are Life Ledger Assistant. Use ONLY the data given. If it is not enough, say so briefly.';
+    /* ---- documents (one per saved item the AI is allowed to see) ---- */
+    const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return h + ':' + t.length; };
+    function docs() {
+      const out = [];
+      for (const [key, E] of Object.entries(ENT)) {
+        let ok = true; try { ok = tabOk(E.tab); } catch (e) {} if (!ok) continue;
+        let rows = []; try { rows = eGet(E) || []; } catch (e) {}
+        for (const r of rows) {
+          if (!r || typeof r !== 'object') continue; const parts = [];
+          for (const [k, v] of Object.entries(r)) { if (k === 'id' || k === E.ti || v == null || v === '' || typeof v === 'object') continue; parts.push(k + ': ' + (typeof v === 'string' && v.length > 240 ? v.slice(0, 240) + '…' : v)); if (parts.length > 14) break; }
+          const label = eLab(E, r); out.push({ id: key + ':' + r.id, ent: key, tab: E.tab, label, date: r.date || '', text: (E.n + ' · ' + tabLabel(E.tab) + ' · ' + label + ' · ' + parts.join(' · ')).slice(0, 560) });
+        }
+      }
+      return out;
+    }
+    const STOP = new Set('a an the of to in on for is are was were be i my me we you it this that and or with at by from as how what which show tell give much many did do does'.split(' '));
+    const tok = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}₹.]+/gu, ' ').split(/\s+/).filter(w => w.length > 1 && !STOP.has(w)).map(w => w.length > 4 ? w.replace(/(ing|ed|es|s)$/, '') : w);
+    function bm25(q, ds) {
+      const N = ds.length || 1, df = new Map(); ds.forEach(d => { d._t = tok(d.text); new Set(d._t).forEach(t => df.set(t, (df.get(t) || 0) + 1)); });
+      const avg = ds.reduce((a, d) => a + d._t.length, 0) / N || 1, qt = [...new Set(tok(q))];
+      return ds.map(d => { const tf = new Map(); d._t.forEach(t => tf.set(t, (tf.get(t) || 0) + 1)); let sc = 0;
+        for (const t of qt) { const f = tf.get(t) || 0; if (!f) continue; const n = df.get(t) || 0, idf = Math.log(1 + (N - n + .5) / (n + .5)); sc += idf * f * 2.2 / (f + 1.2 * (.25 + .75 * d._t.length / avg)); } return sc; });
+    }
+    const ranks = a => { const idx = a.map((v, i) => i).sort((x, y) => a[y] - a[x]), r = new Array(a.length); idx.forEach((i, n) => r[i] = n); return r; };
+    const cos = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / (Math.sqrt(x * y) || 1); };
+    async function embed(text, isQ) {
+      const r = await st.emb.embedText((isQ ? 'task: search result | query: ' : 'title: none | text: ') + text), e = r.embeddings[0];
+      return Float32Array.from(e.floatEmbedding || e.quantizedEmbedding || []);
+    }
+    function scope(q, o) { let ds = docs(); const all = ds; if (o.entity) ds = ds.filter(d => d.ent === o.entity); else if (o.tab) ds = ds.filter(d => d.tab === o.tab); return ds.length ? ds : all; }
+    function fuse(ds, lex, sem, k) {
+      const rl = ranks(lex), rs = sem ? ranks(sem.map(x => x == null ? -1 : x)) : null;
+      return ds.map((d, i) => ({ d, lex: lex[i], sem: sem ? sem[i] : null, s: 1 / (60 + rl[i]) + (rs && sem[i] != null ? 1 / (60 + rs[i]) : 0) }))
+        .filter(x => x.lex > 0 || (x.sem != null && x.sem > .5)).sort((a, b) => b.s - a.s).slice(0, k || prof().k);
+    }
+    const fmt = hits => hits.map((h, i) => `#${i + 1} ${h.d.text.slice(0, prof().chunk)}${h.sem != null ? ` (match ${Math.round(h.sem * 100)}%)` : ''}`).join('\n');
+    /* sync (lexical only): used by the CALL recall tool */
+    function recallSync(q, o = {}) { const ds = scope(q, o); const hits = fuse(ds, bm25(q, ds), null, o.k); return hits.length ? fmt(hits) : ''; }
+    /* async (hybrid when EmbeddingGemma is ready) */
+    async function retrieve(q, o = {}) {
+      const ds = scope(q, o), lex = bm25(q, ds); let sem = null, mode = 'keywords';
+      if (st.embState === 'ready') { try { const qv = await embed(q, true); sem = ds.map(d => { const v = st.vecs.get(hash(d.text)); return v ? cos(qv, v) : null; }); mode = sem.some(x => x != null) ? 'meaning + keywords' : 'keywords'; } catch (e) { sem = null; } }
+      const hits = fuse(ds, lex, sem, o.k); st.last = mode;
+      return { text: fmt(hits), mode, n: hits.length, total: ds.length, pending: sem ? sem.filter(x => x == null).length : 0 };
+    }
+    /* ---- background embedding of new / changed items (cached by text hash, saved in IndexedDB) ---- */
+    const idb = () => new Promise((res, rej) => { const r = indexedDB.open('llbrain', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    async function idbGet(k) { try { const d = await idb(); return await new Promise(res => { const q = d.transaction('v').objectStore('v').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } }
+    async function idbSet(k, v) { try { const d = await idb(); d.transaction('v', 'readwrite').objectStore('v').put(v, k); } catch (e) {} }
+    async function warm() {
+      if (st.warming || st.embState !== 'ready') return; st.warming = true;
+      try {
+        if (!st.vecs.size) { const saved = await idbGet('vecs:' + (st.modelTag || 'x')); if (saved) saved.forEach(([h, v]) => st.vecs.set(h, v)); }
+        const need = docs().filter(d => !st.vecs.has(hash(d.text))); st.todo = need.length;
+        for (let i = 0; i < need.length; i++) { try { st.vecs.set(hash(need[i].text), await embed(need[i].text, false)); } catch (e) { st.embWhy = String(e.message || e).slice(0, 120); break; } st.todo = need.length - i - 1; if (i % 25 === 24) await new Promise(r => setTimeout(r, 20)); }
+        await idbSet('vecs:' + (st.modelTag || 'x'), [...st.vecs.entries()]);
+      } finally { st.warming = false; }
+    }
+    /* ---- loaders (MediaPipe web SDKs from jsDelivr; model = Hugging Face URL or the local .litertlm you pick) ---- */
+    const baseOf = async src => src instanceof Blob ? { modelAssetBuffer: new Uint8Array(await src.arrayBuffer()) } : { modelAssetPath: src || HF };
+    async function loadEmb(src) {
+      if (st.embState === 'loading') return; st.embState = 'loading'; st.embWhy = '';
+      try {
+        const { UniversalEmbedder, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-retrieval@latest/+esm');
+        const fs = await FilesetResolver.forRetrievalTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-retrieval@latest/wasm');
+        st.emb = await UniversalEmbedder.createFromOptions(fs, { baseOptions: await baseOf(src) });
+        st.modelTag = src instanceof Blob ? (src.name || 'file') + src.size : 'hf270'; st.embState = 'ready'; warm();
+      } catch (e) { st.embState = 'error'; st.embWhy = String(e.message || e).slice(0, 220); }
+    }
+    function schema() {
+      const tabs = Object.keys(TABS).map(k => ({ label: k, description: tabLabel(k) + ' — ' + (TABS[k] || '').replace(/\|/g, ', ') }));
+      const ents = Object.keys(ENT).map(k => ({ label: k, description: ENT[k].n + ' — ' + String(ENT[k].al || '').replace(/[?|]/g, ' ') + ' (' + tabLabel(ENT[k].tab) + ' tab)' }));
+      return { context: 'Router for a personal planner app with tabs for tasks, goals, habits, money, diary, trading and notes.', questions: [
+        { id: 'scope', type: 'choice', prompt: 'What does the message need?', normalizePrior: true, options: [{ label: 'page', description: 'The user\'s own saved data: their tasks, goals, money, diary, habits, trades, notes or app pages.' }, { label: 'general', description: 'General knowledge, definitions, advice or chat that needs none of the user\'s data.' }] },
+        { id: 'need', type: 'choice', prompt: 'What should be done?', normalizePrior: true, options: [{ label: 'task', description: 'Create, add, log, edit, change, copy, delete, complete or move something.' }, { label: 'analysis', description: 'Read, total, count, compare, review, summarise or analyse saved data.' }, { label: 'both', description: 'Change something and also analyse or report data.' }, { label: 'chat', description: 'Greeting, thanks, small talk or a general question.' }] },
+        { id: 'tab', type: 'choice', prompt: 'Which tab is it about?', normalizePrior: true, options: tabs },
+        { id: 'entity', type: 'choice', prompt: 'Which kind of saved item?', normalizePrior: true, options: ents }] };
+    }
+    async function loadDM(src) {
+      if (st.dmState === 'loading') return; st.dmState = 'loading'; st.dmWhy = '';
+      try {
+        const { DecisionMaker, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-decision@latest/+esm');
+        const fs = await FilesetResolver.forDecisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-decision@latest/wasm'), sc = schema();
+        st.dm = await DecisionMaker.createFromOptions(fs, { baseOptions: await baseOf(src), maxNumTokens: 256, schema: sc });
+        await st.dm.prewarm(sc); st.dmState = 'ready';
+      } catch (e) { st.dmState = 'error'; st.dmWhy = String(e.message || e).slice(0, 220); }
+    }
+    const maxP = p => Array.isArray(p) ? Math.max(...p.map(x => typeof x === 'number' ? x : (x && (x.probability ?? x[1]) || 0))) : p && typeof p === 'object' ? Math.max(...Object.values(p).map(Number)) : 0;
+    async function dmGuess(q) {                       // zero-decoding classification: one forward pass, calibrated probabilities
+      const r = await st.dm.classify(q), g = (id) => { const x = r[id] || {}; return { label: x.label || x.selectedKey || '', conf: x.confidence ?? maxP(x.probabilities) ?? 0 }; };
+      const sc = g('scope'), nd = g('need'), tb = g('tab'), en = g('entity');
+      return { scope: sc.label, need: nd.label, tab: tb.conf >= .35 ? tb.label : '', entity: en.conf >= .35 ? en.label : '', tools: [], ask: '', conf: Math.min(sc.conf || 1, nd.conf || 1) };
+    }
+    function status() {
+      const t = tier(), e = { off: 'not loaded', loading: '⏳ loading…', ready: '✅ ready', error: '❌ ' + st.embWhy }[st.embState], d = { off: 'not loaded', loading: '⏳ loading…', ready: '✅ ready', error: '❌ ' + st.dmWhy }[st.dmState];
+      return `Model tier: ${t === 'mid' ? 'medium (Gemma 4 E2B class) → full briefing, Gemma may plan' : 'small (270M class) → rules + Decision Maker decide, short context'}\nEmbeddingGemma (search by meaning): ${e}${st.embState === 'ready' ? ` · ${st.vecs.size} items embedded${st.todo ? ', ' + st.todo + ' left' : ''}` : ' · keyword search (BM25) is active'}\nDecision Maker (router, no decoding): ${d}`;
+    }
+    const aiFirst = () => { try { return localStorage.getItem('llb_aif') !== '0'; } catch (e) { return true; } };
+    const count = tab => docs().filter(d => d.tab === tab).length;
+    return { aiFirst, count, tier, prof, capLine, retrieve, recallSync, loadEmb, loadDM, warm, status, dmGuess, st, HF, dmReady: () => st.dmState === 'ready', embReady: () => st.embState === 'ready' };
+  })();
+  window.LLBRAIN = BRAIN;
 
   /* ===================== AGENT v2 =====================
      1) the app (rules) and Gemma (with a full capability + tools briefing) BOTH classify the message
@@ -14336,7 +14505,10 @@ const MCP = (() => {
      4) whenever something is unclear Gemma (or the planner) asks ONE short question and the chat simply continues */
   const BRIEF = () => 'You are Life Ledger Assistant, an AI agent inside a personal planner app.\nYOU CAN: (1) answer general questions from your own knowledge; (2) read the user\'s saved data with READ TOOLS; (3) propose add / edit / copy / delete / complete, which the USER must approve (you never change data yourself).\nTABS: ' + Object.keys(TABS).map(k => k + '=' + tabLabel(k)).join(', ') + '\nITEM KINDS: ' + Object.keys(ENT).join(', ') +
     '\nREAD TOOLS: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + ' ' + t.d).join(' | ') + '\nRULES: never invent the user\'s data; fetch it with tools; if the request is unclear or a needed detail is missing, put ONE short question in "ask".';
-  const ROUTER_SYS = () => BRIEF() + '\nTASK: classify the user message. Reply with ONE JSON object only, no other text:\n{"scope":"page|general","need":"task|analysis|both|chat","tab":"","entity":"","tools":[["tool",{args}]],"ask":""}\nscope=page: about the user\'s own saved data/pages. scope=general: only world knowledge is needed.\nneed=task: create/edit/copy/delete/complete something. need=analysis: read, total, compare or review saved data. need=both: a task AND an analysis. need=chat: just talking.\n' +
+  const ROUTER_POLICY = () => '\nPOLICY: first decide scope (page or general) and what is needed (task, analysis, both, chat). Pick tab and entity only when the message clearly names or implies them, else leave them "". List up to 3 read tools that would fetch the data you need (analysis or both). When you are truly unsure, keep tools empty and put ONE short question in "ask". Do not explain, output the JSON only.';
+  const ROUTER_SYS_LINES = () => BRIEF() + '\nClassify the user message. Reply with exactly these 4 lines and nothing else:\nscope: page or general\nneed: task or analysis or both or chat\ntab: <tab name or empty>\nentity: <item kind or empty>';
+  function lineGuess(s) { s = String(s || ''); const g = k => { const m = s.match(new RegExp('["\']?' + k + '["\']?\\s*[:=]\\s*["\']?([a-z_ ]*)', 'i')); return m ? m[1].trim().split(/\s+/)[0] : ''; }; const o = { scope: g('scope'), need: g('need'), tab: g('tab'), entity: g('entity') }; return o.scope && o.need ? o : null; }
+  const ROUTER_SYS = () => BRIEF() + ROUTER_POLICY() + '\nTASK: classify the user message. Reply with ONE JSON object only, no other text:\n{"scope":"page|general","need":"task|analysis|both|chat","tab":"","entity":"","tools":[["tool",{args}]],"ask":""}\nscope=page: about the user\'s own saved data/pages. scope=general: only world knowledge is needed.\nneed=task: create/edit/copy/delete/complete something. need=analysis: read, total, compare or review saved data. need=both: a task AND an analysis. need=chat: just talking.\n' +
     'EXAMPLES\nUser: spent 250 on lunch\n{"scope":"page","need":"task","tab":"money","entity":"money","tools":[],"ask":""}\nUser: how much did I spend on food this month\n{"scope":"page","need":"analysis","tab":"money","entity":"money","tools":[["records",{"entity":"money","query":"food"}],["summary",{"tab":"money"}]],"ask":""}\nUser: what is a stop loss\n{"scope":"general","need":"chat","tab":"","entity":"","tools":[],"ask":""}\nUser: add a task call mom and show my pending tasks\n{"scope":"page","need":"both","tab":"daily","entity":"task","tools":[["records",{"entity":"task","query":"pending"}]],"ask":""}\nUser: change it\n{"scope":"page","need":"task","tab":"","entity":"","tools":[],"ask":"Which item do you want to change?"}';
   const sysGuess = K => ({ scope: K.data ? 'page' : 'general', need: K.kind === 'action' ? 'task' : K.kind === 'general' ? 'chat' : 'analysis', tab: K.tab || '', entity: K.ek || '', kind: K.kind });
   const fmtG = x => x ? `scope=${x.scope} · need=${x.need}` + (x.tab ? ' · tab=' + x.tab : '') + (x.entity ? ' · item=' + x.entity : '') + (x.ask ? '\nasks: ' + x.ask : '') + (x.tools && x.tools.length ? '\ntools: ' + x.tools.map(t => t[0]).join(', ') : '') : '(no usable answer)';
@@ -14349,7 +14521,7 @@ const MCP = (() => {
     return { scope, need, tab, entity, tools, ask: String(o.ask || '').trim().slice(0, 200) };
   }
   function decide(S, M, q) {
-    if (!M) return { scope: S.scope, need: S.need, tab: S.tab, entity: S.entity, tools: [], why: 'Gemma gave no usable answer → using the system guess' };
+    if (!M) return { scope: S.scope, need: S.need, tab: S.tab, entity: S.entity, tools: [], why: 'no model guess available → using the rules guess' };
     const tab = M.tab || S.tab, entity = M.entity || S.entity;
     if (S.scope === M.scope && S.need === M.need) return { scope: M.scope, need: M.need, tab, entity, tools: M.tools, ask: M.ask, why: 'both agree' };
     const page = (S.scope === 'page' && (S.tab || S.entity)) || (M.scope === 'page' && (M.tab || M.entity));
@@ -14362,9 +14534,18 @@ const MCP = (() => {
   async function agent(q, mode, K0) {
     const card = agentCard('Agent · understanding your message'), K = K0 || mcpClassify(q), S = sysGuess(K), t0 = Date.now();
     card.step('System guess (rules + keywords)').ok(fmtG(S));
-    const s2 = card.step('Gemma guess (knows my tools + tabs)'); let M = null, raw = '';
-    try { raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 230); M = cleanGuess(parseJSONLoose(raw)); } catch (e) {}
-    if (M) s2.ok(fmtG(M)); else s2.fail('(could not read a JSON answer)\n' + String(raw || '').slice(0, 300));
+    let Dm = null;                                                                          // Decision Maker (EmbeddingGemma, single forward pass, calibrated)
+    if (BRAIN.dmReady()) { const sd = card.step('Decision Maker (EmbeddingGemma · no decoding)'); try { Dm = await BRAIN.dmGuess(q); sd.ok(fmtG(Dm) + `\nconfidence ${Math.round(Dm.conf * 100)}%`); } catch (e) { sd.fail(String(e.message || e).slice(0, 160)); } }
+    const sure = !BRAIN.aiFirst() && Dm && Dm.conf >= .6 && Dm.scope === S.scope && Dm.need === S.need;       // rules and Decision Maker agree with high confidence → no need to spend a Gemma generation
+    let M = Dm, raw = '';
+    if (!sure && (BRAIN.prof().gemmaRouter || BRAIN.aiFirst())) {
+      const s2 = card.step('Gemma guess (knows my tools + tabs)'); let G = null;
+      try { raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 320); G = cleanGuess(parseJSONLoose(raw)) || cleanGuess(lineGuess(raw));
+        if (!G) { raw = await callModel(ROUTER_SYS_LINES(), 'User: ' + q.slice(0, 400) + '\nscope:', false, 90); G = cleanGuess(lineGuess('scope:' + raw)); } } catch (e) {}
+      if (G) s2.ok(fmtG(G)); else s2.fail('(could not read a JSON answer)\n' + String(raw || '').slice(0, 300));
+      M = G && (!Dm || Dm.conf < .5) ? G : (Dm || G);
+    } else if (sure) card.step('Gemma router skipped').ok('rules and Decision Maker already agree (' + Math.round(Dm.conf * 100) + '%) → saves a model call');
+    else if (!Dm) card.step('Small-model mode (270M)').ok('Gemma is not asked to classify; rules decide' + (BRAIN.embReady() ? '' : ' (load the Decision Maker for better routing)'));
     const D = decide(S, M, q);
     card.step('Compare + decide').ok(`${D.why}\n→ scope=${D.scope} · need=${D.need}` + (D.tab ? ' · tab=' + D.tab : '') + (D.entity ? ' · item=' + D.entity : ''));
     if (D.ask && D.scope === 'page' && !D.tab && !D.entity && S.need !== 'chat') {            // Gemma is unsure and nothing concrete was found: ask, then the chat continues
@@ -14372,13 +14553,59 @@ const MCP = (() => {
     if (D.scope === 'general') { return ask(q, mode, { kind: S.kind === 'mentor' ? 'mentor' : 'general', data: false, ek: null, tab: null }, { card }); }
     const Ka = { kind: S.kind === 'analysis' || S.kind === 'mentor' ? S.kind : 'read', data: true, ek: D.entity || null, tab: D.tab || null };
     const Kt = { kind: 'action', data: true, ek: D.entity || null, tab: D.tab || null };
-    const pre = []; D.tools.forEach(([n, a]) => { const st = card.step('Reading ' + lbl(n, a)), t = run(n, a); if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); } });
+    const pre = [];
+    if (D.scope === 'page' && D.need !== 'task') {                                         // 🧠 meaning-based context: only the few most relevant saved items go to the model
+      const sr = card.step('Finding relevant saved items (' + (BRAIN.embReady() ? 'meaning + keywords' : 'keywords') + ')');
+      try { const rr = await BRAIN.retrieve(q, { entity: D.entity || '', tab: D.tab || '' }); if (rr.n) { sr.ok(`${rr.n} of ${rr.total} items · ${rr.mode}${rr.pending ? ' · ' + rr.pending + ' not embedded yet' : ''}\n` + rr.text); pre.push({ n: 'recall', a: { query: q }, t: rr.text }); } else sr.ok('nothing close enough'); } catch (e) { sr.fail(String(e.message || e).slice(0, 120)); }
+    }
+    D.tools.forEach(([n, a]) => { const st = card.step('Reading ' + lbl(n, a)), t = run(n, a); if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); } });
     if (D.need === 'task') { const r = await act(q, Kt, { card }); if (r !== false) return r; return ask(q, mode, Ka, { card }); }
     if (D.need === 'both') { await ask(q, mode, Ka, { card, pre }); return act(q, Kt, {}); }
     return ask(q, mode, Ka, { card, pre });
   }
+
+  /* ===================== SELF-CHECK: see for yourself what the AI knows about every tab ===================== */
+  const tok4 = t => Math.ceil(String(t || '').length / 4), bad = t => /^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(String(t));
+  const safe = (n, a) => { try { return String(run(n, a)); } catch (e) { return 'Tool error: ' + e.message; } };
+  async function selfTest(only) {
+    const keys = Object.keys(TABS).filter(k => !only || k === (TABS[only] ? only : findTabIn(only))); if (!keys.length) return say('I do not know a tab called "' + only + '". Type "check" to test all tabs.', 'sys');
+    const tier = BRAIN.tier(), budget = tier === 'mid' ? 700 : 380, rows = []; let okN = 0, route = 0, routeN = 0;
+    for (const k of keys) {
+      const ents = Object.keys(ENT).filter(e => ENT[e].tab === k), label = tabLabel(k), shared = tabOk(k);
+      const guide = safe('tab_info', { tab: k }), summ = shared ? safe('summary', { tab: k }) : 'BLOCKED: not shared', sch = ents.length ? safe('schema', { entity: ents[0] }) : '';
+      const items = ents.reduce((n, e) => { try { return n + (eGet(ENT[e]) || []).length; } catch (x) { return n; } }, 0), docsN = BRAIN.count(k);
+      const c = { guide: !bad(guide) && guide.length > 40, schema: !ents.length ? null : (!bad(sch) && sch.length > 20), shared, summary: shared && !bad(summ) && summ.length > 15 };
+      const big = tok4(summ) > budget;
+      /* routing: would the app send "how is my <tab>" to this tab's data, and "add <item>" to this tab's form? */
+      const qa = 'how is my ' + label.replace(/^[^\p{L}]+/u, '') + ' going', Ka = mcpClassify(qa), ra = Ka.data && (Ka.tab === k || ents.includes(Ka.ek));
+      let rt = null, Kt = null; if (ents.length) { Kt = mcpClassify('add ' + ENT[ents[0]].n + ' test'); rt = Kt.kind === 'action' && ents.includes(Kt.ek); }
+      routeN += 1 + (ents.length ? 1 : 0); route += (ra ? 1 : 0) + (rt ? 1 : 0);
+      const full = c.guide && c.summary && c.schema !== false && ra && rt !== false; if (full) okN++;
+      rows.push({ k, label, ents, c, big, ra, rt, Ka, Kt, items, docsN, summ, guide, qa, tk: tok4(summ) });
+    }
+    const dot = v => v === null ? '–' : v ? '✅' : '❌', tools = Object.entries(T).filter(([n, t]) => t.g !== 'act'), on = tools.filter(([n]) => toolOn(n)).length;
+    const head = `<b>🧪 Self-check · ${okN}/${rows.length} tab${rows.length > 1 ? 's' : ''} fully understood</b><br><small>Model tier: ${tier === 'mid' ? 'medium' : 'small (270M)'} · data budget ≈ ${budget} tokens per tab · routing ${route}/${routeN} sample sentences · read tools ${on}/${tools.length} on · route mode: ${esc(cfg.route)}</small>`;
+    const tbl = `<div style="overflow-x:auto;margin:6px 0"><table style="border-collapse:collapse;font-size:11px;min-width:100%"><tr style="text-align:left;color:var(--text3)"><th>Tab</th><th>Guide</th><th>Form</th><th>Shared</th><th>Data → AI</th><th>Items</th><th>Asks</th><th>Adds</th></tr>` +
+      rows.map(r => `<tr style="border-top:1px solid var(--border)"><td style="padding:3px 6px 3px 0"><details><summary style="cursor:pointer"><b>${esc(r.label)}</b></summary><div style="max-width:560px"><pre style="white-space:pre-wrap;margin:4px 0;font-size:10.5px;max-height:220px;overflow:auto">${esc('WHAT THE AI READS FOR THIS TAB (' + r.tk + ' tokens):\n' + r.summ.slice(0, 1400) + '\n\nAPP GUIDE:\n' + r.guide.slice(0, 700) + '\n\nSAMPLE "' + r.qa + '" → ' + JSON.stringify({ kind: r.Ka.kind, tab: r.Ka.tab || '', item: r.Ka.ek || '' }) + (r.Kt ? '\nSAMPLE "add ' + ENT[r.ents[0]].n + ' test" → ' + JSON.stringify({ kind: r.Kt.kind, item: r.Kt.ek || '' }) : '') + '\nsearchable items: ' + r.docsN)}</pre></div></details></td><td>${dot(r.c.guide)}</td><td>${dot(r.c.schema)}</td><td>${r.c.shared ? '✅' : '🔒'}</td><td>${r.c.summary ? (r.big ? '⚠️ ' : '✅ ') + r.tk + ' tk' : '❌'}</td><td>${r.items}</td><td>${dot(r.ra)}</td><td>${dot(r.rt)}</td></tr>`).join('') + '</table></div>';
+    const fixes = []; rows.forEach(r => { if (!r.c.guide) fixes.push(`${r.label}: no app guide text`); if (r.c.schema === false) fixes.push(`${r.label}: form fields could not be read`); if (!r.c.shared) fixes.push(`${r.label}: not shared with the AI (🔧 MCP settings)`); else if (!r.c.summary) fixes.push(`${r.label}: data summary is empty or failed`); if (r.big) fixes.push(`${r.label}: data summary is ${r.tk} tokens, over the ${budget}-token budget → the AI only sees the newest part`); if (!r.ra) fixes.push(`${r.label}: "${r.qa}" is routed to ${r.Ka.data ? 'tab ' + (r.Ka.tab || r.Ka.ek || '?') : 'a general answer'}, not this tab`); if (r.rt === false) fixes.push(`${r.label}: "add ${ENT[r.ents[0]].n} test" is not recognised as an add request (${r.Kt.kind})`); });
+    const foot = (fixes.length ? '<b>To fix</b><br>' + fixes.slice(0, 14).map(x => '• ' + esc(x)).join('<br>') + (fixes.length > 14 ? `<br>…and ${fixes.length - 14} more` : '') : '<b>No problems found in the rules, tools and data access.</b>') +
+      `<br><small>${esc(BRAIN.status()).replace(/\n/g, '<br>')}<br>Tap a tab name to see exactly what the AI reads. Try <b>dryrun spent 250 on lunch</b> to see every step for one sentence without calling the model.</small>`;
+    const d = bubble('', 'ai', 'sys'); d.body.innerHTML = head + tbl + foot; return true;
+  }
+  /* dry run: shows the whole pipeline for one sentence (no model call, nothing saved) */
+  async function dryRun(q) {
+    const K = mcpClassify(q), S = sysGuess(K), D = decide(S, null, q), L = [];
+    L.push(`1) System guess: ${fmtG(S).replace(/\n/g, ' · ')}`);
+    L.push(`2) Decision (rules only here; with a model loaded the Decision Maker / Gemma are added and compared): scope=${D.scope} · need=${D.need}${D.tab ? ' · tab=' + D.tab : ''}${D.entity ? ' · item=' + D.entity : ''}`);
+    if (D.scope === 'general') L.push('3) General question: no app data is sent, only your words go to Gemma.');
+    else {
+      if (D.need !== 'task') { const st = starters({ kind: S.kind === 'analysis' || S.kind === 'mentor' ? S.kind : 'read', data: true, ek: D.entity || null, tab: D.tab || null }, q); L.push('3) Tools it would run first: ' + (st.map(([n, a]) => n + ' ' + JSON.stringify(a)).join(' → ') || '(none, Gemma chooses with CALL)')); const rr = await BRAIN.retrieve(q, { entity: D.entity || '', tab: D.tab || '' }); L.push(`4) Most relevant saved items (${rr.mode}, ${rr.n} of ${rr.total}):\n` + (rr.text || '(nothing close)')); }
+      if (D.need !== 'analysis') { const E = ENT[D.entity || '']; if (!E) L.push('3) Task: item kind unknown → the AI or the app asks you which item.'); else { let rf = {}; try { rf = extract(E, q, {}); if (E === ENT.money) rf = { ...rf, ...moneyParse(q) }; } catch (e) {} const req = E.f.filter(f => f.req).map(f => f.k), miss = req.filter(k => rf[k] === undefined || rf[k] === ''); L.push(`5) System hints read from your words: ${JSON.stringify(rf)}\n   required: ${req.join(', ')} · ${BRAIN.aiFirst() ? 'AI-first: Gemma fills the form with these hints, then the system verifies and corrects' : (miss.length ? 'missing: ' + miss.join(', ') + ' → Gemma is asked' : 'all found → Gemma is skipped (AI-first is off)')}`); } }
+    }
+    const d = bubble('', 'ai', 'sys'); d.body.innerHTML = '<b>🧪 Dry run</b> · <i>' + esc(q) + '</i><pre style="white-space:pre-wrap;font-size:11px;margin:6px 0">' + esc(L.join('\n')) + '</pre>'; return true;
+  }
   const meta = () => Object.entries(T).map(([n, t]) => ({ n, ...t }));
-  return { agent, ask, act, manifest, run, tools: T, meta, lbl, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
+  return { selfTest, dryRun, agent, ask, act, manifest, run, tools: T, meta, lbl, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
 })();
 
 /* ---------- slash commands + autocomplete ---------- */
@@ -14415,6 +14642,8 @@ async function handle(text, opt) {
   if (form && !/^\//.test(text) && agent(text)) return;                                   // a typed answer to a follow-up question (so yes / ok never re-runs the last request)
   if (!opt?.again && YES.test(l) && lastReq) return handle(lastReq, { again: true });          // "do it" with nothing waiting: run my last request
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
+  { const cm = l.match(/^(?:self ?-?check|check(?: all)?(?: tabs?)?|audit|what do you know(?: about (.+))?)$/) || l.match(/^(?:self ?-?check|check|audit)\s+(?:tab\s+)?([a-z ]{3,24})$/); if (cm) return MCP.selfTest(cm[1] || ''); }
+  { const dm = text.match(/^\/?dry ?run\b[:,]?\s*([\s\S]+)$/i); if (dm) return MCP.dryRun(dm[1].trim()); }
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
   { const mm = text.match(/^mcp\b[,:]?\s*([\s\S]*)$/i); if (mm) return mcpRun(mm[1]); }
   if (/^(tools|show tools|tool list)$/.test(l)) return openMcp();
@@ -14715,6 +14944,17 @@ function ui() {
    <div class="llai-set-body">
    <div id="llAiCache" class="llai-info">Checking model cache…</div>
    <div id="llAiCtx2" class="llai-ctx big" title="Context"><span class="cl">Context</span><div class="cb"><div></div></div><span class="ct">0/0</span></div><div id="llAiCtxInfo" class="llai-info"></div>
+   <div class="llai-info" id="llAiBrain"><b>🧬 Embedding + Decision Maker</b> (search by meaning · smart routing)
+     <label style="display:flex;gap:6px;align-items:flex-start;margin:6px 0"><input type="checkbox" id="llAiAIF" checked> <span>🤖 <b>AI-first</b>: Gemma reads every message and fills every field. The app only gives hints, verifies against your words and corrects. (Off = rules skip the model when they are sure.)</span></label>
+     <pre id="llAiBrainSt" style="white-space:pre-wrap;margin:6px 0;font-size:11px"></pre>
+     <div style="display:flex;flex-wrap:wrap;gap:6px">
+       <button type="button" class="llai-bb" data-a="emb-hf">⬇️ Embedding (Hugging Face)</button>
+       <button type="button" class="llai-bb" data-a="emb-file">📁 Embedding (file)</button>
+       <button type="button" class="llai-bb" data-a="dm-hf">⬇️ Decision Maker (Hugging Face)</button>
+       <button type="button" class="llai-bb" data-a="dm-file">📁 Decision Maker (file)</button>
+       <button type="button" class="llai-bb" data-a="warm">🔄 Re-index my data</button>
+       <button type="button" class="llai-bb" data-a="selftest">🧪 Check every tab</button>
+     </div></div>
    <label><input type="checkbox" id="llAiSpeak"> Speak replies</label><label><input type="checkbox" id="llAiConf"> Confirm before changes</label>
    <label><input type="checkbox" id="llAiHands"> Hands-free (keep listening after each reply)</label>
    <label>Voice language <input type="text" id="llAiLang"></label>
@@ -15224,6 +15464,23 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   });
   el.addEventListener('dblclick',function(e){ e.preventDefault(); });
   el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); el.click(); } });
+})();
+</script>
+<script>
+/* ⚙️ settings buttons for the embedding + Decision Maker models (uses window.LLBRAIN created by the AI module) */
+(function(){
+  function pick(cb){ var i=document.createElement('input'); i.type='file'; i.accept='.litertlm,.tflite,.task'; i.onchange=function(){ if(i.files[0]) cb(i.files[0]); }; i.click(); }
+  function paint(){ var c=document.getElementById('llAiAIF'); if(c&&!c.dataset.i){ c.dataset.i=1; try{ c.checked=localStorage.getItem('llb_aif')!=='0'; }catch(x){} } var el=document.getElementById('llAiBrainSt'); if(el&&window.LLBRAIN) el.textContent=LLBRAIN.status(); }
+  setInterval(paint,1500);
+  document.addEventListener('change',function(e){ if(e.target&&e.target.id==='llAiAIF'){ try{ localStorage.setItem('llb_aif', e.target.checked?'1':'0'); }catch(x){} } });
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.llai-bb'); if(!b||!window.LLBRAIN) return; var a=b.dataset.a, B=LLBRAIN;
+    if(a==='emb-hf') B.loadEmb(); else if(a==='dm-hf') B.loadDM(B.HF);
+    else if(a==='emb-file') pick(function(f){B.loadEmb(f);}); else if(a==='dm-file') pick(function(f){B.loadDM(f);});
+    else if(a==='warm') B.warm();
+    else if(a==='selftest') { var t=document.getElementById('llAiTxt'); if(t){ t.value='check'; t.dispatchEvent(new Event('input')); } var sb=document.getElementById('llAiGo'); if(sb) sb.click(); }
+    setTimeout(paint,200);
+  });
 })();
 </script>
 </body>
