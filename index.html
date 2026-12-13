@@ -2393,6 +2393,89 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 #llAi .llai-agent .st pre{max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;overflow-x:hidden}
 #llAi .llai-plan .r{flex-wrap:wrap;overflow-wrap:anywhere}
 </style>
+<style id="llai-colors">
+body:not(.ll-plain) #llAi .llai-agent .sh b::before{display:inline-block;margin-right:6px;padding:0 6px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.4px;vertical-align:1px;color:#0b0f1a}
+body:not(.ll-plain) #llAi .st.k-mcp{box-shadow:inset 3px 0 0 #14b8a6}body:not(.ll-plain) #llAi .st.k-mcp .sh b{color:#2dd4bf}body:not(.ll-plain) #llAi .st.k-mcp .sh b::before{content:'🔧 MCP TOOL';background:#14b8a6}
+body:not(.ll-plain) #llAi .st.k-ai{box-shadow:inset 3px 0 0 #a78bfa}body:not(.ll-plain) #llAi .st.k-ai .sh b{color:#c4b5fd}body:not(.ll-plain) #llAi .st.k-ai .sh b::before{content:'🤖 AI CHAT';background:#a78bfa}
+body:not(.ll-plain) #llAi .st.k-sample{box-shadow:inset 3px 0 0 #f59e0b}body:not(.ll-plain) #llAi .st.k-sample .sh b{color:#fbbf24}body:not(.ll-plain) #llAi .st.k-sample .sh b::before{content:'📄 SAMPLE JSON';background:#f59e0b}
+body:not(.ll-plain) #llAi .st.k-sys{box-shadow:inset 3px 0 0 #38bdf8}body:not(.ll-plain) #llAi .st.k-sys .sh b{color:#7dd3fc}body:not(.ll-plain) #llAi .st.k-sys .sh b::before{content:'⚙️ SYSTEM';background:#38bdf8}
+body:not(.ll-plain) #llAi .llai-plan .r.s-you em{color:#4ade80;font-weight:600}
+body:not(.ll-plain) #llAi .llai-plan .r.s-ai em{color:#c4b5fd;font-weight:600}
+body:not(.ll-plain) #llAi .llai-plan .r.s-sys em{color:#38bdf8;font-weight:600}
+body:not(.ll-plain) #llAi .llai-plan .r.need em{color:#f87171}
+body:not(.ll-plain) #llAi .llai-plan .lg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:10.5px;font-weight:700}
+body:not(.ll-plain) #llAi .llai-plan .lg .s-you{color:#4ade80}body:not(.ll-plain) #llAi .llai-plan .lg .s-ai{color:#c4b5fd}body:not(.ll-plain) #llAi .llai-plan .lg .s-sys{color:#38bdf8}
+body.ll-plain #llAi .llai-plan .lg{display:none}
+</style>
+<style id="llai-health">
+#llAiHealthBtn{flex:0 0 auto;height:38px;padding:0 12px;border-radius:12px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap;background:linear-gradient(135deg,rgba(34,197,94,.25),rgba(20,184,166,.2));border:1px solid rgba(34,197,94,.5)}
+body.ll-kb #llAi #llAiHealthBtn{height:34px}
+#llHealth .hent{border:1px solid var(--border);border-radius:12px;background:var(--bg);overflow:hidden}
+#llHealth .hent>summary{padding:9px 12px;cursor:pointer;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+#llHealth .hent small{color:var(--text3)}
+#llHealth .hcol{border-top:1px solid var(--border)}
+#llHealth .hcol>summary,#llHealth .hcol.ok1{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:12px;cursor:pointer;flex-wrap:wrap}
+#llHealth .hcol.ok1{cursor:default;opacity:.7}
+#llHealth .hn{flex:0 0 110px;min-width:0;overflow-wrap:anywhere;font-weight:600}.hn i{color:#f87171;font-style:normal;margin-left:2px}.hn em{font-style:normal;font-size:9px;color:var(--text3);border:1px solid var(--border);border-radius:99px;padding:0 5px}
+#llHealth .hbar{flex:1 1 60px;height:7px;background:var(--bg3);border-radius:99px;overflow:hidden}#llHealth .hbar span{display:block;height:100%}
+#llHealth .hbar .g{background:#22c55e}#llHealth .hbar .y{background:#f59e0b}#llHealth .hbar .r{background:#ef4444}
+#llHealth .hc{flex:0 0 auto;color:var(--text2);font-size:11px}
+#llHealth .hs{flex:0 0 100%;font-size:10.5px;color:#fbbf24}
+#llHealth .hrow{display:grid;grid-template-columns:1fr auto auto auto auto;gap:6px;padding:6px 12px;border-top:1px dashed var(--border);align-items:center}
+#llHealth .hrow .hl{grid-column:1/-1;font-size:12px;color:var(--text2);overflow-wrap:anywhere}
+#llHealth .hrow input,#llHealth .hrow select{grid-column:1;min-width:0;width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 8px;color:var(--text);font-size:13px}
+#llHealth [data-src=you]{color:#4ade80!important}#llHealth [data-src=ai]{color:#c4b5fd!important;border-color:#a78bfa!important}#llHealth [data-src=sys]{color:#38bdf8!important;border-color:#38bdf8!important}
+#llHealth .hb{height:32px;min-width:32px;padding:0 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer;font-size:12px}
+#llHealth .hb.ok{border-color:#22c55e}#llHealth .hb.ai{border-color:#a78bfa}#llHealth .hb.sy{border-color:#38bdf8}#llHealth .hb.go{align-self:flex-start;font-weight:700;padding:0 12px;border-color:#14b8a6}
+#llHealth .hmsg{grid-column:1/-1;padding:4px 12px;font-size:11px;color:var(--text3);overflow-wrap:anywhere}
+#llHealth .hcard{border:1px solid #14b8a6;border-radius:12px;padding:8px 0;background:var(--bg)}#llHealth .hcard .hq{padding:0 12px;font-weight:700;font-size:14px}#llHealth .hcard small{padding:0 12px;color:var(--text3)}
+#llAiColorBtn{flex:0 0 auto;height:38px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap;background:linear-gradient(135deg,rgba(168,85,247,.25),rgba(56,189,248,.2));border:1px solid rgba(168,85,247,.5)}
+#llAiColorBtn.off{background:var(--bg3);border-color:var(--border);color:var(--text2)}
+body.ll-kb #llAi #llAiColorBtn{height:34px}
+</style>
+<style id="llai-toolbar">
+/* ONE row: [Quick | Normal | Deep]  [🔧 MCP · n/n]  [🩺]  [🎨] */
+#llAi .llai-mr{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;padding:8px 12px 6px}
+#llAi .llai-mr .llai-modes{display:flex;flex:1 1 0;min-width:0;margin:0;gap:2px}
+#llAi .llai-mr .llai-modes button{flex:1 1 0;min-width:0;height:30px;padding:0 4px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#llAi .llai-mr #llAiMcpBtn{flex:0 1 auto;min-width:0;height:auto;min-height:36px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:700;color:var(--text);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(135deg,rgba(139,92,246,.28),rgba(59,130,246,.22));border:1px solid rgba(139,92,246,.55)}
+#llAi .llai-mr #llAiMcpBtn.off{background:var(--bg3);border-color:var(--border);color:var(--text2)}
+#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{flex:0 0 36px;width:36px;height:auto;min-height:36px;padding:0;border-radius:10px;font-size:15px;line-height:1;color:var(--text);background:var(--bg3);border:1px solid var(--border);box-shadow:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:border-color .15s}
+#llAi .llai-mr #llAiHealthBtn:hover,#llAi .llai-mr #llAiColorBtn:hover{border-color:var(--text3)}
+#llAi .llai-mr #llAiColorBtn.off{opacity:.45;filter:grayscale(1)}
+body.ll-kb #llAi .llai-mr .llai-modes button{height:26px}
+body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{min-height:32px}
+@media (max-width:420px){#llAi .llai-mr{padding:6px 8px 4px;gap:4px}#llAi .llai-mr .llai-modes button{font-size:11px;padding:0 2px}#llAi .llai-mr #llAiMcpBtn{padding:0 7px;font-size:11px}#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{flex-basis:32px;width:32px}}
+</style>
+<style id="llai-align">
+/* 1) toolbar: every control in the row has exactly the same height */
+#llAi .llai-mr{--tbh:36px;align-items:center}
+#llAi .llai-mr .llai-modes{height:var(--tbh);box-sizing:border-box;align-items:stretch}
+#llAi .llai-mr .llai-modes button{height:auto;line-height:1}
+#llAi .llai-mr #llAiMcpBtn,#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{height:var(--tbh);min-height:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}
+body.ll-kb #llAi .llai-mr{--tbh:32px}
+body.ll-kb #llAi .llai-mr .llai-modes button,body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{height:auto;min-height:0}
+body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{height:var(--tbh)}
+@media (max-width:420px){#llAi .llai-mr{--tbh:34px;gap:4px;padding:6px 8px 4px}#llAi .llai-mr .llai-modes button{font-size:10.5px;padding:0 3px;gap:2px}#llAi .llai-mr #llAiMcpBtn{padding:0 8px}}
+@media (max-width:400px){#llAi .llai-mr #llAiMcpBtn .mw{display:none}}
+/* 2) jump-to-latest button: small, quiet, glassy */
+#llAi #llAiDown{width:28px;height:28px;right:12px;font-size:13px;line-height:1;background:rgba(24,27,38,.82);color:var(--text2);border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:.92;transition:opacity .15s,border-color .15s}
+#llAi #llAiDown:hover,#llAi #llAiDown:active{opacity:1;color:var(--text);border-color:var(--text3)}
+/* 3) agent / system cards: one clean left edge: tick column, then badge, title, preview stacked */
+#llAi .llai-agent>summary{align-items:center;gap:8px;padding:8px 12px}
+#llAi .llai-agent>summary .dot{margin-top:0}
+#llAi .llai-agent .st{grid-template-columns:20px minmax(0,1fr);column-gap:8px;padding:9px 12px;align-items:start}
+#llAi .llai-agent .st .ic{display:flex;justify-content:center;padding-top:1px;line-height:1.3}
+#llAi .llai-agent .sh{grid-template-columns:minmax(0,1fr) 14px;align-items:center;column-gap:6px;row-gap:3px}
+body:not(.ll-plain) #llAi .llai-agent .sh b{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+body:not(.ll-plain) #llAi .llai-agent .sh b::before{margin:0}
+#llAi .llai-agent .sh .chev{grid-column:2;grid-row:1;text-align:center;align-self:center}
+#llAi .llai-agent .sh .pv{grid-column:1/-1;font-size:11.5px}
+#llAi .llai-agent .st pre{margin-top:8px}
+#llAi .llai-plan{padding:12px}
+#llAi .llai-plan .ph{margin-bottom:8px}
+#llAi .llai-plan .r{grid-template-columns:20px minmax(72px,92px) minmax(0,1fr);align-items:baseline;column-gap:8px;padding:6px 0}
+</style>
 </head>
 <body>
 
@@ -14146,6 +14229,7 @@ function mcpClassify(raw) {
   return { kind, data, ek, tab };
 }
 /* live "agent activity" card: each step shows ⏳ then ✓ with the tool result inside (tap a step title bar to fold) */
+const stepKind = l => /^(Load form fields|.*sample)/i.test(l) ? 'sample' : /^(Reading |AI asked for |Finding relevant)/.test(l) ? 'mcp' : /^(Gemma|Ask the AI|Asking the AI|Missing .*AI|Small-model)/.test(l) ? 'ai' : 'sys';
 function agentCard(title) {
   const b = $('llAiLog'), d = document.createElement('details'); d.className = 'llai-agent'; d.open = true; b.querySelector('.llai-welcome')?.remove();
   const near = () => b.scrollHeight - b.scrollTop - b.clientHeight < 160, stick = () => { if (near()) b.scrollTop = b.scrollHeight; };
@@ -14157,7 +14241,7 @@ function agentCard(title) {
     title: t => { ttl.textContent = t; },
     finish: t => { dot.className = 'dot ok'; dot.textContent = '✓'; if (t) ttl.textContent = t; d.open = false; },
     step: label => { const r = document.createElement('div'), ic = document.createElement('span'), w = document.createElement('div'), hd = document.createElement('div'), bb = document.createElement('b'), pv = document.createElement('span'), ch = document.createElement('span'), pre = document.createElement('pre');
-      r.className = 'st run'; ic.className = 'ic'; ic.textContent = '⏳'; hd.className = 'sh'; bb.textContent = label; pv.className = 'pv'; ch.className = 'chev'; ch.textContent = '▸'; hd.append(bb, pv, ch); w.className = 'sw'; w.append(hd, pre); r.append(ic, w); d.appendChild(r); stick();
+      r.className = 'st run k-' + stepKind(label); ic.className = 'ic'; ic.textContent = '⏳'; hd.className = 'sh'; bb.textContent = label; pv.className = 'pv'; ch.className = 'chev'; ch.textContent = '▸'; hd.append(bb, pv, ch); w.className = 'sw'; w.append(hd, pre); r.append(ic, w); d.appendChild(r); stick();
       hd.onclick = () => { if (r.classList.contains('has')) { r.classList.toggle('open'); } };
       const fill = (t, cls, sym) => { const txt = String(t == null ? '' : t).trim(); r.classList.remove('run'); r.classList.add(cls); ic.textContent = sym; if (txt) { pre.textContent = txt.slice(0, 20000); pv.textContent = txt.split('\n')[0].slice(0, 90); r.classList.add('has'); } return txt; };
       return { ok: t => { fill(t, 'ok', '✓'); stick(); }, fail: t => { if (fill(t, 'bad', '✗')) r.classList.add('open'); stick(); } }; }
@@ -14179,6 +14263,8 @@ const MCP = (() => {
   const NOACT = () => 'Changes are never made directly: the AI proposes a plan card and you approve it.';
   const T = {
     tabs: mk('read', '🗂', 'List every tab of the app', '{}', 'tab names only', 'what tabs do you have?', {}, () => Object.keys(TABS).map(k => k + '=' + tabLabel(k)).join(', ')),
+    gaps: mk('read', '🩺', 'Which fields are empty (and which always hold one value) in each kind of item, with counts, so you can ask the user to fill them', '{"entity":"trade"}', 'counts of empty fields only', 'what is not filled in my trades?', { entity: 'trade' },
+      ({ entity }) => { const e = String(entity || '').toLowerCase(), ks = ENT[e] ? [e] : Object.keys(ENT); return ks.map(k => { const st = healthStats(k), bad = st.cols.filter(c => c.miss.length || c.same).map(c => c.l + (c.req ? '*' : '') + ' ' + (c.miss.length ? c.miss.length + '/' + st.n + ' empty' : 'always ' + c.same)); return k + ' (' + st.n + ' items): ' + (st.n ? bad.join(', ') || 'all filled' : 'none saved'); }).join('\n').slice(0, 1600) + '\nThe user can open the 🩺 Data panel to fill gaps.'; }),
     tab_info: mk('read', '📖', 'What a tab is, its fields, and how to create / edit / copy / delete there', '{"tab":"money"}', 'the built-in app guide (no personal data)', 'explain the Money tab', { tab: 'money' },
       ({ tab }) => { const t = nTab(tab), m = APPMAP[t]; return `${tabLabel(t)} tab (${pagePath(t)})` + (m ? `. ${m.w} Create: ${m.c} Edit: ${m.e || '-'} Copy: ${m.x || '-'} Delete: ${m.d || '-'}` : '. ' + aboutTab(t)); }),
     entities: mk('read', '🧩', 'Kinds of items (task, goal, trade…), their tab and how many are saved', '{}', 'item counts only', 'what kinds of items can I save?', {},
@@ -14257,7 +14343,7 @@ const MCP = (() => {
     if (!out.length) out.push(['summary', { tab: activeTab() }]);
     return out.filter(([n]) => toolOn(n)).slice(0, 3);
   }
-  const LBL = { tabs: 'List of tabs', tab_info: 'Tab guide', schema: 'Form fields', records: 'Saved items', summary: 'Tab summary', week: 'Last 7 days vs previous 7', how_to: 'App guide', facts: 'Remembered facts', recall: 'Search by meaning' };
+  const LBL = { tabs: 'List of tabs', tab_info: 'Tab guide', schema: 'Form fields', records: 'Saved items', summary: 'Tab summary', week: 'Last 7 days vs previous 7', how_to: 'App guide', facts: 'Remembered facts', recall: 'Search by meaning', gaps: 'Empty fields' };
   const lbl = (n, a) => (LBL[n] || n) + (a && a.tab ? ' · ' + tabLabel(nTab(a.tab)) : a && a.entity ? ' · ' + nEnt(a.entity) : '');
   const FORMAT = '\nFORMAT: line 1 = a one-line verdict. Then "Going well:" and "Fix this week:" using the FINDINGS. Then "Next steps:" with 3 short actions. Use only the numbers given.';
   async function ask(q, mode, K, ctx) {
@@ -14308,7 +14394,7 @@ const MCP = (() => {
   }
   function planCard(title, rows, foot, src) {
     const d = bubble('', 'ai', src || 'ai'); d.classList.add('llai-plan');
-    d.body.innerHTML = `<div class="ph">${esc(title)} <span class="bd">needs your approval</span></div>` + rows.map(r => `<div class="r ${r.c}"><span>${r.i}</span><b>${esc(r.k)}</b><em>${esc(r.v)}</em></div>`).join('') + `<div class="pf">${esc(foot)}</div>`; return d;
+    d.body.innerHTML = `<div class="ph">${esc(title)} <span class="bd">needs your approval</span></div>` + rows.map(r => `<div class="r ${r.c} s-${r.s || ''}"><span>${r.i}</span><b>${esc(r.k)}</b><em>${esc(r.v)}</em></div>`).join('') + `<div class="lg"><span class="s-you">■ you said</span><span class="s-ai">■ AI filled</span><span class="s-sys">■ system filled / fixed</span></div><div class="pf">${esc(foot)}</div>`; return d;
   }
   /* returns true when handled (plan shown / asked), false when the caller should treat it as a normal question */
   async function act(raw, K0, ctx) {
@@ -14328,7 +14414,7 @@ const MCP = (() => {
     const sys = `You are the Life Ledger action planner. Today is ${addDays(0)}. ` + (js
       ? `Reply with ONE JSON object only: {"action":"add|edit|delete|copy|complete","entity":"${ek}","target":"existing item name (not for add)","fields":{only the listed keys}}.`
       : `Reply in plain lines: Action (add, edit, delete, copy or complete), Item: ${ek}, Target (existing item name, not for add), then "Label: value" lines using only these labels: ${E.f.map(f => f.l).join(', ')}.`)
-      + ` Use the user's own words for titles and names. Never invent dates, amounts or names: leave a field out if the user did not say it.\n${pack}`;
+      + ` Use the user's own words for titles and names. The user's own words are final: copy their values exactly. Never guess required details (amount, date, name) the user did not say: leave them out so the app asks. Optional free-text fields (notes, description, details) are yours: write one short helpful line from the user's message.\n${pack}`;
     const parse = o => js ? (parseJSONLoose(o) || parseLines(o)) : (parseLines(String(o).split(/\n\s*User:/)[0]) || parseJSONLoose(o));
     /* AI-FIRST: Gemma fills the form (AI generated). The app only (1) hints what it can read in your message, (2) verifies every value against your words, (3) corrects or fills what Gemma got wrong or missed, and says so. */
     let rf = {}; if (A === 'add') { try { rf = extract(E, text, {}); if (E === ENT.money) rf = { ...rf, ...moneyParse(text), ...(rf.mode ? { mode: rf.mode } : {}) }; } catch (e) {} }
@@ -14370,11 +14456,12 @@ const MCP = (() => {
       }
     }
     v.dropped = (v.dropped || []).filter(k => v.fields[k] === undefined);
-    const rows = []; if (v.target) rows.push({ i: '🎯', c: 'ok', k: 'Item', v: v.target });
-    Object.entries(v.fields).forEach(([k, x]) => { const f = E2.f.find(y => y.k === k); rows.push({ i: src[k] === 'ai' ? '🤖' : src[k] ? '🛠' : '✔', c: 'ok', k: f.l, v: String(fmtV(f, x)) + (src[k] === 'fix' ? ' (system-corrected)' : src[k] === 'sys' ? ' (system-filled)' : '') }); });
+    const rows = []; const saidIn = x => { const t = text.toLowerCase(), q = String(x).toLowerCase().trim(); return !!q && (t.includes(q) || (!isNaN(+q) && new RegExp('(^|[^\\d.])' + (+q) + '(?![\\d])').test(t))); };
+    if (v.target) rows.push({ s: 'you', i: '🎯', c: 'ok', k: 'Item', v: v.target });
+    Object.entries(v.fields).forEach(([k, x]) => { const f = E2.f.find(y => y.k === k); const sc = src[k] === 'sys' || src[k] === 'fix' ? 'sys' : (saidIn(x) ? 'you' : 'ai'); rows.push({ s: sc, i: { you: '✔', ai: '🤖', sys: '🛠' }[sc], c: 'ok', k: f.l, v: String(fmtV(f, x)) + (src[k] === 'fix' ? ' (system-corrected)' : src[k] === 'sys' ? ' (system-filled)' : '') }); });
     (v.dropped || []).forEach(k => rows.push({ i: '⚠', c: 'warn', k: String(k), v: 'not found in your message, ignored' }));
     const still = v.A === 'add' ? E2.f.filter(f => f.req && v.fields[f.k] === undefined) : []; still.forEach(f => rows.push({ i: '❓', c: 'need', k: f.l, v: 'I will ask you' }));
-    card.step('System check against your message').ok(rows.map(r => `${r.i} ${r.k}: ${r.v}`).join('\n') + (notes.length ? '\n' + notes.join('\n') : '') + '\n🤖 = filled by the AI and confirmed in your words · 🛠 = system filled or corrected' || 'Nothing to check: I will ask you the details.');
+    card.step('System check against your message').ok(rows.map(r => `${r.i} ${r.k}: ${r.v}`).join('\n') + (notes.length ? '\n' + notes.join('\n') : '') + '\n✔ you said · 🤖 AI filled (notes / details it wrote) · 🛠 system filled or corrected' || 'Nothing to check: I will ask you the details.');
     card.finish(`Planned in ${Math.round((Date.now() - t0) / 1000)}s`);
     const vl = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[v.A] || v.A;
     planCard(`🧭 ${vl} ${E2.n}`, rows, `📍 ${pagePath(E2.tab)} · AI generated, system verified · nothing is saved until you approve`, usedModel ? 'ai' : 'rule');
@@ -14503,7 +14590,7 @@ const MCP = (() => {
      2) the two guesses are compared and merged (shown in the agent card)
      3) general -> Gemma answers alone | analysis -> Gemma reads the data with tools (CALL loop) | task -> checked plan card you approve | both -> analysis first, then the plan
      4) whenever something is unclear Gemma (or the planner) asks ONE short question and the chat simply continues */
-  const BRIEF = () => 'You are Life Ledger Assistant, an AI agent inside a personal planner app.\nYOU CAN: (1) answer general questions from your own knowledge; (2) read the user\'s saved data with READ TOOLS; (3) propose add / edit / copy / delete / complete, which the USER must approve (you never change data yourself).\nTABS: ' + Object.keys(TABS).map(k => k + '=' + tabLabel(k)).join(', ') + '\nITEM KINDS: ' + Object.keys(ENT).join(', ') +
+  const BRIEF = () => 'You are Life Ledger Assistant, an AI agent inside a personal planner app.\nYOU CAN: (1) answer general questions from your own knowledge; (2) read the user\'s saved data with READ TOOLS; (3) propose add / edit / copy / delete / complete, which the USER must approve (you never change data yourself).\nTABS: ' + Object.keys(TABS).map(k => k + '=' + tabLabel(k) + (BRAIN.tier() === 'mid' && APPMAP[k] ? ' (' + String(APPMAP[k].w || '').slice(0, 90) + ')' : '')).join(', ') + '\nITEM KINDS' + (BRAIN.tier() === 'mid' ? ' with fields (* = required)' : '') + ': ' + (BRAIN.tier() === 'mid' ? Object.keys(ENT).map(k => { try { return schemaLine(k); } catch (e) { return k; } }).join('; ') : Object.keys(ENT).join(', ')) +
     '\nREAD TOOLS: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + ' ' + t.d).join(' | ') + '\nRULES: never invent the user\'s data; fetch it with tools; if the request is unclear or a needed detail is missing, put ONE short question in "ask".';
   const ROUTER_POLICY = () => '\nPOLICY: first decide scope (page or general) and what is needed (task, analysis, both, chat). Pick tab and entity only when the message clearly names or implies them, else leave them "". List up to 3 read tools that would fetch the data you need (analysis or both). When you are truly unsure, keep tools empty and put ONE short question in "ask". Do not explain, output the JSON only.';
   const ROUTER_SYS_LINES = () => BRIEF() + '\nClassify the user message. Reply with exactly these 4 lines and nothing else:\nscope: page or general\nneed: task or analysis or both or chat\ntab: <tab name or empty>\nentity: <item kind or empty>';
@@ -14605,7 +14692,7 @@ const MCP = (() => {
     const d = bubble('', 'ai', 'sys'); d.body.innerHTML = '<b>🧪 Dry run</b> · <i>' + esc(q) + '</i><pre style="white-space:pre-wrap;font-size:11px;margin:6px 0">' + esc(L.join('\n')) + '</pre>'; return true;
   }
   const meta = () => Object.entries(T).map(([n, t]) => ({ n, ...t }));
-  return { selfTest, dryRun, agent, ask, act, manifest, run, tools: T, meta, lbl, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
+  return { callModel, selfTest, dryRun, agent, ask, act, manifest, run, tools: T, meta, lbl, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
 })();
 
 /* ---------- slash commands + autocomplete ---------- */
@@ -14643,6 +14730,8 @@ async function handle(text, opt) {
   if (!opt?.again && YES.test(l) && lastReq) return handle(lastReq, { again: true });          // "do it" with nothing waiting: run my last request
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
   { const cm = l.match(/^(?:self ?-?check|check(?: all)?(?: tabs?)?|audit|what do you know(?: about (.+))?)$/) || l.match(/^(?:self ?-?check|check|audit)\s+(?:tab\s+)?([a-z ]{3,24})$/); if (cm) return MCP.selfTest(cm[1] || ''); }
+  if (/^\/?(health|gaps?|data ?health|fill gaps|missing( data| fields)?)$/.test(l) || /\b(missing|empty|not (?:filled|updated)|incomplete|gaps?)\b.*\b(fields?|columns?|data|cards?)\b/.test(l)) return void openHealth();
+  { const cm2 = l.match(/^\/?(?:colou?rs?|colou?r mode)(?:\s+(on|off))?$/); if (cm2) { const on = cm2[1] ? cm2[1] === 'on' : !llColorsOn(); setLlColors(on); return say(on ? '🎨 Colour look is ON: coloured step headings (MCP tool · AI chat · sample JSON · system) and coloured field values (you · AI · system).' : '🎨 Colour look is OFF: the old plain look.', 'sys'); } }
   { const dm = text.match(/^\/?dry ?run\b[:,]?\s*([\s\S]+)$/i); if (dm) return MCP.dryRun(dm[1].trim()); }
   if (/^(help|what can you do)$/.test(l)) return say(HELP);
   { const mm = text.match(/^mcp\b[,:]?\s*([\s\S]*)$/i); if (mm) return mcpRun(mm[1]); }
@@ -14829,7 +14918,7 @@ function welcome() {
 }
 /* ---------- MCP settings panel: every tool + every tab the AI may touch, in one place ---------- */
 function mcpCount() { const m = MCP.meta(); return { on: m.filter(x => MCP.toolOn(x.n)).length, all: m.length }; }
-function updMcpBadge() { const b = $('llAiMcpBtn'); if (!b) return; const c = mcpCount(); b.textContent = MCP.master() ? `🔧 MCP · ${c.on}/${c.all}` : '🔧 MCP · off'; b.classList.toggle('off', !MCP.master()); }
+function updMcpBadge() { const b = $('llAiMcpBtn'); if (!b) return; const c = mcpCount(); b.innerHTML = MCP.master() ? `🔧 <span class="mw">MCP · </span>${c.on}/${c.all}` : '🔧 <span class="mw">MCP · </span>off'; b.classList.toggle('off', !MCP.master()); }
 function closeMcp() { $('llMcp')?.classList.remove('show'); updMcpBadge(); }
 /* ---------- /mcp: pick a page or an action from a menu; the agent opens the page, reads its details, then does the work ---------- */
 const MCP_V1 = [['page', '📄', 'Open a page', 'go there and read its details'], ['create', '➕', 'Create', 'new task, habit, trade, note…'], ['edit', '✏️', 'Edit', 'change an existing item'], ['copy', '📋', 'Copy', 'duplicate an item'],
@@ -14885,6 +14974,96 @@ async function mcpRun(rest) {
   if (K.kind === 'general') K.kind = 'read'; if (verb === 'analyse' || qn.length < 4) K.kind = 'analysis';
   if (cfg.route === 'rules') { card.finish('Page ready (Rules mode: no AI)'); return say(tabDossier(tab, true) || formatAnalysis(tab)); }
   return askLoad(() => MCP.ask(q, cfg.mode, K, { card, pre: res }), 'The AI will read the ' + tabLabel(tab) + ' page.');
+}
+/* ===== 🩺 DATA HEALTH: every field of every card, what is empty, fill it yourself, let the system ask, or let the AI suggest (you approve) ===== */
+const HSKIP = new Set(['id', 'createdAt', 'updatedAt', 'created', 'rot', 'done', 'completions', 'progressHistory', 'repeatInstanceOf', 'customDays', 'color', 'levels']);
+const HS = { open: new Set(), guided: false, skip: new Set() };
+const hEmpty = v => v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+const hel = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
+function healthStats(ek) {
+  const E = ENT[ek]; let rows = []; try { rows = (eGet(E) || []).filter(r => r && typeof r === 'object'); } catch (e) {}
+  const cols = E.f.map(f => ({ ...f })), have = new Set(cols.map(f => f.k)), bad = new Set();
+  rows.forEach(r => Object.keys(r).forEach(k => { if (HSKIP.has(k)) return; if (r[k] && typeof r[k] === 'object') bad.add(k); if (!have.has(k)) { have.add(k); cols.push({ k, l: k, t: typeof r[k] === 'number' ? 'num' : 'text', extra: 1 }); } }));
+  const n = rows.length;
+  return { ek, E, n, rows, cols: cols.filter(c => !bad.has(c.k)).map(c => { const miss = rows.filter(r => hEmpty(r[c.k])), vals = rows.map(r => r[c.k]).filter(v => !hEmpty(v)), u = new Set(vals.map(String)); return { ...c, miss, same: n >= 5 && vals.length === n && u.size === 1 ? [...u][0] : '' }; }) };
+}
+function hParse(c, raw) {
+  raw = String(raw == null ? '' : raw).trim(); if (!raw) return { err: 'it is empty' };
+  if (c.t === 'num') { const n = +raw; return isFinite(n) ? { v: n } : { err: 'it is not a number' }; }
+  if (c.t === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { err: 'the date must be YYYY-MM-DD' };
+  if (c.t === 'time' && !/^\d{2}:\d{2}$/.test(raw)) return { err: 'the time must be HH:MM' };
+  if (c.t === 'enum' && c.o) { const m = c.o.find(o => o.toLowerCase() === raw.toLowerCase()); return m ? { v: m } : { err: 'choose one of: ' + c.o.join(', ') }; }
+  return { v: c.t === 'sym' ? raw.toUpperCase() : raw.slice(0, 400) };
+}
+function hSave(g, val) {
+  const a = eGet(g.E), x = a.find(y => y.id === g.r.id); if (!x) return false; x[g.c.k] = val;
+  if (g.E === ENT.task && g.c.k === 'time' && val) x.period = periodNow(+String(val).slice(0, 2)); if ('updatedAt' in x) x.updatedAt = new Date().toISOString();
+  eSet(g.E, a); try { refreshAll(); } catch (e) {} return true;
+}
+const hSys = g => { const { E, c, r } = g; try { if (E === ENT.money && c.k === 'category' && r.desc) return catOf(String(r.desc)); if (E === ENT.task && c.k === 'period' && r.time) return periodNow(+String(r.time).slice(0, 2)); if (c.k === 'date' && r.createdAt) return String(r.createdAt).slice(0, 10); } catch (e) {} return ''; };
+function hList(g) {                                   // category model: the values you already use in this field become the pick list
+  const id = 'hdl_' + g.ek + '_' + g.c.k, vals = {}; g.rows.forEach(r => { const v = r[g.c.k]; if (!hEmpty(v) && typeof v !== 'object') vals[v] = (vals[v] || 0) + 1; });
+  const top = Object.keys(vals).sort((a, b) => vals[b] - vals[a]).slice(0, 14); let dl = document.getElementById(id); if (!dl) { dl = document.createElement('datalist'); dl.id = id; document.body.appendChild(dl); }
+  dl.innerHTML = top.map(v => '<option value="' + esc(String(v)) + '">').join(''); return top.length ? id : '';
+}
+async function hAI(g, inp, msg) {
+  const { E, c, r } = g, rule = c.t === 'enum' && c.o ? 'Allowed values: ' + c.o.join(' | ') : c.t === 'num' ? 'A number only.' : c.t === 'date' ? 'A date as YYYY-MM-DD.' : c.t === 'time' ? 'A time as HH:MM.' : 'Short plain text, one line.';
+  const rec = Object.entries(r).filter(([k, v]) => !HSKIP.has(k) && !hEmpty(v) && typeof v !== 'object').map(([k, v]) => k + ': ' + String(v).slice(0, 80)).join(' | ');
+  msg('🤖 asking the AI…');
+  const out = String(await MCP.callModel(`You fill ONE empty field of a saved ${E.n} in a personal planner. Use ONLY the other fields of the same item. If you cannot tell, reply exactly UNKNOWN. Reply with the value only, no quotes, no explanation. ${rule} Today is ${addDays(0)}.`, `Item: ${rec}\nEmpty field: ${c.l}\nValue:`, false, 40)).trim().split('\n')[0].replace(/^["'`]+|["'`.]+$/g, '');
+  if (!out || /^unknown/i.test(out)) return msg('The AI cannot tell from this item. Please type it.');
+  const p = hParse(c, out); if (p.err) return msg('The AI said "' + out.slice(0, 40) + '" but ' + p.err + ' → ignored.');
+  inp.value = p.v; inp.dataset.src = 'ai'; msg('🤖 AI suggestion (purple): check it, then press 💾.');
+}
+function gapRow(g, rebuild, guided) {
+  const { E, c, r } = g, row = hel('div', 'hrow'), key = r.id + ':' + c.k, note = hel('div', 'hmsg'); let i;
+  if (c.t === 'enum' && c.o) { i = document.createElement('select'); i.innerHTML = '<option value=""></option>' + c.o.map(o => '<option>' + esc(o) + '</option>').join(''); }
+  else { i = document.createElement('input'); i.type = c.t === 'date' ? 'date' : c.t === 'time' ? 'time' : c.t === 'num' ? 'number' : 'text'; i.step = 'any'; if (i.type === 'text') { const dl = hList(g); if (dl) i.setAttribute('list', dl); } }
+  i.placeholder = c.ask || ('Enter ' + c.l); i.dataset.src = 'you'; i.oninput = i.onchange = () => { i.dataset.src = 'you'; };
+  const bs = hel('button', 'hb ok', '💾'), ba = hel('button', 'hb ai', '🤖'), bk = hel('button', 'hb', guided ? 'Skip' : '⏭'), sv = hSys(g), bsys = sv ? hel('button', 'hb sy', '⚙️') : null;
+  bs.title = 'save'; ba.title = 'AI suggests (you approve)'; if (bsys) bsys.title = 'system suggests: ' + sv; bk.title = 'skip this one';
+  bs.onclick = () => { const p = hParse(c, i.value); if (p.err) { note.textContent = '⚠ ' + p.err; return; } if (hSave(g, p.v)) rebuild(); };
+  ba.onclick = () => { ba.disabled = true; hAI(g, i, t => { note.textContent = t; }).catch(e => { note.textContent = 'AI error: ' + String(e.message || e).slice(0, 80); }).finally(() => { ba.disabled = false; }); };
+  if (bsys) bsys.onclick = () => { i.value = sv; i.dataset.src = 'sys'; note.textContent = '⚙️ system suggestion (blue): check it, then press 💾.'; };
+  bk.onclick = () => { HS.skip.add(key); rebuild(); };
+  row.append(hel('div', 'hl', eLab(E, r).slice(0, 70)), i, bs, ba); if (bsys) row.appendChild(bsys); row.append(bk, note); return row;
+}
+function buildHealth(p) {
+  const rebuild = () => buildHealth(p), all = Object.keys(ENT).map(healthStats);
+  const gaps = []; all.forEach(s => s.cols.forEach(c => c.miss.forEach(r => { if (!HS.skip.has(r.id + ':' + c.k)) gaps.push({ ek: s.ek, E: s.E, rows: s.rows, c, r }); }))); gaps.sort((a, b) => (b.c.req ? 1 : 0) - (a.c.req ? 1 : 0));
+  p.textContent = ''; const h = hel('div', 'mh'), hx = hel('button', 'mx', '✕'); hx.onclick = () => p.classList.remove('show'); h.append(hel('b', '', '🩺 Data health · every field of every card'), hx); p.appendChild(h);
+  const body = hel('div', 'mb'); p.appendChild(body);
+  body.appendChild(hel('div', 'mlead', `${gaps.length} empty fields (${gaps.filter(x => x.c.req).length} required). Open a card to see each column. Type a value yourself (green), let the system suggest (blue ⚙️) or let the AI suggest (purple 🤖). Nothing is saved until you press 💾.`));
+  const gb = hel('button', 'hb go', HS.guided ? '■ Stop guided fill' : '▶ Ask me the gaps one by one (required first)'); gb.onclick = () => { HS.guided = !HS.guided; rebuild(); }; body.appendChild(gb);
+  if (HS.guided) { const g = gaps[0], card = hel('div', 'hcard'); if (!g) card.appendChild(hel('div', 'hq', '🎉 Nothing left to fill.')); else { card.append(hel('div', 'hq', g.c.ask || ('What is the ' + g.c.l + '?')), hel('small', '', `${g.E.n} · ${tabLabel(g.E.tab)} tab · ${gaps.length} left`), gapRow(g, rebuild, true)); } body.appendChild(card); }
+  all.forEach(s => {
+    const cells = s.n * s.cols.length, miss = s.cols.reduce((a, c) => a + c.miss.length, 0), pct = cells ? Math.round(100 * (cells - miss) / cells) : 100, d = hel('details', 'hent'), sm = hel('summary', '', ''); d.open = HS.open.has(s.ek);
+    sm.innerHTML = `<b>${esc(cap1(s.E.n))}</b> <small>${esc(tabLabel(s.E.tab))} · ${s.n} items · ${s.n ? pct + '% filled' : 'empty'}</small>`; d.appendChild(sm); d.ontoggle = () => { d.open ? HS.open.add(s.ek) : HS.open.delete(s.ek); };
+    if (!s.n) d.appendChild(hel('div', 'hmsg', 'No items saved yet.'));
+    s.cols.forEach(c => {
+      const ok = s.n - c.miss.length, w = s.n ? Math.round(100 * ok / s.n) : 100, k = s.ek + ':' + c.k, cd = hel('details', 'hcol'), cs = hel('summary', ''); cd.open = HS.open.has(k);
+      cs.innerHTML = `<span class="hn">${esc(c.l)}${c.req ? '<i>*</i>' : ''}${c.extra ? ' <em>stored</em>' : ''}</span><span class="hbar"><span style="width:${w}%" class="${w === 100 ? 'g' : w >= 50 ? 'y' : 'r'}"></span></span><span class="hc">${c.miss.length ? c.miss.length + ' empty' : '✓'}</span>` + (c.same ? `<span class="hs" title="every item has the same value: maybe never updated">always “${esc(String(c.same).slice(0, 14))}”</span>` : '');
+      cd.appendChild(cs); cd.ontoggle = () => { cd.open ? HS.open.add(k) : HS.open.delete(k); };
+      c.miss.filter(r => !HS.skip.has(r.id + ':' + c.k)).slice(0, 10).forEach(r => cd.appendChild(gapRow({ ek: s.ek, E: s.E, rows: s.rows, c, r }, rebuild)));
+      if (c.miss.length > 10) cd.appendChild(hel('div', 'hmsg', `…and ${c.miss.length - 10} more. Use “Ask me the gaps one by one”.`));
+      if (c.same && !c.miss.length) cd.appendChild(hel('div', 'hmsg', `All ${s.n} items have “${c.same}”. If that is only the default, open an item and change it.`));
+      if (c.miss.length || c.same) d.appendChild(cd); else { const q = hel('div', 'hcol ok1'); q.innerHTML = cs.innerHTML; d.appendChild(q); }
+    });
+    body.appendChild(d);
+  });
+}
+function openHealth() {
+  const box = $('llAi'); if (!box) return;
+  if (!box.classList.contains('open')) { box.classList.add('open'); try { syncDock(); checkCache(); } catch (e) {} }
+  if (box.classList.contains('min')) $('llAiMn').click();
+  let p = $('llHealth'); if (!p) { p = document.createElement('div'); p.id = 'llHealth'; p.className = 'llai-mcp'; box.appendChild(p); }
+  buildHealth(p); p.classList.add('show');
+}
+const llColorsOn = () => { try { return localStorage.getItem('llai_colors') !== '0'; } catch (e) { return true; } };
+function setLlColors(on) {
+  try { localStorage.setItem('llai_colors', on ? '1' : '0'); } catch (e) {}
+  document.body.classList.toggle('ll-plain', !on);
+  const b = $('llAiColorBtn'); if (b) { b.textContent = '🎨'; b.classList.toggle('off', !on); b.title = on ? 'Colour look is ON (tap to switch to the old plain look)' : 'Colour look is OFF = old plain look (tap to turn colours on)'; }
 }
 function openMcp() {
   const box = $('llAi'); if (!box) return;
@@ -15041,7 +15220,7 @@ function ui() {
   $('llAiDel').onclick = async () => { await unload(); try { await LLAI.deleteAll(); } catch (e) {} checkCache(); say('Downloaded model deleted.', 'sys'); };
   { const sr = document.createElement('div'); sr.className = 'llai-sr'; box.insertBefore(sr, $('llAiSt')); sr.append($('llAiSt'), $('llAiCtx'));
     const mr = document.createElement('div'); mr.className = 'llai-mr'; box.insertBefore(mr, $('llAiModes')); mr.appendChild($('llAiModes'));
-    const mb = document.createElement('button'); mb.id = 'llAiMcpBtn'; mb.title = 'MCP tools: choose what the AI may use'; mb.onclick = openMcp; mr.appendChild(mb);
+    const mb = document.createElement('button'); mb.id = 'llAiMcpBtn'; mb.title = 'MCP tools: choose what the AI may use'; mb.onclick = openMcp; mr.appendChild(mb); { const hb = document.createElement('button'); hb.id = 'llAiHealthBtn'; hb.textContent = '🩺'; hb.title = 'See every field of every card, find empty ones, fill them'; hb.onclick = openHealth; mr.appendChild(hb); const cb = document.createElement('button'); cb.id = 'llAiColorBtn'; cb.onclick = () => setLlColors(!llColorsOn()); mr.appendChild(cb); setLlColors(llColorsOn()); }
     const dock = document.createElement('div'); dock.className = 'llai-dock llai-tools'; const ch = $('llAiChips'), q = box.querySelector('.llai-q'), tl = box.querySelector('.llai-tools'), dv = () => { const x = document.createElement('i'); x.className = 'dv'; return x; };
     const qb = Array.from(q.children), byId = id => qb.find(x => x.id === id);
     box.insertBefore(dock, ch); dock.append(...tl.children, dv(), byId('llAiAnaBtn'), byId('llAiSumBtn'), dv(), ...ch.children, dv(), byId('llAiSavedBtn')); ch.remove(); q.remove(); tl.remove(); updMcpBadge();
