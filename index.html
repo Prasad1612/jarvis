@@ -2447,6 +2447,90 @@ body.ll-kb #llAi .llai-mr .llai-modes button{height:26px}
 body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{min-height:32px}
 @media (max-width:420px){#llAi .llai-mr{padding:6px 8px 4px;gap:4px}#llAi .llai-mr .llai-modes button{font-size:11px;padding:0 2px}#llAi .llai-mr #llAiMcpBtn{padding:0 7px;font-size:11px}#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{flex-basis:32px;width:32px}}
 </style>
+<style id="llai-align">
+/* 1) toolbar: every control in the row has exactly the same height */
+#llAi .llai-mr{--tbh:36px;align-items:center}
+#llAi .llai-mr .llai-modes{height:var(--tbh);box-sizing:border-box;align-items:stretch}
+#llAi .llai-mr .llai-modes button{height:auto;line-height:1}
+#llAi .llai-mr #llAiMcpBtn,#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{height:var(--tbh);min-height:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}
+body.ll-kb #llAi .llai-mr{--tbh:32px}
+body.ll-kb #llAi .llai-mr .llai-modes button,body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{height:auto;min-height:0}
+body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{height:var(--tbh)}
+@media (max-width:420px){#llAi .llai-mr{--tbh:34px;gap:4px;padding:6px 8px 4px}#llAi .llai-mr .llai-modes button{font-size:10.5px;padding:0 3px;gap:2px}#llAi .llai-mr #llAiMcpBtn{padding:0 8px}}
+@media (max-width:400px){#llAi .llai-mr .llai-modes .mi{display:none}#llAi .llai-mr #llAiMcpBtn{padding:0 6px;font-size:10.5px}}
+/* 2) jump-to-latest button: small, quiet, glassy */
+#llAi #llAiDown{width:28px;height:28px;right:12px;font-size:13px;line-height:1;background:rgba(24,27,38,.82);color:var(--text2);border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:.92;transition:opacity .15s,border-color .15s}
+#llAi #llAiDown:hover,#llAi #llAiDown:active{opacity:1;color:var(--text);border-color:var(--text3)}
+/* 3) agent / system cards: one clean left edge: tick column, then badge, title, preview stacked */
+#llAi .llai-agent>summary{align-items:center;gap:8px;padding:8px 12px}
+#llAi .llai-agent>summary .dot{margin-top:0}
+#llAi .llai-agent .st{grid-template-columns:20px minmax(0,1fr);column-gap:8px;padding:9px 12px;align-items:start}
+#llAi .llai-agent .st .ic{display:flex;justify-content:center;padding-top:1px;line-height:1.3}
+#llAi .llai-agent .sh{grid-template-columns:minmax(0,1fr) 14px;align-items:center;column-gap:6px;row-gap:3px}
+body:not(.ll-plain) #llAi .llai-agent .sh b{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+body:not(.ll-plain) #llAi .llai-agent .sh b::before{margin:0}
+#llAi .llai-agent .sh .chev{grid-column:2;grid-row:1;text-align:center;align-self:center}
+#llAi .llai-agent .sh .pv{grid-column:1/-1;font-size:11.5px}
+#llAi .llai-agent .st pre{margin-top:8px}
+#llAi .llai-plan{padding:12px}
+#llAi .llai-plan .ph{margin-bottom:8px}
+#llAi .llai-plan .r{grid-template-columns:20px minmax(72px,92px) minmax(0,1fr);align-items:baseline;column-gap:8px;padding:6px 0}
+</style>
+<style id="llai-theme-fix">
+/* MCP button always shows the full "🔧 MCP · n/n"; the mode switch gives up its emojis first */
+#llAi .llai-mr #llAiMcpBtn{flex:0 0 auto;white-space:nowrap;overflow:visible;text-overflow:clip}
+#llAi .llai-mr #llAiMcpBtn .mw{display:inline!important}
+@media (max-width:440px){#llAi .llai-mr .llai-modes .mi{display:none}#llAi .llai-mr #llAiMcpBtn{padding:0 8px;font-size:11px}}
+/* jump-to-latest: dark mode = soft lifted grey-black, light mode = clean white */
+#llAi #llAiDown{background:#2b2f3b;color:#aeb3c2;border:1px solid #3b4050;box-shadow:0 2px 8px rgba(0,0,0,.35);-webkit-backdrop-filter:none;backdrop-filter:none;opacity:1}
+#llAi #llAiDown:hover,#llAi #llAiDown:active{background:#343947;color:#e5e8f0;border-color:#4a5062}
+body.light-theme #llAi #llAiDown{background:#fff;color:#4b5263;border:1px solid #d3d8e2;box-shadow:0 2px 8px rgba(20,25,40,.16)}
+body.light-theme #llAi #llAiDown:hover,body.light-theme #llAi #llAiDown:active{background:#f1f3f8;color:#1f2430;border-color:#b9c0cf}
+/* MCP button in light mode: soft lavender with dark text (the dark-mode gradient looked washed out) */
+body.light-theme #llAi .llai-mr #llAiMcpBtn{background:#ece6ff;border:1px solid #b7a4f4;color:#43279c}
+body.light-theme #llAi .llai-mr #llAiMcpBtn.off{background:var(--bg3);border-color:var(--border);color:var(--text3)}
+body.light-theme #llAi .llai-mr #llAiHealthBtn,body.light-theme #llAi .llai-mr #llAiColorBtn{background:#fff;border:1px solid #d3d8e2}
+</style>
+<style id="llai-modes-fix">
+#llAi .llai-mr .llai-modes button{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:4px;white-space:nowrap;text-align:center}
+#llAi .llai-mr .llai-modes button .mi{display:inline;flex:0 0 auto}
+</style>
+<style id="llai-row-fit">
+/* every control in the toolbar row is stretched to the same height, so the edges line up exactly */
+#llAi .llai-mr{display:flex!important;flex-wrap:nowrap!important;align-items:stretch!important;--tbh:36px}
+#llAi .llai-mr>*{height:auto!important;min-height:var(--tbh)!important;margin-top:0!important;margin-bottom:0!important;box-sizing:border-box!important;align-self:stretch!important}
+#llAi .llai-mr .llai-modes{display:flex!important;align-items:stretch!important;padding:3px!important}
+#llAi .llai-mr .llai-modes button{height:auto!important;min-height:0!important;align-self:stretch!important}
+#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{flex:0 0 var(--tbh)!important;width:var(--tbh)!important}
+body.ll-kb #llAi .llai-mr{--tbh:32px}
+@media (max-width:420px){#llAi .llai-mr{--tbh:34px}}
+/* jump-to-latest arrow: thicker stroke */
+#llAi #llAiDown svg{display:block;stroke-width:3}
+</style>
+<style id="llai-full-align">
+/* full-screen view: status + toolbar rows use the same centred 900px column as the chat and the input box */
+#llAi.full>.llai-sr,#llAi.full>.llai-mr{padding-left:max(12px,calc((100% - 900px)/2))!important;padding-right:max(12px,calc((100% - 900px)/2))!important}
+#llAi.full .llai-mr .llai-modes{flex:0 1 360px!important;min-width:0}
+#llAi.full .llai-mr #llAiMcpBtn{margin-left:auto!important}
+#llAi.full .llai-mr #llAiMcpBtn,#llAi.full .llai-mr #llAiHealthBtn,#llAi.full .llai-mr #llAiColorBtn{flex-shrink:0}
+</style>
+<style id="llai-narrow">
+/* small floating / side panel (any screen): compact toolbar so nothing is cut off */
+#llAi.ll-narrow .llai-mr{gap:4px;padding-left:10px;padding-right:10px}
+#llAi.ll-narrow .llai-mr .llai-modes .mi{display:none}
+#llAi.ll-narrow .llai-mr .llai-modes button{font-size:11.5px;padding:0 4px;overflow:visible;text-overflow:clip}
+#llAi.ll-narrow .llai-mr #llAiMcpBtn{padding:0 9px;font-size:11.5px}
+</style>
+<style id="llai-autofit">
+/* toolbar scales as one unit from --tbf (set by fitRow): icons always visible, nothing cut off, every control the same height */
+#llAi .llai-mr{--tbf:12.5px;--tbh:calc(var(--tbf) * 2.9)!important;gap:calc(var(--tbf) * .4)!important}
+#llAi .llai-mr .llai-modes{overflow:hidden}
+#llAi .llai-mr .llai-modes button{font-size:var(--tbf)!important;padding:0 calc(var(--tbf) * .5)!important;gap:calc(var(--tbf) * .3)!important;flex:1 1 auto!important;min-width:max-content!important;overflow:visible!important;text-overflow:clip!important}
+#llAi .llai-mr .llai-modes .mi{display:inline!important}
+#llAi .llai-mr #llAiMcpBtn{font-size:var(--tbf)!important;padding:0 calc(var(--tbf) * .8)!important}
+#llAi .llai-mr #llAiMcpBtn .mw{display:inline!important}
+#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{font-size:calc(var(--tbf) * 1.3)!important;flex:0 0 var(--tbh)!important;width:var(--tbh)!important;padding:0!important}
+</style>
 </head>
 <body>
 
@@ -14236,6 +14320,8 @@ const MCP = (() => {
     tabs: mk('read', '🗂', 'List every tab of the app', '{}', 'tab names only', 'what tabs do you have?', {}, () => Object.keys(TABS).map(k => k + '=' + tabLabel(k)).join(', ')),
     gaps: mk('read', '🩺', 'Which fields are empty (and which always hold one value) in each kind of item, with counts, so you can ask the user to fill them', '{"entity":"trade"}', 'counts of empty fields only', 'what is not filled in my trades?', { entity: 'trade' },
       ({ entity }) => { const e = String(entity || '').toLowerCase(), ks = ENT[e] ? [e] : Object.keys(ENT); return ks.map(k => { const st = healthStats(k), bad = st.cols.filter(c => c.miss.length || c.same).map(c => c.l + (c.req ? '*' : '') + ' ' + (c.miss.length ? c.miss.length + '/' + st.n + ' empty' : 'always ' + c.same)); return k + ' (' + st.n + ' items): ' + (st.n ? bad.join(', ') || 'all filled' : 'none saved'); }).join('\n').slice(0, 1600) + '\nThe user can open the 🩺 Data panel to fill gaps.'; }),
+    values: mk('read', '🏷️', 'Names the user already uses in a field (category, mode, source, strategy…) with counts, so new items reuse the same names', '{"entity":"money","field":"category"}', 'value counts only', 'which categories do I use for money?', { entity: 'money', field: 'category' },
+      ({ entity, field }) => { const e = String(entity || '').toLowerCase(); if (!ENT[e]) return 'Tell me the kind of item (task, money, trade, habit…).'; const f = String(field || '').toLowerCase(); return (usualVals(e, f && ENT[e].f.some(x => x.k.toLowerCase() === f) ? ENT[e].f.find(x => x.k.toLowerCase() === f).k : '') || 'No saved values yet for this item.'); }),
     tab_info: mk('read', '📖', 'What a tab is, its fields, and how to create / edit / copy / delete there', '{"tab":"money"}', 'the built-in app guide (no personal data)', 'explain the Money tab', { tab: 'money' },
       ({ tab }) => { const t = nTab(tab), m = APPMAP[t]; return `${tabLabel(t)} tab (${pagePath(t)})` + (m ? `. ${m.w} Create: ${m.c} Edit: ${m.e || '-'} Copy: ${m.x || '-'} Delete: ${m.d || '-'}` : '. ' + aboutTab(t)); }),
     entities: mk('read', '🧩', 'Kinds of items (task, goal, trade…), their tab and how many are saved', '{}', 'item counts only', 'what kinds of items can I save?', {},
@@ -14314,7 +14400,7 @@ const MCP = (() => {
     if (!out.length) out.push(['summary', { tab: activeTab() }]);
     return out.filter(([n]) => toolOn(n)).slice(0, 3);
   }
-  const LBL = { tabs: 'List of tabs', tab_info: 'Tab guide', schema: 'Form fields', records: 'Saved items', summary: 'Tab summary', week: 'Last 7 days vs previous 7', how_to: 'App guide', facts: 'Remembered facts', recall: 'Search by meaning', gaps: 'Empty fields' };
+  const LBL = { tabs: 'List of tabs', tab_info: 'Tab guide', schema: 'Form fields', records: 'Saved items', summary: 'Tab summary', week: 'Last 7 days vs previous 7', how_to: 'App guide', facts: 'Remembered facts', recall: 'Search by meaning', gaps: 'Empty fields', values: 'Your usual values' };
   const lbl = (n, a) => (LBL[n] || n) + (a && a.tab ? ' · ' + tabLabel(nTab(a.tab)) : a && a.entity ? ' · ' + nEnt(a.entity) : '');
   const FORMAT = '\nFORMAT: line 1 = a one-line verdict. Then "Going well:" and "Fix this week:" using the FINDINGS. Then "Next steps:" with 3 short actions. Use only the numbers given.';
   async function ask(q, mode, K, ctx) {
@@ -14378,6 +14464,7 @@ const MCP = (() => {
     card.step('Understand request').ok(`${vl0} ${E.n} · ${tabLabel(E.tab)} tab`);
     const body = text.replace(MCP_VERB, ' ').replace(new RegExp('\\b(?:' + E.al + ')\\b', 'ig'), ' ').replace(/\b(please|pls|can you|could you|i want to|i need to|a|an|the|my)\b/ig, ' ').replace(/\s+/g, ' ').trim();
     let pack = `ENTITY: ${schemaLine(ek)}\nREQUIRED: ${E.f.filter(f => f.req).map(f => f.k).join(', ') || 'none'}`;
+    { const uv = usualVals(ek); if (uv) pack += '\nYOUR USUAL VALUES (reuse these exact names when they fit, otherwise write a new short one): ' + uv; }
     if (A !== 'add') { let c = []; try { c = cands(E, body); } catch (e) {} const rows = (c.length ? c : eGet(E).slice(-8).reverse()).slice(0, 6); pack += `\nEXISTING ${E.n}s: ` + (rows.map(r => '"' + eLab(E, r).slice(0, 40) + '"').join(' | ') || 'none'); }
     else if (SAMPLE[ek]) pack += `\nEXAMPLE\nUser: ${SAMPLE[ek].say}\n` + (js ? 'JSON: ' + JSON.stringify({ action: 'add', entity: ek, fields: SAMPLE[ek].f }) : exLines(ek));
     if (ctx?.extra) pack += '\nPAGE DETAILS:\n' + ctx.extra;
@@ -14889,7 +14976,7 @@ function welcome() {
 }
 /* ---------- MCP settings panel: every tool + every tab the AI may touch, in one place ---------- */
 function mcpCount() { const m = MCP.meta(); return { on: m.filter(x => MCP.toolOn(x.n)).length, all: m.length }; }
-function updMcpBadge() { const b = $('llAiMcpBtn'); if (!b) return; const c = mcpCount(); b.textContent = MCP.master() ? `🔧 MCP · ${c.on}/${c.all}` : '🔧 MCP · off'; b.classList.toggle('off', !MCP.master()); }
+function updMcpBadge() { const b = $('llAiMcpBtn'); if (!b) return; const c = mcpCount(); b.innerHTML = MCP.master() ? `🔧 <span class="mw">MCP · </span>${c.on}/${c.all}` : '🔧 <span class="mw">MCP · </span>off'; b.classList.toggle('off', !MCP.master()); try { fitRow(); } catch (e) {} }
 function closeMcp() { $('llMcp')?.classList.remove('show'); updMcpBadge(); }
 /* ---------- /mcp: pick a page or an action from a menu; the agent opens the page, reads its details, then does the work ---------- */
 const MCP_V1 = [['page', '📄', 'Open a page', 'go there and read its details'], ['create', '➕', 'Create', 'new task, habit, trade, note…'], ['edit', '✏️', 'Edit', 'change an existing item'], ['copy', '📋', 'Copy', 'duplicate an item'],
@@ -15036,6 +15123,17 @@ function setLlColors(on) {
   document.body.classList.toggle('ll-plain', !on);
   const b = $('llAiColorBtn'); if (b) { b.textContent = '🎨'; b.classList.toggle('off', !on); b.title = on ? 'Colour look is ON (tap to switch to the old plain look)' : 'Colour look is OFF = old plain look (tap to turn colours on)'; }
 }
+function usualVals(ek, only) {                      // the names you really use in a field, most used first
+  const E = ENT[ek]; if (!E) return ''; let rows = []; try { rows = eGet(E) || []; } catch (e) {} const out = [];
+  E.f.forEach(f => { if (only ? f.k !== only : !/^(category|mode|type|source|strategy|status|style|bias)$/.test(f.k)) return; if (f.t !== 'text' && f.t !== 'enum' && f.t !== 'sym') return;
+    const c = {}; rows.forEach(r => { const v = r && r[f.k]; if (v != null && v !== '' && typeof v !== 'object') c[v] = (c[v] || 0) + 1; });
+    const top = Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 10); if (top.length) out.push(only ? top.map(v => v + ' (' + c[v] + ')').join(', ') : f.k + '=' + top.join('|')); });
+  return out.join('; ');
+}
+function fitRow() {
+  const md = $('llAiModes'), mr = md && md.parentElement; if (!mr || !mr.clientWidth) return; let f = 12.5;
+  for (; ; f -= 0.5) { mr.style.setProperty('--tbf', f + 'px'); if (f <= 8.5 || (md.scrollWidth <= md.clientWidth + 1 && mr.scrollWidth <= mr.clientWidth + 1)) break; }
+}
 function openMcp() {
   const box = $('llAi'); if (!box) return;
   if (!box.classList.contains('open')) { box.classList.add('open'); try { syncDock(); checkCache(); } catch (e) {} }
@@ -15081,7 +15179,7 @@ function ui() {
   box.innerHTML = `<div class="llai-h"><span class="llai-av">🤖</span><div class="llai-ht"><b>Life Ledger AI</b><small>MCP agent · reads your tabs, asks before changing</small></div><label class="llai-sw" title="Assistant on / off"><input type="checkbox" id="llAiOn"><span></span></label><button class="llai-mn" id="llAiClrBtn" title="Clear chat">🗑️</button><button class="llai-mn" id="llAiView" title="Panel view">◱</button><button class="llai-mn" id="llAiMn" title="Minimize / maximize">–</button><button class="llai-x" id="llAiX" title="Close">✕</button></div>
   <div id="llAiSt" class="llai-st"></div><div id="llAiBar" class="llai-bar"><div id="llAiBarF"></div></div>
   <div id="llAiCtx" class="llai-ctx" title="Context"><div class="cb"><div></div></div><span class="ct">0/0</span></div>
-    <div class="llai-modes" id="llAiModes"><button data-m="quick" title="Short answer, fastest start">⚡ Quick</button><button data-m="normal" title="Balanced">⚖️ Normal</button><button data-m="deep" title="Detailed analysis, slower">🔬 Deep</button></div>
+    <div class="llai-modes" id="llAiModes"><button data-m="quick" title="Short answer, fastest start"><span class="mi">⚡ </span>Quick</button><button data-m="normal" title="Balanced"><span class="mi">⚖️ </span>Normal</button><button data-m="deep" title="Detailed analysis, slower"><span class="mi">🔬 </span>Deep</button></div>
   <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button></div>
   <div id="llAiLog" class="llai-log"></div>
   <div id="llAiSug" class="llai-sug"></div>
@@ -15191,11 +15289,11 @@ function ui() {
   $('llAiDel').onclick = async () => { await unload(); try { await LLAI.deleteAll(); } catch (e) {} checkCache(); say('Downloaded model deleted.', 'sys'); };
   { const sr = document.createElement('div'); sr.className = 'llai-sr'; box.insertBefore(sr, $('llAiSt')); sr.append($('llAiSt'), $('llAiCtx'));
     const mr = document.createElement('div'); mr.className = 'llai-mr'; box.insertBefore(mr, $('llAiModes')); mr.appendChild($('llAiModes'));
-    const mb = document.createElement('button'); mb.id = 'llAiMcpBtn'; mb.title = 'MCP tools: choose what the AI may use'; mb.onclick = openMcp; mr.appendChild(mb); { const hb = document.createElement('button'); hb.id = 'llAiHealthBtn'; hb.textContent = '🩺'; hb.title = 'See every field of every card, find empty ones, fill them'; hb.onclick = openHealth; mr.appendChild(hb); const cb = document.createElement('button'); cb.id = 'llAiColorBtn'; cb.onclick = () => setLlColors(!llColorsOn()); mr.appendChild(cb); setLlColors(llColorsOn()); }
+    const mb = document.createElement('button'); mb.id = 'llAiMcpBtn'; mb.title = 'MCP tools: choose what the AI may use'; mb.onclick = openMcp; mr.appendChild(mb); { const hb = document.createElement('button'); hb.id = 'llAiHealthBtn'; hb.textContent = '🩺'; hb.title = 'See every field of every card, find empty ones, fill them'; hb.onclick = openHealth; mr.appendChild(hb); const cb = document.createElement('button'); cb.id = 'llAiColorBtn'; cb.onclick = () => setLlColors(!llColorsOn()); mr.appendChild(cb); setLlColors(llColorsOn()); try { const fit = () => { box.classList.toggle('ll-narrow', box.clientWidth < 470); try { fitRow(); } catch (e) {} }; fit(); new ResizeObserver(fit).observe(box); setTimeout(fit, 300); } catch (e) {} }
     const dock = document.createElement('div'); dock.className = 'llai-dock llai-tools'; const ch = $('llAiChips'), q = box.querySelector('.llai-q'), tl = box.querySelector('.llai-tools'), dv = () => { const x = document.createElement('i'); x.className = 'dv'; return x; };
     const qb = Array.from(q.children), byId = id => qb.find(x => x.id === id);
     box.insertBefore(dock, ch); dock.append(...tl.children, dv(), byId('llAiAnaBtn'), byId('llAiSumBtn'), dv(), ...ch.children, dv(), byId('llAiSavedBtn')); ch.remove(); q.remove(); tl.remove(); updMcpBadge();
-    const lg = $('llAiLog'), dn = document.createElement('button'); dn.id = 'llAiDown'; dn.title = 'Jump to the latest message'; dn.textContent = '↓'; dn.onclick = () => lg.scrollTo({ top: lg.scrollHeight, behavior: 'smooth' }); box.appendChild(dn);
+    const lg = $('llAiLog'), dn = document.createElement('button'); dn.id = 'llAiDown'; dn.title = 'Jump to the latest message'; dn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>'; dn.onclick = () => lg.scrollTo({ top: lg.scrollHeight, behavior: 'smooth' }); box.appendChild(dn);
     const place = () => { dn.style.display = lg.scrollHeight - lg.scrollTop - lg.clientHeight > 220 ? 'grid' : 'none'; dn.style.bottom = (box.clientHeight - (lg.offsetTop + lg.offsetHeight) + 10) + 'px'; };
     lg.addEventListener('scroll', place, { passive: true }); new MutationObserver(place).observe(lg, { childList: true, subtree: true }); }
   paint(); checkCache(); welcome(); try { navigator.storage?.persist?.(); } catch (e) {} setTimeout(startAsk, 1500);
