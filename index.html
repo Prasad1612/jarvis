@@ -2796,6 +2796,10 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
 #llAi>.llai-h{position:sticky;top:0;z-index:6}
 .llai-log{overscroll-behavior:contain}
 @media (max-width:700px){html.ll-ai-lock,html.ll-ai-lock body{overflow:hidden!important}}
+
+/* no visible scrollbars anywhere in the AI chat (scrolling still works) */
+.llai-log,.llai-log *,.llai-think>div,.llai-json>pre,.llai-agent .st pre{scrollbar-width:none!important;-ms-overflow-style:none!important}
+.llai-log::-webkit-scrollbar,.llai-log *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 </style>
 <script>
 /* Tabs: (1) hold a tab ~0.45 s in the bar, drag, release.  (2) Settings > Tab Order: drag the handle, show / hide tabs, reset.
@@ -13027,11 +13031,26 @@ function humanizeAiJson(raw, label) {
 }
 /* Some models write their reasoning as plain text inside <thinking>…</thinking> (or <think>/<thought>). Split it out so ONLY the real answer reaches the chat bubble. */
 function splitThinkTags(full) {
-  const RX = /<\s*(\/?)\s*(think|thinking|thought|thoughts|reasoning)\s*>/ig; let th = [], ans = '', pos = 0, open = false, m;
-  while ((m = RX.exec(full))) { const seg = full.slice(pos, m.index); if (open) th.push(seg); else ans += seg; open = !m[1]; pos = RX.lastIndex; }
-  const rest = full.slice(pos); if (open) th.push(rest); else ans += rest;
-  return { think: th.join('\n\n').trim(), answer: ans.trim(), open, tagged: pos > 0 };
+  let s = String(full || '')
+    .replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+    .replace(/[\uFF1C\u2039\u3008]/g, '<').replace(/[\uFF1E\u203A\u3009]/g, '>')
+    .replace(/<\|\s*(\/?)\s*(think\w*|thought\w*|reasoning)\s*\|>/gi, '<$1$2>')
+    .replace(/`+\s*(<\s*\/?\s*(?:think\w*|thought\w*|reasoning)\b[^>]*>)\s*`+/gi, '$1');
+  const RX = /<\s*(\/?)\s*(think\w*|thought\w*|reasoning)\b[^>]*>/ig;
+  const th = []; let ans = '', pos = 0, open = false, seen = false, m;
+  while ((m = RX.exec(s))) {
+    const seg = s.slice(pos, m.index), closing = !!m[1];
+    if (open) th.push(seg);
+    else if (closing && !seen) th.push(seg);      // stray </thinking>: everything before it was thinking
+    else ans += seg;
+    open = !closing; seen = true; pos = RX.lastIndex;
+  }
+  const rest = s.slice(pos);
+  if (open) th.push(rest); else ans += rest;
+  ans = ans.replace(/<\s*\/?\s*[a-z]{0,10}$/i, ''); // hide a half-typed "<thinki" while streaming
+  return { think: th.join('\n\n').trim(), answer: ans.trim(), open, tagged: seen };
 }
+const joinTh = (a, b) => !b || (a && a.includes(b.slice(0, 60))) ? a : (a ? a + '\n\n' : '') + b;  // no duplicate thinking
 async function streamAI(build, o = {}) {         // wrapper: same as before, then the finished answer is shown as rich text (bold, lists, headings)
   const r = await streamAI0(build, o); if (r && r.d && r.out && !o.hide && !r.error) rich(r.d.body, r.d.body.textContent); return r;
 }
@@ -13055,14 +13074,14 @@ async function streamAI0(build, o = {}) {         // live AI bubble with timer; 
         const det = document.createElement('details'); det.className = 'llai-json llai-prompt';
         const sm = document.createElement('summary'); sm.textContent = '🔍 What the AI saw · ' + ms.length + ' msgs · ~' + Math.round(txt.length / 4) + ' tokens (tap)';
         const pre = document.createElement('pre'); pre.textContent = txt; det.append(sm, pre); d.insertBefore(det, d.body); },
-      onThought: (t, live) => { thNat = t; const n = Date.now(); if (live === false || n - lastTh >= 60) { lastTh = n; thinkUI(thNat + (thTag ? '\n\n' + thTag : ''), live); } if (t.length > 9000 && !cut) { cut = true; stopAI(); } },       // a model that never stops thinking is cut off
+      onThought: (t, live) => { thNat = t; const n = Date.now(); if (live === false || n - lastTh >= 60) { lastTh = n; thinkUI(joinTh(thNat, thTag), live); } if (t.length > 9000 && !cut) { cut = true; stopAI(); } },       // a model that never stops thinking is cut off
       onChunk: full0 => { first = true; const n = Date.now(); let full = full0;
-        { const sp = splitThinkTags(full0); if (sp.tagged) { thTag = sp.think; full = sp.answer; if (sp.think) thinkUI(thNat + '\n\n' + sp.think, sp.open || !sp.answer ? true : false); if (sp.open || !sp.answer) { if (!o.hide && n - lastPaint >= 50) { lastPaint = n; d.body.textContent = '…'; } return; } } }
+        { const sp = splitThinkTags(full0); if (sp.tagged) { thTag = sp.think; full = sp.answer; if (sp.think) thinkUI(joinTh(thNat, sp.think), sp.open || !sp.answer); if (sp.open || !sp.answer) { if (!o.hide && n - lastPaint >= 50) { lastPaint = n; d.body.textContent = '…'; } return; } } }
         thinkDone();      // paint ~20x/s and check for loops ~4x/s instead of on every token; the final text is always written when the answer ends
         if (!o.hide && n - lastPaint >= 50) { lastPaint = n; d.body.textContent = full; stick(); }
         if (!cut && n - lastLoop >= 250) { lastLoop = n; if (loopy(full, o.tokens)) { cut = true; stopAI(); } } } });
     if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = cut ? '✂️ The model kept thinking without answering, so I stopped it. Try again, or switch 🧠 Think off.' : '⏹ Stopped.'; thinkDone(); setSt('Ready'); return { d, out: '', error: true }; }
-    let fin = out; { const sp = splitThinkTags(out); if (sp.tagged) { if (sp.think) thinkUI(thNat + (thNat ? '\n\n' : '') + sp.think, false); fin = sp.answer || (o.think ? '(The model only wrote its thinking. Open 🧠 above to read it, or ask again.)' : out); } }
+    let fin = out; { const sp = splitThinkTags(out); if (sp.tagged) { if (sp.think) thinkUI(joinTh(thNat, sp.think), false); fin = sp.answer || (o.think ? '(The model only wrote its thinking. Open 🧠 above to read it, or ask again.)' : out); } }
     if (cut) { const seen = new Set(); fin = out.split('\n').slice(0, -1).filter(x => { const k = x.trim().toLowerCase(); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join('\n').trim() || out; }
     if (o.hide && !stopped) {
       // JSON / structured draft: show raw output in a collapsible box (like thinking), then a human-readable .md-style summary in the main bubble
