@@ -60,7 +60,7 @@
 </style>
 
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a0c10">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2436,23 +2436,25 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 /* Settings > Tab Order card */
 .to-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px;flex-wrap:wrap}
 .to-head .settings-title{margin-bottom:6px}
-.to-help{font-size:12px;color:var(--text2);line-height:1.5;max-width:720px;margin:0}
+
 .to-actions{display:flex;gap:8px;flex-wrap:wrap}
-.to-list{display:grid;grid-template-columns:1fr;gap:8px}
+.to-list{display:grid;grid-template-columns:1fr;gap:6px}
 @media (min-width:560px){.to-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:1000px){.to-list{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media (min-width:2300px){.to-list{grid-template-columns:repeat(8,minmax(0,1fr))}}
-.to-chip{display:flex;align-items:center;gap:9px;height:46px;padding:0 12px 0 6px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;box-sizing:border-box;transition:border-color .15s,opacity .15s}
+@media (min-width:1440px){.to-list{grid-template-columns:repeat(8,minmax(0,1fr))}}
+.to-num{display:none}
+@media (min-width:1750px){.to-num{display:flex}}
+.to-chip{display:flex;align-items:center;gap:6px;height:38px;padding:0 8px 0 4px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;box-sizing:border-box;transition:border-color .15s,opacity .15s}
 .to-chip:hover{border-color:var(--accent)}
 .to-chip.off{opacity:.5}
 .to-chip.dragging{opacity:.3}
 .to-chip.ins-b{box-shadow:inset 3px 0 0 var(--accent)}
 .to-chip.ins-a{box-shadow:inset -3px 0 0 var(--accent)}
-.to-grip{flex:0 0 auto;width:26px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:6px;color:var(--text3);font-size:16px;line-height:1;cursor:grab;touch-action:none;padding:0}
+.to-grip{flex:0 0 auto;width:22px;height:30px;display:flex;align-items:center;justify-content:center;background:none;border:none;border-radius:6px;color:var(--text3);font-size:16px;line-height:1;cursor:grab;touch-action:none;padding:0}
 .to-grip:hover,.to-grip:focus-visible{color:var(--accent);background:var(--bg2);outline:none}
 .to-num{flex:0 0 auto;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--bg2);color:var(--text3);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .to-ic{flex:0 0 auto;font-size:15px;line-height:1}
-.to-name{flex:1 1 auto;min-width:0;font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.to-name{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .to-sw{position:relative;flex:0 0 auto;width:34px;height:19px;cursor:pointer}
 .to-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .to-sw i{position:absolute;inset:0;border-radius:10px;background:var(--bg4,#2b303b);transition:background .15s;pointer-events:none}
@@ -2463,34 +2465,41 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 .to-ghost{position:fixed!important;left:0;top:0;margin:0;z-index:10050;pointer-events:none;background:var(--bg2)!important;border-color:var(--accent)!important;box-shadow:0 8px 22px rgba(0,0,0,.35)}
 body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 
-/* Settings page: every card on a clean grid, equal heights per row */
+/* Settings page: compact grid that fits one desktop screen */
+.profile-row{display:grid;grid-template-columns:minmax(0,1fr) 112px auto;gap:10px;align-items:start}
+.profile-row .form-label{white-space:nowrap}
+.profile-row .form-group{margin-bottom:0}
+.profile-row .pf-save{white-space:nowrap;padding-left:16px;padding-right:16px;width:100%}
+@media (max-width:520px){.profile-row{grid-template-columns:minmax(0,1fr) 112px}.profile-row .pf-btn{grid-column:1/-1}.profile-row .pf-btn .form-label{display:none}}
 @media (min-width:1000px){
-  #page-settings.active{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:none!important;grid-auto-flow:row dense;gap:16px!important;align-items:stretch!important}
-  #page-settings>.section-header{grid-area:auto;grid-column:1/-1}
+  #page-settings.active{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:none!important;grid-auto-flow:row dense;gap:12px!important;align-items:stretch!important}
+  #page-settings>.section-header{grid-area:auto;grid-column:1/-1;margin-bottom:0!important}
   #page-settings .set-col{display:contents!important}
-  #page-settings .settings-section{grid-area:auto;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;width:auto!important;max-width:none!important;margin:0!important;padding:18px 20px}
+  #page-settings .settings-section{grid-area:auto;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;width:auto!important;max-width:none!important;margin:0!important;padding:14px 18px}
+  #page-settings .settings-title{margin-bottom:10px}
   #page-settings #set-taborder,#page-settings #set-sync,#page-settings #storageInfoSection{grid-column:1/-1}
-  #page-settings .btn:not(.btn-sm){min-height:40px;box-sizing:border-box}
-  #page-settings .form-input{min-height:40px;box-sizing:border-box}
-  #page-settings #set-name,#page-settings #sync-url,#page-settings #sync-token,#page-settings #sync-pass{max-width:none!important;width:100%}
+  #page-settings .btn:not(.btn-sm){min-height:38px;box-sizing:border-box}
+  #page-settings .form-input{min-height:38px;box-sizing:border-box}
+  #page-settings #sync-url,#page-settings #sync-token,#page-settings #sync-pass{max-width:none!important;width:100%}
   #set-appearance .form-group{flex:1;display:flex;flex-direction:column;margin-bottom:0}
   #set-appearance .form-group>div{max-width:none!important;flex:1;grid-auto-rows:1fr}
   #set-appearance .form-group .btn{height:100%;font-size:14px;justify-content:center}
-  #set-profile .profile-save-row{display:grid!important;grid-template-columns:110px minmax(0,1fr);gap:10px!important}
-  #set-profile .profile-save-row #set-currency{max-width:none!important;flex:none!important;width:100%}
-  #set-profile .profile-save-row .btn{width:100%;min-width:0!important;flex:none!important}
+  #set-backup>p{margin-bottom:10px!important}
   #set-backup .bk-row{margin-top:auto}
-  /* Google Sheet Sync: two aligned columns, equal-width button rows */
+  /* Google Sheet Sync */
   #set-sync{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-content:start}
-  #set-sync>*{grid-column:1/-1;min-width:0}
-  #set-sync>.sync-f-url,#set-sync>.sync-f-token{grid-column:auto}
-  #set-sync .sync-r1{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px!important;align-items:stretch!important}
-  #set-sync .sync-io-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important;align-items:stretch!important}
-  #set-sync .sync-r3{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px!important;align-items:stretch!important}
+  #set-sync .sync-colL,#set-sync .sync-colR{display:contents}
+  #set-sync>.settings-title,#set-sync>p,#set-sync .sync-colL>*,#set-sync .sync-colR>*{grid-column:1/-1;min-width:0}
+  #set-sync .sync-f-url,#set-sync .sync-f-token{grid-column:auto}
+  #set-sync .form-group{margin-bottom:10px}
+  #set-sync .sync-r1{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(96px,.55fr);gap:8px!important;align-items:stretch!important}
+  #set-sync .sync-io-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;align-items:stretch!important;margin-top:10px!important;padding-top:10px!important}
+  #set-sync .sync-r3{display:grid!important;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px!important;align-items:stretch!important;margin-top:8px!important}
   #set-sync .sync-r1>.btn,#set-sync .sync-io-row>.btn,#set-sync .sync-r3>.btn{width:100%;min-width:0;justify-content:center;text-align:center;white-space:normal;line-height:1.2;padding-left:8px;padding-right:8px}
-  #set-sync .sync-r1>#syncStatus{grid-column:1/-1}
+  #set-sync .sync-r1>#syncStatus{grid-column:auto;display:flex;align-items:center;font-size:11.5px;line-height:1.2}
   #set-sync #syncStatus:empty{display:none}
   #set-sync .sync-r3>#sheet-backups{max-width:none!important;width:100%}
+  #set-sync>p{margin-bottom:10px!important;font-size:11.5px!important}
 }
 @media (min-width:1280px){
   #page-settings.active{grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:auto auto auto minmax(0,1fr) auto}
@@ -2499,10 +2508,129 @@ body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   #page-settings #set-profile{grid-column:4/8;grid-row:2}
   #page-settings #set-backup{grid-column:8/13;grid-row:2}
   #page-settings #set-taborder{grid-column:1/-1;grid-row:3}
-  #page-settings #set-sync{grid-column:1/9;grid-row:4/6}
-  #page-settings #storageInfoSection{grid-column:9/13;grid-row:4}
-  #page-settings #set-about{grid-column:9/13;grid-row:5}
+  #page-settings #set-sync{grid-column:1/10;grid-row:4/6}
+  #page-settings #storageInfoSection{grid-column:10/13;grid-row:4}
+  #page-settings #set-about{grid-column:10/13;grid-row:5}
 }
+/* Tab Order card header: title, one-line help, actions */
+.to-head{display:flex;align-items:center;gap:14px;margin-bottom:10px;flex-wrap:wrap}
+.to-head .settings-title{margin:0!important;white-space:nowrap}
+.to-help{flex:1 1 300px;min-width:0;margin:0;font-size:12px;color:var(--text2);line-height:1.45}
+.to-actions{display:flex;gap:8px;margin-left:auto}
+.to-chev{display:none;margin-left:8px;transition:transform .15s}
+@media (max-width:999px){
+  #set-taborder .to-head{cursor:pointer;margin-bottom:0}
+  #set-taborder .to-head .settings-title{flex:1;display:flex;align-items:center;justify-content:space-between}
+  .to-chev{display:inline}
+  #set-taborder:not(.collapsed) .to-head{margin-bottom:12px}
+  #set-taborder.collapsed .to-chev{transform:rotate(-90deg)}
+  #set-taborder.collapsed .to-help,#set-taborder.collapsed .to-actions,#set-taborder.collapsed .to-list{display:none}
+}
+/* AI chat box: stay inside the visible screen (keyboard open, browser bars) so the header is always reachable */
+.llai-mcp .mb>*{flex:0 0 auto}
+#llAi.open:not(.side):not(.full){bottom:calc(12px + var(--llkb,0px));max-height:calc(var(--llvh,100dvh) - 24px)}
+#llAi.open.side,#llAi.open.full{top:var(--llvt,0px);bottom:auto;height:var(--llvh,100dvh)}
+body.ll-kb #llAi .llai-modes,body.ll-kb #llAi .llai-q,body.ll-kb #llAi .llai-chips{display:none}
+
+/* Desktop: tighter vertical rhythm so the whole page (incl. the Storage list and the alerts bar) fits one screen */
+@media (min-width:1280px){
+  #page-settings.active{gap:10px!important}
+  #page-settings .settings-section{padding:12px 16px}
+  #page-settings .settings-title{margin-bottom:8px}
+  #page-settings>.section-header .section-subtitle{display:none}
+  #page-settings>.section-header{padding-bottom:0}
+  #page-settings .section-title{font-size:26px;line-height:1.1}
+  #set-taborder .to-head{margin-bottom:8px}
+  #set-taborder .to-actions .btn{min-height:32px!important;padding-top:4px;padding-bottom:4px}
+  .to-chip{height:34px}
+  #storageInfoSection .lsx-row{margin:1px 0}
+  #storageInfoSection .lsx-stats{line-height:1.45;margin-bottom:6px}
+  #set-about p{font-size:12px!important;margin:0!important;line-height:1.45}
+  #set-about .settings-title{margin-bottom:6px}
+  #set-sync>p{margin-bottom:8px!important}
+  #set-sync div:has(>#encForget[style*="none"]){display:none}
+  #set-sync .sync-io-row{margin-top:8px!important;padding-top:8px!important}
+  #set-sync .form-group{margin-bottom:8px}
+}
+/* Phones: every button row is an even grid (no ragged wrapping) */
+@media (max-width:999px){
+  #set-sync .sync-r1,#set-sync .sync-io-row,#set-sync .sync-r3{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important;align-items:stretch!important}
+  #set-sync .sync-r1>.btn,#set-sync .sync-io-row>.btn,#set-sync .sync-r3>.btn{width:100%;min-width:0;min-height:44px;justify-content:center;text-align:center;white-space:normal;line-height:1.2;padding-left:8px;padding-right:8px}
+  #set-sync .sync-r1>#syncStatus{grid-column:1/-1}
+  #set-sync #syncStatus:empty{display:none}
+  #set-sync .sync-io-row>.btn-danger{grid-column:1/-1}
+  #set-sync .sync-r3>#sheet-backups{grid-column:1/-1;max-width:none!important;width:100%}
+  #set-backup .bk-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
+  #set-backup .bk-row>.btn{width:100%;justify-content:center}
+  #set-backup .bk-row>.btn-danger{grid-column:1/-1}
+}
+/* ===== Settings fit-to-screen: compact Appearance / Profile / Backup / Google Sheet Sync ===== */
+@media (min-width:1000px){
+  #page-settings #set-appearance .form-group{flex:0 0 auto}
+  #page-settings #set-appearance .form-group>div{flex:0 0 auto;gap:8px!important;grid-auto-rows:auto}
+  #page-settings #set-appearance .btn,#page-settings #set-profile .btn{height:32px;min-height:32px;padding:0 10px;font-size:12.5px;white-space:nowrap}
+  #page-settings #set-profile .form-input{height:32px;min-height:32px;padding:4px 10px;font-size:13px}
+  #page-settings .form-label{font-size:10.5px;margin-bottom:3px}
+  #set-backup>p{font-size:11.5px!important;line-height:1.4;margin-bottom:8px!important}
+  #page-settings #set-backup .bk-row>.btn{min-height:34px;padding:4px 10px}
+  /* Google Sheet Sync: compact */
+  #page-settings #set-sync .btn:not(.btn-sm){min-height:28px;height:28px;padding-top:2px;padding-bottom:2px;font-size:11.5px}
+  #page-settings #set-sync .form-input{min-height:28px;height:28px;padding:2px 10px;font-size:12px}
+  #set-sync .form-group{margin-bottom:5px}
+  #set-sync>p{font-size:11px!important;line-height:1.4;margin-bottom:8px!important}
+  #set-sync .sync-io-row{margin-top:8px!important;padding-top:8px!important}
+  #set-sync .sync-r3{margin-top:6px!important}
+  #set-sync .sync-colR>p{font-size:10.5px!important;line-height:1.35;margin-top:6px!important}
+}
+@media (min-width:1280px){
+  #page-settings #set-appearance{grid-column:1/3}
+  #page-settings #set-profile{grid-column:3/7}
+  #page-settings #set-backup{grid-column:7/13}
+  #page-settings .profile-row{grid-template-columns:minmax(0,1fr) 90px auto;gap:8px;align-items:end}
+  #page-settings .profile-row .pf-btn .form-label{display:none}
+  #page-settings .profile-row .pf-save{width:auto}
+}
+@media (min-width:1000px) and (max-height:900px){
+  #page-settings .settings-section{padding:10px 14px}
+  #page-settings .settings-title{margin-bottom:6px;font-size:11px}
+  #set-taborder .to-help{font-size:11px}
+}
+/* Lock the Sync / Storage / About proportions (Sync = 9 of 12 columns, Storage + About = 3) so nothing else can shrink Sync */
+@media (min-width:1280px){
+  #page-settings.active #set-sync{grid-column:1/9!important}
+  #page-settings.active #storageInfoSection,#page-settings.active #set-about{grid-column:9/13!important}
+}
+/* Sync: fill the card height (no empty strip at the bottom) */
+@media (min-width:1000px){
+  #page-settings #set-sync .btn:not(.btn-sm){min-height:32px;height:32px;font-size:12px}
+  #page-settings #set-sync .form-input{min-height:32px;height:32px}
+  #page-settings #set-sync{align-content:space-between!important}
+}
+/* Appearance / Profile / Backup: controls share one baseline, same 32px height */
+@media (min-width:1280px){
+  #page-settings #set-appearance .form-group,#page-settings #set-profile .profile-row,#page-settings #set-backup .bk-row{margin-top:auto!important}
+  #page-settings #set-appearance .btn,#page-settings #set-profile .btn,#page-settings #set-profile .form-input,#page-settings #set-backup .bk-row>.btn{height:32px!important;min-height:32px!important;padding-top:0!important;padding-bottom:0!important;font-size:12.5px!important;flex-direction:row!important;display:flex;align-items:center;justify-content:center;white-space:nowrap}
+  #page-settings #set-backup .bk-sub{display:inline;margin:0 0 0 5px;font-size:10.5px;opacity:.85}
+  #page-settings #set-profile .profile-row .form-group{margin-bottom:0}
+}
+/* AI chat: header + status stay frozen; while typing (keyboard open) extra rows fold away so messages get the space */
+#llAi>.llai-h{position:sticky;top:0;z-index:6;flex:0 0 auto}
+#llAi>.llai-sr,#llAi>.llai-mr{flex:0 0 auto}
+#llAi .llai-log{flex:1 1 auto;min-height:0}
+/* Top area (title, status, modes, MCP) is ALWAYS visible and frozen, also while typing; only the lower extras fold away */
+body.ll-kb #llAi .llai-dock,body.ll-kb #llAi .llai-tools,body.ll-kb #llAi .llai-set,body.ll-kb #llAi .llai-atts{display:none!important}
+body.ll-kb #llAi .llai-sr,body.ll-kb #llAi .llai-mr{display:flex!important}
+body.ll-kb #llAi .llai-modes{display:flex!important}
+body.ll-kb #llAi .llai-sr{padding:6px 12px 0}
+body.ll-kb #llAi .llai-mr{padding:6px 12px 4px}
+body.ll-kb #llAi .llai-modes button{height:28px}
+body.ll-kb #llAi #llAiMcpBtn{height:34px}
+body.ll-kb #llAi .llai-log{min-height:60px}
+body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
+/* AI chat header stays pinned; on phones the page behind does not scroll while the chat is open */
+#llAi>.llai-h{position:sticky;top:0;z-index:6}
+.llai-log{overscroll-behavior:contain}
+@media (max-width:700px){html.ll-ai-lock,html.ll-ai-lock body{overflow:hidden!important}}
 </style>
 <script>
 /* Tabs: (1) hold a tab ~0.45 s in the bar, drag, release.  (2) Settings > Tab Order: drag the handle, show / hide tabs, reset.
@@ -2695,6 +2823,28 @@ body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
     if (e.key === 'ArrowLeft') nav.insertBefore(b, v[j]); else nav.insertBefore(b, v[j].nextSibling);
     b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); changed();
   });
+})();
+</script>
+<script>
+/* keep the AI chat box inside the visible screen (keyboard open, browser bars) */
+(function () {
+  var vv = window.visualViewport, root = document.documentElement;
+  function upd() {
+    var h = vv ? vv.height : window.innerHeight, t = vv ? vv.offsetTop : 0, kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0;
+    root.style.setProperty('--llvh', h + 'px'); root.style.setProperty('--llvt', t + 'px'); root.style.setProperty('--llkb', kb + 'px');
+    var phone = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    document.body && document.body.classList.toggle('ll-kb', phone && (kb > 80 || h < (window.screen.height || 800) * 0.6));
+  }
+  if (vv) { vv.addEventListener('resize', upd); vv.addEventListener('scroll', upd); }
+  window.addEventListener('resize', upd); upd();
+  try { new MutationObserver(function () { var a = document.getElementById('llAi'); root.classList.toggle('ll-ai-lock', !!(a && a.classList.contains('open') && window.innerWidth <= 700)); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] }); } catch (e) {}
+  /* Tab Order card: collapsed on phones until you tap its title */
+  function acc() {
+    var sec = document.getElementById('set-taborder'), hd = document.getElementById('toHead'); if (!sec || !hd || sec._acc) return; sec._acc = 1;
+    var mq = window.matchMedia('(max-width:999px)'); if (mq.matches) sec.classList.add('collapsed');
+    hd.addEventListener('click', function (e) { if (mq.matches && !e.target.closest('.to-actions')) sec.classList.toggle('collapsed'); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', acc); else acc();
 })();
 </script>
 
@@ -3483,19 +3633,12 @@ body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   <!-- Profile -->
   <div class="settings-section" id="set-profile">
     <div class="settings-title">👤 Profile</div>
-    <div class="form-group">
-      <label class="form-label">Your Name</label>
-      <input class="form-input" id="set-name" placeholder="e.g. Arjun" style="max-width:360px;">
-    </div>
-    <div class="form-group" style="margin-bottom:0;">
-      <label class="form-label">Currency Symbol</label>
-      <div class="profile-save-row" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-        <input class="form-input" id="set-currency" placeholder="₹" style="max-width:100px;flex:0 0 100px;">
-        <button class="btn btn-primary" onclick="saveProfile()" style="flex:1 1 auto;min-width:140px;">💾 Save Profile</button>
-      </div>
+    <div class="profile-row">
+      <div class="form-group pf-name"><label class="form-label">Your Name</label><input class="form-input" id="set-name" placeholder="e.g. Arjun"></div>
+      <div class="form-group pf-cur"><label class="form-label">Currency Symbol</label><input class="form-input" id="set-currency" placeholder="₹"></div>
+      <div class="form-group pf-btn"><label class="form-label">&nbsp;</label><button class="btn btn-primary pf-save" onclick="saveProfile()">💾 Save Profile</button></div>
     </div>
   </div>
-
   <!-- Backup & Restore -->
   <div class="settings-section" id="set-backup">
     <div class="settings-title">💾 Backup & Restore</div>
@@ -3511,11 +3654,9 @@ body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
 
   <!-- Tab order -->
   <div class="settings-section" id="set-taborder">
-    <div class="to-head">
-      <div>
-        <div class="settings-title">🔀 Tab Order &amp; Visibility</div>
-        <p class="to-help">Drag the <b>⠿</b> handle to reorder the tab bar, or focus a handle and use the arrow keys. Switch a tab off to hide it (Dashboard and Settings always stay). You can also hold any tab in the bar for half a second and drag it. Saved on this device. <span id="toCount" style="font-weight:600;"></span></p>
-      </div>
+    <div class="to-head" id="toHead">
+      <div class="settings-title">🔀 Tab Order &amp; Visibility <span class="to-chev">▾</span></div>
+      <p class="to-help">Drag <b>⠿</b> to reorder · switch off to hide (Dashboard &amp; Settings always stay) · or hold a tab in the bar and drag · saved on this device · <span id="toCount" style="font-weight:600;"></span></p>
       <div class="to-actions">
         <button type="button" class="btn btn-ghost" onclick="showAllTabs()">👁 Show all</button>
         <button type="button" class="btn btn-ghost" onclick="resetTabOrder()">↺ Reset order</button>
@@ -3530,7 +3671,7 @@ body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
   <div class="settings-section" id="set-sync">
     <div class="settings-title">☁️ Google Sheet Sync</div>
     <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">Same data on phone &amp; desktop. On open it downloads the Sheet's data; every change uploads automatically (~1.5s). If both devices changed, they are merged automatically — no questions asked. On a new device, open the <b>setup link</b> once instead of typing the URL and token.</p>
-    <div class="form-group sync-f-url"><label class="form-label">Web App URL</label>
+    <div class="sync-colL"><div class="form-group sync-f-url"><label class="form-label">Web App URL</label>
       <input class="form-input" id="sync-url" placeholder="https://script.google.com/macros/s/.../exec"></div>
     <div class="form-group sync-f-token"><label class="form-label">Secret token</label>
       <input class="form-input" id="sync-token" type="password" placeholder="same as TOKEN in Code.gs"></div>
@@ -3541,7 +3682,7 @@ body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
       </div>
       <div style="margin-top:6px;"><button class="btn btn-ghost btn-sm" id="encForget" onclick="encForget()" style="display:none;">Forget passphrase</button></div>
       <div style="font-size:11px;color:var(--text2);margin-top:6px;">Encrypted on this device before upload; the Sheet only stores scrambled text. Type the passphrase, then switch ON. Switch OFF to store readable text again. Read encrypted data in the Sheet via menu 🔐 LifeOS → Read encrypted data. Lost passphrase = data unrecoverable.</div></div>
-    <div class="sync-r1" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    </div><div class="sync-colR"><div class="sync-r1" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
       <button class="btn btn-primary" onclick="syncConnect()">🔗 Save &amp; Connect</button>
       <button class="btn btn-ghost" onclick="syncCheck(true)">🔄 Sync Now</button>
       <button class="btn btn-ghost" onclick="syncCopyLink()" title="Open this link once on another device to connect it automatically">📲 Copy setup link</button>
@@ -3558,7 +3699,7 @@ body.to-dragging{cursor:grabbing;-webkit-user-select:none;user-select:none}
       <button class="btn btn-ghost" onclick="syncLoadBackups()">🕘 Load Backups</button>
       <button class="btn btn-ghost" onclick="syncRestoreBackup()">♻️ Restore Selected</button>
     </div>
-    <p style="font-size:11px;color:var(--text2);margin-top:8px;"><b>Import from Sheet</b> copies the Sheet's data into this device (if the main data tab is empty it rebuilds from the View_ tabs). <b>Wipe All Data</b> here clears <b>only the Google Sheet</b> — a full backup tab is saved in the Sheet first, and this device keeps its data. Use <b>Restore Selected</b> to bring a backup back.</p>
+    <p style="font-size:11px;color:var(--text2);margin-top:8px;"><b>Import from Sheet</b> copies the Sheet's data into this device (if the main data tab is empty it rebuilds from the View_ tabs). <b>Wipe All Data</b> here clears <b>only the Google Sheet</b> — a full backup tab is saved in the Sheet first, and this device keeps its data. Use <b>Restore Selected</b> to bring a backup back.</p></div>
   </div>
 
 
