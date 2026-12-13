@@ -12969,10 +12969,48 @@ function updCtxNow() {
     if (i) i.textContent = `Engine: ${eng}\nUsed: ${used} tokens (${pct}%) = system ${sysT} + chat history ${histT}\nUsable: ${usable} tokens = model limit ${limit} − reply reserve ${reserve} − 40 safety\nTurns kept: ${kept} of ${total}${sum ? ' (older turns folded into a short summary)' : ''}\nCounts are estimates (about ${TPC} characters per token).`, i.style.whiteSpace = 'pre-wrap';
   } catch (e) {}
 }
-const setProg = pct => { const b = $('llAiBar'), f = $('llAiBarF'); if (!b || !f) return; b.style.display = pct > 0 && pct < 100 ? 'block' : 'none'; f.style.width = (pct || 0) + '%'; };
+let _loadPct = 0, _loadLabel = '';
+const modelLabel = () => {
+  try {
+    if (window.NativeLLM) return 'Native Android Gemma';
+    if (typeof useGem === 'function' && useGem()) return 'Gemini API · ' + ((cfg && cfg.gmodel) || 'Gemini');
+    const id = (cfg && cfg.eng2) || '';
+    const map = { auto: 'Auto', e2b: 'Gemma 4 E2B', e2bg: 'Gemma 4 E2B GPU', e4b: 'Gemma 4 E4B', '270m': 'Gemma 3 270M', srv: 'Local server' };
+    if (window.LLAI?.active?.label) return LLAI.active.label;
+    if (window.LLAI?.engines && id && LLAI.engines[id]?.label) return LLAI.engines[id].label;
+    return map[id] || id || 'model';
+  } catch (e) { return 'model'; }
+};
+const setProg = pct => {
+  _loadPct = Math.max(0, Math.min(100, +pct || 0));
+  const b = $('llAiBar'), f = $('llAiBarF'); if (!b || !f) return;
+  b.style.display = _loadPct > 0 && _loadPct < 100 ? 'block' : 'none';
+  f.style.width = _loadPct + '%';
+  // Keep loading details visible on the status line while the bar is active
+  if (_loadPct > 0 && _loadPct < 100) {
+    const base = _loadLabel || ('Loading ' + modelLabel());
+    const clean = String(base).replace(/\s*[·•|]\s*\d{1,3}%\s*$/, '').trim();
+    setSt(clean + ' · ' + Math.round(_loadPct) + '%');
+  }
+};
 const fmtErr = e => e?.message || String(e);
 const fmtMB = b => (b / 1048576).toFixed(1) + ' MB';
-const hooks = () => { if (!window.LLAI) throw new Error('llai-engine.js is missing. Upload it next to index.html.'); LLAI.hooks.status = setSt; LLAI.hooks.progress = setProg; };
+const hooks = () => {
+  if (!window.LLAI) throw new Error('llai-engine.js is missing. Upload it next to index.html.');
+  // Status from the engine (Downloading…, Loading WASM…, Compiling…, Ready, errors)
+  LLAI.hooks.status = msg => {
+    const s = String(msg == null ? '' : msg).trim();
+    if (!s) return;
+    _loadLabel = s;
+    // While progress bar is active, always append % so details stay visible
+    if (_loadPct > 0 && _loadPct < 100 && !/\d{1,3}%/.test(s) && !/^Ready\b/i.test(s) && !/error/i.test(s)) {
+      setSt(s + ' · ' + Math.round(_loadPct) + '%');
+    } else {
+      setSt(s);
+    }
+  };
+  LLAI.hooks.progress = setProg;
+};
 
 async function checkCache() {
   updCtx(); const el = $('llAiCache'); if (!el) return;
@@ -12988,7 +13026,10 @@ async function load() {
     if (!ok) throw new Error('This browser blocks AI workers on file://. Close ALL Chrome windows, then start the app with Open-LifeLedger.bat (it opens the same file:// page with --allow-file-access-from-files).');
   }
   hooks(); navigator.storage?.persist?.();
+  _loadPct = 0; _loadLabel = 'Loading ' + modelLabel();
+  setSt(_loadLabel + '…'); setProg(1);
   await LLAI.load(cfg.eng2, lopt());
+  _loadPct = 0; _loadLabel = '';
   const f = LLAI.features; setSt('Ready (' + LLAI.active.label + ')' + (f.rich ? ' · 🧠' + (f.vision ? ' 🖼️🎬' : '') + (f.audio ? ' 🎧' : '') + (f.mtp ? ' ⚡' : '') : '')); setProg(0); checkCache();
   if (f.rich && f.dropped && f.dropped.length) { const k = f.dropped.join('|'); if (k !== lastDropped) { lastDropped = k; say('ℹ️ Not available on this device/browser: ' + f.dropped.join('; ') + '. Everything else works.', 'sys'); } }
 }
