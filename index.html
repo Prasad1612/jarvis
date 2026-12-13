@@ -2599,6 +2599,13 @@ body.ll-kb #llAi .llai-modes,body.ll-kb #llAi .llai-q,body.ll-kb #llAi .llai-chi
 #logoHome{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity .15s,transform .1s}
 #logoHome:hover{opacity:.8}#logoHome:active{transform:scale(.97)}
 #logoHome:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+/* AI chat: thinking / tool-call / JSON / prompt boxes scroll INSIDE themselves so every detail can be read */
+.llai-think>div,.llai-json>pre,.llai-agent .st pre{max-height:min(38vh,300px)!important;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin;user-select:text}
+.llai-think>div{max-height:min(38vh,260px)!important}
+.llai-agent .st.open pre{display:block}
+.llai-agent{overflow:visible!important}
+.llai-agent>summary{position:sticky;top:0;z-index:2;background:var(--bg2);border-radius:14px}
+.llai-prompt>pre{font-size:10.5px}
 /* Lock the Sync / Storage / About proportions (Sync = 9 of 12 columns, Storage + About = 3) so nothing else can shrink Sync */
 @media (min-width:1280px){
   #page-settings.active #set-sync{grid-column:1/9!important}
@@ -12798,7 +12805,10 @@ let lastDropped = '';
 const lopt = () => ({ serverUrl: cfg.surl, url: fixHfUrl(cfg.curl), token: cfg.tok, vision: cfg.vis, audio: cfg.aud, mtp: cfg.mtp });
 async function load() {
   if (window.NativeLLM) return setSt('Ready (Native Android Gemma)');
-  if (location.protocol === 'file:') throw new Error('Open via https:// or http://localhost (file:// blocks AI workers and storage).');
+  if (location.protocol === 'file:') {                 // file:// is allowed: check that a worker can really start; if not, say exactly how to fix it
+    let ok = false; try { const u = URL.createObjectURL(new Blob(['self.onmessage=()=>{}'], { type: 'text/javascript' })), w = new Worker(u); w.terminate(); URL.revokeObjectURL(u); ok = true; } catch (e) {}
+    if (!ok) throw new Error('This browser blocks AI workers on file://. Close ALL Chrome windows, then start the app with Open-LifeLedger.bat (it opens the same file:// page with --allow-file-access-from-files).');
+  }
   hooks(); navigator.storage?.persist?.();
   await LLAI.load(cfg.eng2, lopt());
   const f = LLAI.features; setSt('Ready (' + LLAI.active.label + ')' + (f.rich ? ' · 🧠' + (f.vision ? ' 🖼️🎬' : '') + (f.audio ? ' 🎧' : '') + (f.mtp ? ' ⚡' : '') : '')); setProg(0); checkCache();
@@ -12826,6 +12836,7 @@ async function gen(build, o = {}) {              // one place that talks to the 
       const packed = optimizeContext(prior, chatBudget());
       messages = [...sys, ...packed, ...last];
     } catch (e) {}
+    try { o.onPrompt && o.onPrompt(messages); } catch (e) {}
     let out = '';
     if (useGem()) out = await geminiGen(messages, o);
     else if (window.NativeLLM) {
@@ -12878,6 +12889,11 @@ async function streamAI0(build, o = {}) {         // live AI bubble with timer; 
   const tick = setInterval(() => { const th = think && think.live; setSt((th ? 'Thinking… ' : first ? 'Writing… ' : 'Reading your data… ') + secs() + 's  (⏹ to stop)'); if (th) think.sm.innerHTML = '<span class="dot"></span> Thinking… ' + secs() + 's'; }, 500);
   try {
     const out = await gen(build, { tokens: o.tokens, temp: o.temp, json: o.json, think: o.think && !o.hide, media: o.media,
+      onPrompt: ms => {                                              // 🔍 collapsible box: exactly what the model was given (system + data + chat), to analyse wrong answers
+        const txt = ms.map(m => '[' + m.role.toUpperCase() + ']\n' + (typeof m.content === 'string' ? m.content : JSON.stringify(m.content))).join('\n\n──────\n\n');
+        const det = document.createElement('details'); det.className = 'llai-json llai-prompt';
+        const sm = document.createElement('summary'); sm.textContent = '🔍 What the AI saw · ' + ms.length + ' msgs · ~' + Math.round(txt.length / 4) + ' tokens (tap)';
+        const pre = document.createElement('pre'); pre.textContent = txt; det.append(sm, pre); d.insertBefore(det, d.body); },
       onThought: (t, live) => { const n = Date.now(); if (live === false || n - lastTh >= 60) { lastTh = n; thinkUI(t, live); } if (t.length > 9000 && !cut) { cut = true; stopAI(); } },       // a model that never stops thinking is cut off
       onChunk: full => { first = true; thinkDone(); const n = Date.now();      // paint ~20x/s and check for loops ~4x/s instead of on every token; the final text is always written when the answer ends
         if (!o.hide && n - lastPaint >= 50) { lastPaint = n; d.body.textContent = full; stick(); }
@@ -12976,7 +12992,7 @@ function setRoute(r, quiet) {                       // Rules = instant commands 
   cfg.route = r; SS('route', r); cfg.smart = r !== 'rules'; cfg.aionly = r === 'ai'; SS('smart', cfg.smart ? '1' : '0'); SS('aionly', cfg.aionly ? '1' : '0');
   const hint = { rules: '⚙️ Rules: instant built-in commands only (no AI, nothing loads). To ask the model, type /gemma or "ai ...".', mixed: '🔀 Mixed: commands like "add learning: ..." run instantly by rules; questions and anything else go to Gemma. /gemma always uses Gemma.', ai: '🤖 AI only: every message goes to Gemma (including Hello and create…). Gemma uses your current tab and form JSON as context. Actions always ask Yes/No before saving. /save, /clear and Yes/No still work.' }[r];
   phHint();
-  const hr = $('llAiRt'); if (hr) { hr.textContent = { rules: '⚙️', mixed: '🔀', ai: '🤖' }[r]; hr.title = { rules: 'Rules only', mixed: 'Mixed (rules + Gemma)', ai: 'AI only' }[r] + ' · tap to change'; }
+  const hr = $('llAiRt'); if (hr) { hr.textContent = { rules: '⚙️', mixed: '🔀', ai: '🤖' }[r]; hr.title = { rules: '⚙️ Rules: system knowledge only', mixed: '🔀 Mixed: rules first, then the Gemma agent', ai: '🤖 AI only: Gemma agent decides everything' }[r] + ' · tap to change'; }
   if (r === 'rules') { if (window.LLAI?.loaded) unload(); } else if (cfg.on) { startAsk(true); }
   if (!quiet) say(hint, 'sys'); paint();
 }
@@ -13061,7 +13077,9 @@ async function runAI(q, mode = cfg.mode, noGuide) {
   const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !conceptAsk(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
   // MCP-lite gate: actions go to the checked plan flow; general questions get NO app context; data questions get tool results
-  { const K = mcpClassify(q); if (K.kind === 'action') { if (await MCP.act(q, K)) return; }
+  { const K = mcpClassify(q);
+    if (cfg.route !== 'rules' && cfg.agent2 !== false && (K.kind === 'action' || (!howto && (mode !== 'deep' || K.kind === 'general')))) { if ((await MCP.agent(q, mode, K)) !== false) return; }
+    else if (K.kind === 'action') { if (await MCP.act(q, K)) return; }
     else if (!howto && (mode !== 'deep' || K.kind === 'general')) return MCP.ask(q, mode, K); }
   // 1) how-to / "what is this tab" questions: answer from the app guide (facts + a sample answer to copy the style from)
   // 2) planner-data questions: DATA snapshot  3) everything else: tiny prompt (a 270M model drifts when flooded with unrelated text)
@@ -14089,6 +14107,9 @@ const MCP_QSTART = /^(?:how|what|why|where|which|when|who|is|are|does|do|should|
 const MCP_MENTOR = /\b(mentor|coach|advice|guide me|solution|improve|tips?|act as)\b/i;
 function mcpClassify(raw) {
   const q = String(raw || '').trim(), l = q.toLowerCase(), tab = findTabIn(q) || null, ek = entOf(q.replace(MCP_VERB, ' '), false) || null;
+  /* a plain statement like "spent 250 on lunch" / "paid 500 for rent" / "earned 2000 from freelance" = log a Money entry (shown as a plan card you approve) */
+  if (/^(?:(?:i|just|today|yesterday)\s+)*(?:spent|spend|paid|pay|bought|purchased|earned|received|got paid)\b/.test(l) && /\d/.test(l) && !/\?\s*$/.test(l) && !MCP_QSTART.test(l) && ENT.money)
+    return { kind: 'action', data: true, ek: 'money', tab: 'money' };
   const verb = MCP_VERB.test(l) && !MCP_QSTART.test(l) && (ek || tab || /\b(it|that|this)\b/.test(l));
   if (verb) return { kind: 'action', data: true, ek, tab };
   const an = MCP_AN.test(l), me = MCP_ME.test(l), ment = MCP_MENTOR.test(l) || MENTOR_Q.test(l);
@@ -14113,7 +14134,7 @@ function agentCard(title) {
     step: label => { const r = document.createElement('div'), ic = document.createElement('span'), w = document.createElement('div'), hd = document.createElement('div'), bb = document.createElement('b'), pv = document.createElement('span'), ch = document.createElement('span'), pre = document.createElement('pre');
       r.className = 'st run'; ic.className = 'ic'; ic.textContent = '⏳'; hd.className = 'sh'; bb.textContent = label; pv.className = 'pv'; ch.className = 'chev'; ch.textContent = '▸'; hd.append(bb, pv, ch); w.className = 'sw'; w.append(hd, pre); r.append(ic, w); d.appendChild(r); stick();
       hd.onclick = () => { if (r.classList.contains('has')) { r.classList.toggle('open'); } };
-      const fill = (t, cls, sym) => { const txt = String(t == null ? '' : t).trim(); r.classList.remove('run'); r.classList.add(cls); ic.textContent = sym; if (txt) { pre.textContent = txt.slice(0, 6000); pv.textContent = txt.split('\n')[0].slice(0, 90); r.classList.add('has'); } return txt; };
+      const fill = (t, cls, sym) => { const txt = String(t == null ? '' : t).trim(); r.classList.remove('run'); r.classList.add(cls); ic.textContent = sym; if (txt) { pre.textContent = txt.slice(0, 20000); pv.textContent = txt.split('\n')[0].slice(0, 90); r.classList.add('has'); } return txt; };
       return { ok: t => { fill(t, 'ok', '✓'); stick(); }, fail: t => { if (fill(t, 'bad', '✗')) r.classList.add('open'); stick(); } }; }
   };
 }
@@ -14197,6 +14218,12 @@ const MCP = (() => {
   const manifest = () => '🔧 MCP tools (tap 🔧 MCP to turn them on or off)\n' + Object.entries(T).map(([n, t]) => `${toolOn(n) ? '✅' : '⛔'} ${t.ic} ${n}: ${t.d}`).join('\n');
   function starters(K, q) {
     const l = q.toLowerCase(), out = [], tab = K.tab, weekish = /\b(week|month|performance|progress|improv\w*|change|how am i|how'?s my|how is my|review)\b/.test(l);
+    /* money questions (spend / food / income …) read the Money tab first; before, "this month" matched the weekly TASK review and the AI never saw any spending */
+    if (/\b(spen[dt]|spending|expenses?|income|earn\w*|salary|budget|savings?|saved|cost|paid|food|lunch|dinner|breakfast|groceries|grocery|rent|bills?|money|cash|rupees?|rs)\b|₹/.test(l) && TABS.money) {
+      const on = /\bon\s+([a-z][a-z ]{2,24}?)(?:\s+(?:this|last|in|today|yesterday|so|till|during)\b|[?.!]*$)/.exec(l);
+      out.push(['summary', { tab: 'money' }], ['records', { entity: 'money', query: on ? on[1].trim() : '' }]);
+      return out.filter(([n]) => toolOn(n)).slice(0, 3);
+    }
     if (K.kind === 'mentor' || weekish || K.kind === 'analysis') out.push(['week', {}]);
     if (tab) out.push(['summary', { tab }]);
     if (K.ek && K.kind === 'read') out.push(['records', { entity: K.ek, query: q.replace(/\b(show|list|me|my|all|the|what|are|which|do|i|have)\b/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) }]);
@@ -14217,20 +14244,22 @@ const MCP = (() => {
       if (r && !r.error && r.out) { pushChat(cq, r.out); speak(r.out.slice(0, 400)); if (r.out.length > 200) attachActions(r.d, r.out, { q, tab: activeTab(), mode, src: 'ai' }); }
       return;
     }
-    const budget = Math.max(500, Math.min(1700, Math.floor(((window.LLAI?.ctx || 2048) - M.tokens - 360) * 3.2 * 0.6)));
+    const budget = Math.max(500, Math.min(1700, Math.floor(((window.LLAI?.ctx || 2048) - M.tokens - 440) * 3.2 * 0.6)));
     const pre = ctx?.pre || [], sts = pre.length ? [] : starters(K, q); if (!sts.length && !pre.length) { card.finish('MCP tools are off or blocked → answering without your app data'); return ask(q, mode, { ...K, data: false }); }
     const res = [...pre]; for (const [n, a] of sts) { const st = card.step('Reading ' + lbl(n, a)); const t = run(n, a); st.ok(t); res.push({ n, a, t }); }
     card.title('Asking the AI model…');
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
-    const sysFor = last => `You are Life Ledger Assistant. Answer using ONLY the TOOL RESULTS (the user's real data). Never invent data. Be short, concrete, friendly.${role}\n` +
+    const sysFor = last => `You are Life Ledger Assistant. Answer using ONLY the TOOL RESULTS (the user's real data). Never invent data. Be short, concrete, friendly. If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
       (last ? 'Answer now.' : 'If you need other details, reply with exactly ONE line and nothing else: CALL <tool> {json}\nTools: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a).join(' | ')) +
       `\nToday is ${addDays(0)}.\nTOOL RESULTS:\n` + res.map(x => `[${x.n}] ${x.t}`).join('\n').slice(0, budget);
     const extra = []; let out = '', sys = '';
-    for (let round = 0; round < 3; round++) {
-      sys = sysFor(round === 2);
+    for (let round = 0; round < 5; round++) {
+      sys = sysFor(round === 4);
       const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }, ...extra], { tokens: M.tokens, temp: Math.min(M.temp, .3), label: M.name + ' · data' + (round ? ' · step ' + (round + 1) : ''), think: cfg.think && !round });
       if (!r || r.error || !r.out) { card.finish('Stopped'); return; }
-      const m = round < 2 && /^\s*CALL\s+(\w+)\s*(\{[\s\S]*?\})?/i.exec(r.out);
+      const am = round < 4 && /^\s*ASK\s+([\s\S]{3,240})/i.exec(r.out);
+      if (am) { r.d.remove(); card.finish('Needs one detail from you'); const qn = am[1].trim().split('\n')[0]; say('❓ ' + qn, 'ai'); pushChat(cq, qn); return; }
+      const m = round < 4 && /^\s*CALL\s+(\w+)\s*(\{[\s\S]*?\})?/i.exec(r.out);
       if (m) {
         const a = parseJSONLoose(m[2] || '') || {}, nm = m[1].toLowerCase(), st = card.step('AI asked for ' + lbl(nm, a)); r.d.remove();
         const t = run(nm, a); st.ok(t); res.push({ n: nm, a, t });
@@ -14299,8 +14328,57 @@ const MCP = (() => {
     planCard(`🧭 ${vl} ${E2.n}`, rows, `📍 ${pagePath(E2.tab)} · nothing is saved until you approve`);
     return brainRun(v, text, E2.tab) || true;
   }
+
+  /* ===================== AGENT v2 =====================
+     1) the app (rules) and Gemma (with a full capability + tools briefing) BOTH classify the message
+     2) the two guesses are compared and merged (shown in the agent card)
+     3) general -> Gemma answers alone | analysis -> Gemma reads the data with tools (CALL loop) | task -> checked plan card you approve | both -> analysis first, then the plan
+     4) whenever something is unclear Gemma (or the planner) asks ONE short question and the chat simply continues */
+  const BRIEF = () => 'You are Life Ledger Assistant, an AI agent inside a personal planner app.\nYOU CAN: (1) answer general questions from your own knowledge; (2) read the user\'s saved data with READ TOOLS; (3) propose add / edit / copy / delete / complete, which the USER must approve (you never change data yourself).\nTABS: ' + Object.keys(TABS).map(k => k + '=' + tabLabel(k)).join(', ') + '\nITEM KINDS: ' + Object.keys(ENT).join(', ') +
+    '\nREAD TOOLS: ' + Object.entries(T).filter(([n, t]) => t.g !== 'act' && toolOn(n)).map(([n, t]) => n + t.a + ' ' + t.d).join(' | ') + '\nRULES: never invent the user\'s data; fetch it with tools; if the request is unclear or a needed detail is missing, put ONE short question in "ask".';
+  const ROUTER_SYS = () => BRIEF() + '\nTASK: classify the user message. Reply with ONE JSON object only, no other text:\n{"scope":"page|general","need":"task|analysis|both|chat","tab":"","entity":"","tools":[["tool",{args}]],"ask":""}\nscope=page: about the user\'s own saved data/pages. scope=general: only world knowledge is needed.\nneed=task: create/edit/copy/delete/complete something. need=analysis: read, total, compare or review saved data. need=both: a task AND an analysis. need=chat: just talking.\n' +
+    'EXAMPLES\nUser: spent 250 on lunch\n{"scope":"page","need":"task","tab":"money","entity":"money","tools":[],"ask":""}\nUser: how much did I spend on food this month\n{"scope":"page","need":"analysis","tab":"money","entity":"money","tools":[["records",{"entity":"money","query":"food"}],["summary",{"tab":"money"}]],"ask":""}\nUser: what is a stop loss\n{"scope":"general","need":"chat","tab":"","entity":"","tools":[],"ask":""}\nUser: add a task call mom and show my pending tasks\n{"scope":"page","need":"both","tab":"daily","entity":"task","tools":[["records",{"entity":"task","query":"pending"}]],"ask":""}\nUser: change it\n{"scope":"page","need":"task","tab":"","entity":"","tools":[],"ask":"Which item do you want to change?"}';
+  const sysGuess = K => ({ scope: K.data ? 'page' : 'general', need: K.kind === 'action' ? 'task' : K.kind === 'general' ? 'chat' : 'analysis', tab: K.tab || '', entity: K.ek || '', kind: K.kind });
+  const fmtG = x => x ? `scope=${x.scope} · need=${x.need}` + (x.tab ? ' · tab=' + x.tab : '') + (x.entity ? ' · item=' + x.entity : '') + (x.ask ? '\nasks: ' + x.ask : '') + (x.tools && x.tools.length ? '\ntools: ' + x.tools.map(t => t[0]).join(', ') : '') : '(no usable answer)';
+  function cleanGuess(o) {
+    if (!o || typeof o !== 'object') return null;
+    const scope = /page/i.test(o.scope) ? 'page' : /gen/i.test(o.scope) ? 'general' : '', need = (String(o.need || '').toLowerCase().match(/task|analysis|both|chat/) || [''])[0];
+    if (!scope || !need) return null;
+    const tab = TABS[String(o.tab || '').toLowerCase()] ? String(o.tab).toLowerCase() : '', entity = ENT[String(o.entity || '').toLowerCase()] ? String(o.entity).toLowerCase() : '';
+    const tools = (Array.isArray(o.tools) ? o.tools : []).filter(t => Array.isArray(t) && T[t[0]] && T[t[0]].g !== 'act' && toolOn(t[0])).slice(0, 3).map(t => [t[0], (t[1] && typeof t[1] === 'object') ? t[1] : {}]);
+    return { scope, need, tab, entity, tools, ask: String(o.ask || '').trim().slice(0, 200) };
+  }
+  function decide(S, M, q) {
+    if (!M) return { scope: S.scope, need: S.need, tab: S.tab, entity: S.entity, tools: [], why: 'Gemma gave no usable answer → using the system guess' };
+    const tab = M.tab || S.tab, entity = M.entity || S.entity;
+    if (S.scope === M.scope && S.need === M.need) return { scope: M.scope, need: M.need, tab, entity, tools: M.tools, ask: M.ask, why: 'both agree' };
+    const page = (S.scope === 'page' && (S.tab || S.entity)) || (M.scope === 'page' && (M.tab || M.entity));
+    if (!page) return { scope: 'general', need: 'chat', tab: '', entity: '', tools: [], ask: '', why: 'they differ, no page or item found → general question' };
+    const needs = new Set([S.need, M.need].filter(n => n !== 'chat')), l = String(q || '').toLowerCase().trim(),
+      isQ = /\?\s*$/.test(l) || MCP_QSTART.test(l) || MCP_LIST.test(l), isDo = MCP_VERB.test(l) || /^(?:(?:i|just|today|yesterday)\s+)*(?:spent|paid|bought|purchased|earned|received)\b/.test(l);
+    let need = needs.has('both') ? 'both' : needs.has('task') && needs.has('analysis') ? (isQ && !isDo ? 'analysis' : isDo && !isQ ? 'task' : 'both') : needs.has('task') ? 'task' : 'analysis';
+    return { scope: 'page', need, tab, entity, tools: M.tools, ask: M.ask, why: `they differ → ${need} on your ${tab ? tabLabel(tab) : 'saved'} data` };
+  }
+  async function agent(q, mode, K0) {
+    const card = agentCard('Agent · understanding your message'), K = K0 || mcpClassify(q), S = sysGuess(K), t0 = Date.now();
+    card.step('System guess (rules + keywords)').ok(fmtG(S));
+    const s2 = card.step('Gemma guess (knows my tools + tabs)'); let M = null, raw = '';
+    try { raw = await callModel(ROUTER_SYS(), 'User: ' + q.slice(0, 400) + '\nJSON:', fmtMode() === 'json', 230); M = cleanGuess(parseJSONLoose(raw)); } catch (e) {}
+    if (M) s2.ok(fmtG(M)); else s2.fail('(could not read a JSON answer)\n' + String(raw || '').slice(0, 300));
+    const D = decide(S, M, q);
+    card.step('Compare + decide').ok(`${D.why}\n→ scope=${D.scope} · need=${D.need}` + (D.tab ? ' · tab=' + D.tab : '') + (D.entity ? ' · item=' + D.entity : ''));
+    if (D.ask && D.scope === 'page' && !D.tab && !D.entity && S.need !== 'chat') {            // Gemma is unsure and nothing concrete was found: ask, then the chat continues
+      card.finish('Needs one detail from you'); say('❓ ' + D.ask, 'ai'); pushChat(redact(q).slice(0, 300), D.ask); return true; }
+    if (D.scope === 'general') { return ask(q, mode, { kind: S.kind === 'mentor' ? 'mentor' : 'general', data: false, ek: null, tab: null }, { card }); }
+    const Ka = { kind: S.kind === 'analysis' || S.kind === 'mentor' ? S.kind : 'read', data: true, ek: D.entity || null, tab: D.tab || null };
+    const Kt = { kind: 'action', data: true, ek: D.entity || null, tab: D.tab || null };
+    const pre = []; D.tools.forEach(([n, a]) => { const st = card.step('Reading ' + lbl(n, a)), t = run(n, a); if (/^(TOOL OFF|BLOCKED|Tool error|Unknown tool)/.test(t)) st.fail(t); else { st.ok(t); pre.push({ n, a, t }); } });
+    if (D.need === 'task') { const r = await act(q, Kt, { card }); if (r !== false) return r; return ask(q, mode, Ka, { card }); }
+    if (D.need === 'both') { await ask(q, mode, Ka, { card, pre }); return act(q, Kt, {}); }
+    return ask(q, mode, Ka, { card, pre });
+  }
   const meta = () => Object.entries(T).map(([n, t]) => ({ n, ...t }));
-  return { ask, act, manifest, run, tools: T, meta, lbl, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
+  return { agent, ask, act, manifest, run, tools: T, meta, lbl, master, toolOn, tabOk, perm: P, savePerm, weekLast: () => weekReview.last };
 })();
 
 /* ---------- slash commands + autocomplete ---------- */
@@ -14362,7 +14440,7 @@ async function handle(text, opt) {
     if ((m = ask.match(/^(quick|normal|deep)\b[,:]?\s*([\s\S]*)$/i))) { mode = m[1].toLowerCase(); ask = m[2]; }
     if (SECRET_ASK.test(ask)) return say('🔒 I never read or show your Google Sync secret token, Web App URL or HF token. They stay in Settings only.');
     // Actions: Gemma understands / writes (JSON when E2B), then the app checks fields and asks Yes/No before saving
-    if (isGemmaAction(ask) && !SECRET_ASK.test(ask)) return askLoad(() => gemmaAct(ask), 'Gemma will do this, then the app checks it and asks you to confirm before any tab is changed.');
+    if (isGemmaAction(ask) && !SECRET_ASK.test(ask) && !(aiOnlyAsk && cfg.agent2 !== false)) return askLoad(() => gemmaAct(ask), 'Gemma will do this, then the app checks it and asks you to confirm before any tab is changed.');
     if (!forceAI && cfg.route !== 'ai') { const ga = guideAnswer(ask); if (ga) return say(ga, 'rule'); }
     if (!forceAI && wantsList(ask.toLowerCase()) && /check\s?list/i.test(ask)) return askLoad(() => aiChecklist(ask), 'AI will draft the checklist.');
     if (!ask.trim() || /^summar/i.test(ask)) ask = (mode === 'deep' ? 'Analyze this data in depth.' : 'Summarize this data and suggest one next step.') + ' ' + ask;
