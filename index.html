@@ -2385,7 +2385,7 @@ body.light-theme input[type="date"],body.light-theme input[type="time"],body.lig
 
 <!-- HEADER -->
 <header class="header">
-  <div class="logo">Life Ledger <span>/ v1.0</span></div>
+  <div class="logo" id="logoHome" role="button" tabindex="0" title="Click: ⚡ Dashboard · Double-click: 🏛️ Market">Life Ledger</div>
   <div class="header-date" id="headerDate"></div>
   <div class="header-clock" id="headerClock">⏱ --:--:--</div>
   <span class="net-pill on" id="netBadge" onclick="netInfo()" title="Tap for connection &amp; sync status"><span class="nd"></span><span class="nt">🟢 Online</span></span>
@@ -2595,6 +2595,10 @@ body.ll-kb #llAi .llai-modes,body.ll-kb #llAi .llai-q,body.ll-kb #llAi .llai-chi
   #page-settings .settings-title{margin-bottom:6px;font-size:11px}
   #set-taborder .to-help{font-size:11px}
 }
+/* Logo = Home button (opens Dashboard) */
+#logoHome{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;transition:opacity .15s,transform .1s}
+#logoHome:hover{opacity:.8}#logoHome:active{transform:scale(.97)}
+#logoHome:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 /* Lock the Sync / Storage / About proportions (Sync = 9 of 12 columns, Storage + About = 3) so nothing else can shrink Sync */
 @media (min-width:1280px){
   #page-settings.active #set-sync{grid-column:1/9!important}
@@ -3716,7 +3720,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
 
   <!-- About -->
   <div class="settings-section" id="set-about">
-    <div class="settings-title">ℹ️ About</div>
+    <div class="settings-title">ℹ️ About <span style="font-weight:600;font-family:var(--mono);color:var(--text2);margin-left:6px;text-transform:none;letter-spacing:0;">v1.0</span></div>
     <p style="font-size:13px;color:var(--text2);">Life Ledger — Fully offline, single-file, localStorage-backed personal diary, trading journal &amp; life-lessons tracker. Works on all browsers.</p>
   </div>
   </div><!-- /setColC -->
@@ -15129,6 +15133,19 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   window.anFontSet=function(v){fs=Math.min(2.2,Math.max(.8,v/100));try{localStorage.setItem(K1,fs)}catch(e){}ui();redraw()};
   window.anOpSet=function(v){op=Math.min(1,Math.max(.2,v/100));try{localStorage.setItem(K2,op)}catch(e){}ui();redraw()};
   document.addEventListener('DOMContentLoaded',ui);setTimeout(ui,1500);
+})();
+</script>
+<script>
+/* Logo: single click = Dashboard, double click = Market */
+(function(){
+  var el=document.getElementById('logoHome'); if(!el) return; var t=null;
+  function go(n){ try{ switchTab(n); }catch(e){} window.scrollTo({top:0,behavior:'smooth'}); }
+  el.addEventListener('click',function(e){
+    if(t){ clearTimeout(t); t=null; go(typeof marketLastSub==='function'?marketLastSub():'market'); return; }
+    t=setTimeout(function(){ t=null; go('dashboard'); },260);
+  });
+  el.addEventListener('dblclick',function(e){ e.preventDefault(); });
+  el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); el.click(); } });
 })();
 </script>
 </body>
