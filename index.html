@@ -2579,6 +2579,65 @@ body.ll-kb #llAi .llai-mr{--tbh:32px}
 .llai-menu button i{display:flex;font-style:normal;opacity:.9}
 .llai-pop.llai-menu button:active{background:rgba(127,127,127,.2);color:var(--text)}
 </style>
+<style id="llai-ux3">
+.llai-chipsrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.llai-chipsrow button{height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
+.llai-chipsrow button:hover{border-color:var(--accent)}.llai-chipsrow button:active{background:var(--accent);color:#fff}
+.llai-m.me.lp-old{opacity:.5}
+#llAiEditBar{display:none;align-items:center;gap:8px;padding:6px 12px;font-size:12px;color:var(--text);background:rgba(124,92,255,.14);border-top:1px solid rgba(124,92,255,.4)}
+#llAiEditBar.show{display:flex}#llAiEditBar span{flex:1;min-width:0}
+#llAiEditBar button{height:26px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer}
+.llai-brief{max-width:min(96%,720px)!important;background:linear-gradient(135deg,rgba(124,92,255,.16),rgba(59,130,246,.08)),var(--bg3)!important;border:1px solid rgba(124,92,255,.35)!important}
+.llai-brief h4{margin:0 0 8px;font-size:14px}.llai-brief .bg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.llai-brief .bg div{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;font-size:11px;color:var(--text2)}
+.llai-brief .bg b{display:block;font-size:20px;color:var(--text)}.llai-brief .bg .warn b{color:var(--red,#ef4444)}
+.llai-brief ul{margin:4px 0 8px;padding-left:18px;font-size:12.5px;line-height:1.5}.llai-brief .tip{padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px dashed var(--accent);font-size:12.5px;margin-bottom:8px}
+.llai-undo{max-width:min(96%,720px)!important}.llai-undo h4{margin:0 0 8px;font-size:14px}
+.llai-undo .ur{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border);font-size:12px}
+.llai-undo .ur:first-of-type{border-top:0}.llai-undo .ur div{flex:1;min-width:0}.llai-undo .ur small{display:block;color:var(--text3);font-size:10.5px;margin-top:2px;word-break:break-word}
+.llai-undo button,.llai-brief .bt button{height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:12px;font-weight:600;cursor:pointer}
+.llai-brief .bt{display:flex;gap:6px;flex-wrap:wrap}
+.llai-plan .r .cf{margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;background:rgba(245,158,11,.2);color:#f59e0b;white-space:nowrap}
+.llai-plan .r.guess{box-shadow:inset 3px 0 0 #f59e0b}
+.llai-plan .cfwarn{margin:6px 0;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.5);font-size:12px;font-weight:600}
+</style>
+<style id="llai-ux4">
+.llai-split{display:none;position:absolute;top:0;bottom:0;right:calc(var(--llai-sw,440px) - 5px);width:10px;cursor:col-resize;z-index:50;touch-action:none}
+.llai-split:after{content:"";position:absolute;left:4px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+.llai-split:hover:after,.llai-split.drag:after{background:var(--accent)}
+.llai-split i{position:absolute;left:1px;top:50%;width:8px;height:44px;margin-top:-22px;border-radius:6px;background:var(--bg4);border:1px solid var(--border);opacity:0;transition:opacity .15s}
+.llai-split:hover i,.llai-split.drag i{opacity:1}
+@media (min-width:1000px){#llAi.full>.llai-split{display:block}}
+body.llai-dragging{user-select:none;-webkit-user-select:none;cursor:col-resize!important}
+.llai-wk{max-width:min(96%,760px)!important;background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(59,130,246,.08)),var(--bg3)!important;border:1px solid rgba(59,130,246,.35)!important}
+.llai-wk h4{margin:0 0 8px;font-size:14px}.llai-wk .bg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
+.llai-wk .bg div{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px;text-align:center;font-size:11px;color:var(--text2)}
+.llai-wk .bg b{display:block;font-size:18px;color:var(--text)}.llai-wk .bg small{display:block;font-size:10.5px;margin-top:2px}
+.llai-wk .up{color:#22c55e}.llai-wk .dn{color:#ef4444}
+.llai-wk .cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:520px){.llai-wk .cols{grid-template-columns:1fr}}
+.llai-wk .box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:12px;margin-bottom:8px}
+.llai-wk .box b.h{display:block;margin-bottom:4px;font-size:12px}.llai-wk ul{margin:0;padding-left:16px;line-height:1.5}
+.llai-wk .tip{padding:8px 10px;border-radius:10px;background:var(--bg2);border:1px dashed var(--accent);font-size:12.5px;margin-bottom:8px}
+.llai-wk .bt{display:flex;gap:6px;flex-wrap:wrap}.llai-wk .bt button{height:32px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:12px;font-weight:600;cursor:pointer}
+.llai-wk .cmpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}@media(max-width:420px){.llai-wk .cmpg{grid-template-columns:1fr}}
+.llai-wk .cmp{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:8px;text-align:center}
+.llai-wk .cmp .ct{font-size:11.5px;font-weight:700;margin-bottom:2px}.llai-wk .cmp svg{width:100%;max-width:150px;height:auto;color:var(--text2)}
+.llai-wk .cmp .cd{font-size:12px;font-weight:700}.llai-wk .leg{font-size:10.5px;color:var(--text3);margin:2px 0 8px}
+</style>
+<style id="llai-ux5">
+.llai-sched{display:flex;flex-direction:column;gap:8px;font-size:12px}
+.llai-sched .sr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:12px}
+.llai-sched .sr>label{display:flex;align-items:center;gap:8px;flex:1 1 150px;font-weight:700;font-size:12.5px;cursor:pointer;color:var(--text)}
+.llai-sched .tm{display:flex;align-items:center;gap:6px;color:var(--text2)}
+.llai-sched input[type=time],.llai-sched select{height:34px;padding:0 8px;border-radius:9px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12.5px}
+.llai-sched .ex{display:flex;align-items:center;gap:6px;color:var(--text2);flex:1 1 100%}
+.llai-sched .hint{color:var(--text3);font-size:11px;line-height:1.4}
+.llai-sched input[type=checkbox]{accent-color:var(--accent)}
+#llAi .llai-set-body .llai-sched input[type=checkbox]{margin:0}
+.llai-new{display:inline-block;margin-left:5px;padding:0 6px;border-radius:999px;background:#ef4444;color:#fff;font-size:9px;font-weight:800;line-height:15px;vertical-align:middle}
+.llai-wk .catb{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11.5px}.llai-wk .catb span:first-child{flex:0 0 84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.llai-wk .catb i{display:block;height:8px;border-radius:5px;background:var(--accent);min-width:3px}.llai-wk .catb em{font-style:normal;flex:1;color:var(--text2)}
+</style>
 </head>
 <body>
 
@@ -16362,7 +16421,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
     const selectAll=m=>{const r=document.createRange();r.selectNodeContents(m.body||m);const s=getSelection();s.removeAllRanges();s.addRange(r);};
     const done=async(t,what)=>{const ok=await copy(t);try{navigator.vibrate&&navigator.vibrate(12);}catch(e){}toast(ok?what+' copied':'Copy blocked by the browser',ok);hideMenu();hideBar();try{getSelection().removeAllRanges();}catch(e){}};
     const svg=d=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
-    const ICO={copy:svg('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>'),sel:svg('<path d="M8 4H6.5A2.5 2.5 0 0 0 4 6.5V8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M4 16v1.5A2.5 2.5 0 0 0 6.5 20H8M8 9h8M8 13h5"/>')};
+    const ICO={edit:svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>'),copy:svg('<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M15 9V6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15H9"/>'),sel:svg('<path d="M8 4H6.5A2.5 2.5 0 0 0 4 6.5V8M16 4h1.5A2.5 2.5 0 0 1 20 6.5V8M4 16v1.5A2.5 2.5 0 0 0 6.5 20H8M8 9h8M8 13h5"/>')};
     const nowT=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}).toLowerCase();
     let raf=0;const stamp=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;log.querySelectorAll('.llai-m:not([data-ts])').forEach(x=>{x.dataset.ts=nowT();});});};
     new MutationObserver(stamp).observe(log,{childList:true,subtree:true});stamp();
@@ -16372,6 +16431,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
       const hd=document.createElement('div');hd.className='lp-time';hd.textContent=m.dataset.ts||nowT();menu.appendChild(hd);
       if(sel){mrow('Copy selection',ICO.copy,()=>done(sel,'Selection'));mrow('Copy message',ICO.copy,()=>done(textOf(m),'Message'));mrow('Select all',ICO.sel,()=>{hideMenu();selectAll(m);setTimeout(onSel,60);});}
       else{mrow('Copy message',ICO.copy,()=>done(textOf(m),'Message'));mrow('Select text',ICO.sel,()=>{hideMenu();selectAll(m);setTimeout(onSel,60);});}
+      if(m.classList.contains('me'))mrow('Edit & resend',ICO.edit,()=>{hideMenu();window.__llaiEdit&&window.__llaiEdit(textOf(m),m);});
       hideBar();try{if(!sel)getSelection().removeAllRanges();}catch(e){}
       log.querySelectorAll('.lp-hit').forEach(z=>z.classList.remove('lp-hit'));m.classList.add('lp-hit');clamp(menu,x,y,true);
       try{navigator.vibrate&&navigator.vibrate(15);}catch(e){}
@@ -16392,6 +16452,303 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
     document.addEventListener('selectionchange',onSel);
   }
   fresh();
+})();
+</script>
+<script id="llai-ux3-js">
+(function(){
+  const $=id=>document.getElementById(id);
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const toast=(m,t)=>{try{showToast(m,t||'success');}catch(e){}};
+  const send=t=>{const x=$('llAiTxt');if(!x)return;x.value=t;x.dispatchEvent(new Event('input',{bubbles:true}));$('llAiGo').click();};
+  const lastUser=()=>{const a=document.querySelectorAll('#llAiLog .llai-m.me');const n=a[a.length-1];return n?String((n.body||n).innerText||''):'';};
+  const rd=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch(e){return d;}};
+  const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}};
+  const addCard=(cls,html)=>{const log=$('llAiLog');log.querySelector('.llai-welcome')&&log.querySelector('.llai-welcome').remove();const d=document.createElement('div');d.className='llai-m ai '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;};
+
+  /* ===== #3 UNDO: every data change made from the chat is recorded (last 10) ===== */
+  const UK='llai_undo';let tx=null,txT=0;
+  const openTx=()=>{tx=tx&&Date.now()<txT?tx:{id:Date.now(),ts:Date.now(),q:lastUser().slice(0,70),keys:{}};txT=Date.now()+6000;};
+  if(typeof DB!=='undefined'&&DB.set&&!DB.__undoWrapped){const o=DB.set;DB.__undoWrapped=true;
+    DB.set=function(k,v){const live=tx&&Date.now()<txT;const before=live?localStorage.getItem('lifeos2_'+k):null;const r=o.apply(this,arguments);
+      if(live){try{const after=localStorage.getItem('lifeos2_'+k);if(after!==before){if(!(k in tx.keys))tx.keys[k]=before;commit();}}catch(e){}}return r;};}
+  function commit(){if(!tx||!Object.keys(tx.keys).length)return;let a=rd(UK,[]);a=a.filter(e=>e.id!==tx.id);tx.q=tx.q||lastUser().slice(0,70);a.unshift({id:tx.id,ts:tx.ts,q:tx.q,keys:tx.keys});a=a.slice(0,10);
+    while(a.length&&!wr(UK,a))a.pop();}
+  document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;if(t.closest('#llAiLog')&&t.closest('button')&&!t.closest('.llai-undo'))openTx();else if(t.closest('#llAiGo'))openTx();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='llAiTxt')openTx();},true);
+  const tabNice=k=>k.replace(/^lifeos2_/,'');
+  function showUndo(){const a=rd(UK,[]);const d=addCard('llai-undo','');
+    const draw=()=>{const a=rd(UK,[]);d.innerHTML='<h4>↩️ Undo history <small style="font-weight:400;color:var(--text3)">last '+a.length+' of 10 AI changes</small></h4>'+(a.length?'':'<div style="color:var(--text2);font-size:12.5px">Nothing to undo yet. Changes the AI makes after you approve them will appear here.</div>');
+      a.forEach(e=>{const r=document.createElement('div');r.className='ur';const n=Object.keys(e.keys);r.innerHTML='<div><b>'+esc(e.q||'AI change')+'</b><small>'+new Date(e.ts).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' · '+esc(n.map(tabNice).join(', '))+'</small></div>';
+        const b=document.createElement('button');b.textContent='↩ Revert';b.onclick=()=>{if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Tap again';setTimeout(()=>{b.dataset.s='';b.textContent='↩ Revert';},2500);return;}revert(e);draw();};r.appendChild(b);d.appendChild(r);});};
+    draw();}
+  function revert(e){try{Object.entries(e.keys).forEach(([k,v])=>{const key='lifeos2_'+k;if(v==null)localStorage.removeItem(key);else localStorage.setItem(key,v);});
+      wr(UK,rd(UK,[]).filter(x=>x.id!==e.id));try{refreshAll();}catch(x){}toast('Reverted: '+(e.q||'AI change'),'success');}catch(x){toast('Could not revert','error');}}
+
+  /* ===== #2 DAILY BRIEF ===== */
+  function brief(auto){let tasks=[],habits=[];try{tasks=DB.get('tasks');habits=DB.get('habits');}catch(e){return;}
+    const td=ymd(new Date()),tn=t=>t.title||t.name||t.text||'(task)';
+    const today=tasks.filter(t=>!t.done&&t.date===td),od=tasks.filter(t=>!t.done&&t.date&&t.date<td).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+    const streak=h=>{let n=0,d=new Date();d.setDate(d.getDate()-1);const c=h.completions||{};while(c[ymd(d)]){n++;d.setDate(d.getDate()-1);}return n;};
+    const risk=habits.filter(h=>!(h.completions&&h.completions[td])).map(h=>({h,s:streak(h)})).filter(x=>x.s>=2).sort((a,b)=>b.s-a.s);
+    const pend=habits.filter(h=>!(h.completions&&h.completions[td]));
+    let tip;if(od.length)tip='Clear the oldest overdue task first: “'+tn(od[0])+'” (due '+od[0].date+').';else if(risk.length)tip='Tick “'+risk[0].h.name+'” today to protect your '+risk[0].s+'-day streak.';else if(today.length){const hi=today.find(t=>/high/i.test(t.priority||''))||today[0];tip='Start with “'+tn(hi)+'”.';}else tip='Nothing urgent. A good moment to plan something small for tomorrow.';
+    const li=(arr,f,n)=>arr.length?'<ul>'+arr.slice(0,n).map(x=>'<li>'+esc(f(x))+'</li>').join('')+(arr.length>n?'<li>+'+(arr.length-n)+' more</li>':'')+'</ul>':'';
+    const d=addCard('llai-brief','<h4>☀️ '+(new Date().getHours()<12?'Good morning':'Your daily brief')+' · '+new Date().toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'})+'</h4>'
+      +'<div class="bg"><div><b>'+today.length+'</b>due today</div><div class="'+(od.length?'warn':'')+'"><b>'+od.length+'</b>overdue</div><div class="'+(risk.length?'warn':'')+'"><b>'+risk.length+'</b>streaks at risk</div></div>'
+      +(today.length?'<b style="font-size:12px">Today</b>'+li(today,tn,4):'')+(od.length?'<b style="font-size:12px">Overdue</b>'+li(od,t=>tn(t)+' · '+t.date,3):'')
+      +(risk.length?'<b style="font-size:12px">Habit risks</b>'+li(risk,x=>x.h.name+' · '+x.s+'-day streak',3):(pend.length?'<div style="font-size:12px;color:var(--text2);margin-bottom:6px">'+pend.length+' habit'+(pend.length>1?'s':'')+' still to tick today.</div>':''))
+      +'<div class="tip">💡 '+esc(tip)+'</div><div class="bt"></div>');
+    const bt=d.querySelector('.bt');const mk=(t,f)=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;bt.appendChild(b);};
+    mk('🧠 Plan my day with AI',()=>send('Plan my day: use my tasks due today, my overdue tasks and my habits, and give a short ordered plan.'));mk('✕ Dismiss',()=>d.remove());
+    try{localStorage.setItem('llai_brief_day',td);}catch(e){}}
+  window.__llaiBrief=brief;
+
+  /* ===== #4 SMART QUICK-REPLIES under the latest AI answer ===== */
+  const QR=[['➕ Add to tasks','Turn your last answer into tasks and add them.'],['✂️ Shorter','Make your last answer shorter.'],['🔍 More detail','Explain your last answer in more detail.'],['📝 Save as note','Save your last answer as a note.']];
+  const timers=new WeakMap();
+  function chipsFor(m){if(!m||!m.isConnected)return;document.querySelectorAll('#llAiLog .llai-chipsrow').forEach(x=>x.remove());const row=document.createElement('div');row.className='llai-chipsrow';
+    QR.forEach(([l,q])=>{const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>send(q);row.appendChild(b);});m.appendChild(row);}
+  function watchAnswers(log){new MutationObserver(ms=>{ms.forEach(r=>{const m=r.target.nodeType===1?r.target.closest('.llai-m.ai'):(r.target.parentElement&&r.target.parentElement.closest('.llai-m.ai'));
+      if(!m||m.classList.contains('llai-plan')||m.classList.contains('llai-brief')||m.classList.contains('llai-undo')||!m.querySelector(':scope>.llai-tag.ai'))return;
+      if(r.target.closest&&r.target.closest('.llai-chipsrow'))return;clearTimeout(timers.get(m));timers.set(m,setTimeout(()=>{const t=String((m.body||m).innerText||'');if(t.trim().length>60&&!m.querySelector('.llai-chipsrow')&&m===[...log.querySelectorAll('.llai-m.ai')].pop())chipsFor(m);},1400));});
+    cfObserve(ms);}).observe(log,{childList:true,subtree:true,characterData:true});}
+
+  /* ===== #8 CONFIDENCE: "AI guessed" on plan-card values the AI invented ===== */
+  function cfObserve(){document.querySelectorAll('#llAiLog .llai-plan:not([data-cf])').forEach(card=>{const rows=card.querySelectorAll('.r.s-ai');if(!card.querySelector('.r'))return;card.dataset.cf='1';
+    const u=lastUser().toLowerCase();let n=0;
+    rows.forEach(r=>{const k=(r.querySelector('b')||{}).textContent||'',em=r.querySelector('em');if(!em)return;const v=em.textContent.trim(),vl=v.toLowerCase();
+      const digs=(v.match(/\d+/g)||[]),said=vl&&u.includes(vl),numNew=digs.length&&!digs.every(x=>u.includes(x));
+      const risky=/amount|price|date|due|time|qty|quantity|target|size|stop|entry|deadline|cost|budget/i.test(k);
+      if(!said&&(numNew||risky)){n++;r.classList.add('guess');const c=document.createElement('span');c.className='cf';c.textContent='⚠ AI guessed';c.title='You did not say this value. Check it before approving.';em.appendChild(c);}});
+    if(n){const w=document.createElement('div');w.className='cfwarn';w.textContent='⚠ '+n+' value'+(n>1?'s were':' was')+' guessed by the AI. Check '+(n>1?'them':'it')+' before approving.';const h=card.querySelector('.ph');(h||card.firstChild).after(w);}});}
+
+  /* ===== #6 EDIT & RESEND ===== */
+  window.__llaiEdit=(t,m)=>{const x=$('llAiTxt');if(!x)return;x.value=t;x.focus();x.dispatchEvent(new Event('input',{bubbles:true}));try{x.style.height='auto';x.style.height=Math.min(x.scrollHeight,170)+'px';x.setSelectionRange(t.length,t.length);}catch(e){}
+    let bar=$('llAiEditBar');if(!bar){bar=document.createElement('div');bar.id='llAiEditBar';bar.innerHTML='<span>✏️ Editing your message: change it and press send to rerun</span><button type="button">Cancel</button>';const inn=document.querySelector('#llAi .llai-in');inn.parentNode.insertBefore(bar,inn);bar.querySelector('button').onclick=()=>{bar.classList.remove('show');x.value='';x.dispatchEvent(new Event('input',{bubbles:true}));document.querySelectorAll('.lp-old').forEach(z=>z.classList.remove('lp-old'));};}
+    bar.classList.add('show');bar.dataset.src='';window.__llaiEditSrc=m;};
+  const sentEdit=()=>{const b=$('llAiEditBar');if(b&&b.classList.contains('show')){b.classList.remove('show');if(window.__llaiEditSrc){window.__llaiEditSrc.classList.add('lp-old');window.__llaiEditSrc=null;}}};
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#llAiGo'))sentEdit();},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&e.target&&e.target.id==='llAiTxt')sentEdit();},true);
+  document.addEventListener('dblclick',e=>{const m=e.target.closest&&e.target.closest('#llAiLog .llai-m.me');if(m&&window.matchMedia('(pointer:fine)').matches){e.preventDefault();window.__llaiEdit(String((m.body||m).innerText||'').trim(),m);}});
+
+  /* ===== #9 AGENT MEMORY export / import (merge) ===== */
+  const MK='ll_ai_mem';
+  function memUI(body){if($('llAiMemIO'))return;const h=document.createElement('div');h.className='llai-sh';h.textContent='🧠 Agent memory · move between devices';
+    const box=document.createElement('div');box.id='llAiMemIO';box.className='llai-info';
+    const st=document.createElement('div');st.style.marginBottom='8px';const paint=()=>{const a=rd(MK,[]);const ok=a.reduce((n,e)=>n+(e.ok||0),0);st.textContent=a.length+' remembered requests · '+ok+' approved successes. Stored only on this device until you export it.';};paint();
+    const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:6px';
+    const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.className='llai-bb';b.textContent=t;b.onclick=f;row.appendChild(b);};
+    const file=document.createElement('input');file.type='file';file.accept='.json,application/json';file.hidden=true;
+    mk('⬇️ Export memory',()=>{const a=rd(MK,[]);if(!a.length)return toast('Nothing to export yet','info');const bl=new Blob([JSON.stringify({app:'life-ledger-ai-memory',v:1,at:new Date().toISOString(),items:a},null,1)],{type:'application/json'});const u=URL.createObjectURL(bl),l=document.createElement('a');l.href=u;l.download='life-ledger-ai-memory-'+ymd(new Date())+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Memory exported ('+a.length+')');});
+    mk('⬆️ Import (merge)',()=>file.click());
+    file.onchange=async()=>{const f=file.files&&file.files[0];file.value='';if(!f)return;try{let j=JSON.parse(await f.text());const inc=Array.isArray(j)?j:j.items;if(!Array.isArray(inc))throw 0;
+      const cur=rd(MK,[]),map=new Map(cur.map(e=>[e.k,e]));let add=0,upd=0;
+      inc.forEach(e=>{if(!e||!e.k||!e.q)return;const o=map.get(e.k);if(!o){map.set(e.k,{k:String(e.k),q:String(e.q).slice(0,140),type:e.type||'general',act:String(e.act||'').slice(0,40),ex:String(e.ex||'').slice(0,160),ok:+e.ok||0,cancel:+e.cancel||0,fail:+e.fail||0,t:+e.t||Date.now(),first:+e.first||Date.now()});add++;}
+        else{o.ok=Math.max(o.ok||0,+e.ok||0);o.cancel=Math.max(o.cancel||0,+e.cancel||0);o.fail=Math.max(o.fail||0,+e.fail||0);if((+e.t||0)>(o.t||0)){o.t=+e.t;if(e.ex)o.ex=String(e.ex).slice(0,160);}upd++;}});
+      const sc=e=>e.ok*2-e.cancel-e.fail*2;const out=[...map.values()].sort((x,y)=>(sc(y)+y.t/1e13)-(sc(x)+x.t/1e13)).slice(0,150);
+      if(!wr(MK,out))throw 0;paint();toast('Imported: '+add+' new, '+upd+' merged');}catch(e){toast('That file is not an agent-memory export','error');}};
+    box.append(st,row,file);const anchor=$('llAiBat')&&$('llAiBat').closest('label');const prev=anchor&&anchor.previousElementSibling;const ref=(prev&&prev.classList.contains('llai-sh'))?prev:anchor;
+    if(ref&&ref.parentNode===body){body.insertBefore(h,ref);body.insertBefore(box,ref);}else{body.appendChild(h);body.appendChild(box);}}
+
+  /* ===== wire up: dock buttons, observers, first-open brief ===== */
+  function init(){const box=$('llAi'),log=$('llAiLog'),body=document.querySelector('#llAi .llai-set-body');
+    const ref=$('llAiSumBtn');if(ref&&!$('llAiBriefBtn')){const mk=(id,t,f,title)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=t;b.title=title;b.className=ref.className;b.onclick=f;ref.parentNode.insertBefore(b,ref);return b;};
+      mk('llAiUndoBtn','↩️ Undo',showUndo,'Last 10 AI changes, one-tap revert');mk('llAiBriefBtn','☀️ Brief',()=>brief(false),'Today: tasks, overdue, habit risks and one suggestion');}
+    watchAnswers(log);if(body)memUI(body);
+    let shown=false;const chk=()=>{if(box.classList.contains('open')&&!shown){shown=true;}};new MutationObserver(chk).observe(box,{attributes:true,attributeFilter:['class']});chk();}
+  let n=0;const iv=setInterval(()=>{if($('llAi')&&$('llAiLog')&&$('llAiSumBtn')&&document.querySelector('#llAi .llai-set-body .llai-sh')&&typeof DB!=='undefined'){clearInterval(iv);init();}else if(++n>160)clearInterval(iv);},250);
+})();
+</script>
+<script id="llai-ux4-js">
+(function(){
+  const $=id=>document.getElementById(id);
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const num=n=>Math.round(+n||0).toLocaleString();
+  const send=t=>{const x=$('llAiTxt');x.value=t;x.dispatchEvent(new Event('input',{bubbles:true}));$('llAiGo').click();};
+  const addCard=(cls,html)=>{const log=$('llAiLog');const w=log.querySelector('.llai-welcome');w&&w.remove();const d=document.createElement('div');d.className='llai-m ai '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;};
+  const userBubble=t=>{const log=$('llAiLog');const w=log.querySelector('.llai-welcome');w&&w.remove();const d=document.createElement('div');d.className='llai-m me';const b=document.createElement('div');b.textContent=t;d.appendChild(b);d.body=b;log.appendChild(d);log.scrollTop=log.scrollHeight;};
+
+  /* ===== 1) RESIZABLE SPLIT (desktop full screen): drag, remembered ===== */
+  const SK='llai_sw',MINW=320;
+  const maxW=()=>Math.min(780,Math.round(innerWidth*.6));
+  const clampW=w=>Math.max(MINW,Math.min(maxW(),Math.round(w)));
+  function splitInit(box){
+    if(box.querySelector(':scope>.llai-split'))return;
+    const h=document.createElement('div');h.className='llai-split';h.title='Drag to resize · double-click to reset';h.innerHTML='<i></i>';box.appendChild(h);
+    const apply=w=>box.style.setProperty('--llai-sw',w+'px');
+    const saved=+localStorage.getItem(SK);if(saved)apply(clampW(saved));
+    h.addEventListener('pointerdown',e=>{e.preventDefault();h.setPointerCapture(e.pointerId);h.classList.add('drag');document.body.classList.add('llai-dragging');
+      const mv=ev=>apply(clampW(innerWidth-ev.clientX));
+      const up=ev=>{h.releaseHandle&&0;h.classList.remove('drag');document.body.classList.remove('llai-dragging');h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);try{localStorage.setItem(SK,String(clampW(innerWidth-ev.clientX)));}catch(x){}};
+      h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);});
+    h.addEventListener('dblclick',()=>{box.style.removeProperty('--llai-sw');try{localStorage.removeItem(SK);}catch(x){}});
+    addEventListener('resize',()=>{const cur=parseInt(box.style.getPropertyValue('--llai-sw'));if(cur)apply(clampW(cur));});
+  }
+
+  /* ===== 2) WEEK STATS (last 7 days = "this week", the 7 days before = "last week") ===== */
+  function stats(off){
+    const end=new Date();end.setDate(end.getDate()-7*off);const days=[];for(let i=6;i>=0;i--){const d=new Date(end);d.setDate(end.getDate()-i);days.push(ymd(d));}
+    const set=new Set(days);let tasks=[],habits=[],money=[];try{tasks=DB.get('tasks');habits=DB.get('habits');money=DB.get('money');}catch(e){}
+    const due=tasks.filter(t=>set.has(t.date)),done=due.filter(t=>t.done).length;
+    const hab=habits.map(h=>({n:h.name,k:days.filter(d=>h.completions&&h.completions[d]).length}));const ticks=hab.reduce((a,x)=>a+x.k,0),poss=habits.length*7;
+    const daily=days.map(()=>0),cat={};let spend=0,inc=0;
+    money.forEach(m=>{const i=days.indexOf(m.date);if(i<0)return;const a=Math.abs(+m.amount)||0;if(/inc|credit|earn|salary|receiv/i.test(m.type||''))inc+=a;else{spend+=a;daily[i]+=a;const c=m.category||'Other';cat[c]=(cat[c]||0)+a;}});
+    return {days,total:due.length,done,rate:due.length?done/due.length:0,hab,ticks,poss,hpct:poss?ticks/poss:0,spend,inc,daily,cat};
+  }
+  const pctChg=(a,b)=>b?Math.round((a-b)/b*100):(a?100:0);
+  const delta=(a,b,badUp)=>{const p=pctChg(a,b);if(!p&&a===b)return {t:'no change',c:''};const up=a>b;return {t:(up?'▲ ':'▼ ')+Math.abs(p)+'%',c:(up!==!!badUp)?'up':'dn'};};
+
+  /* ===== 3) COMPARE WITH LAST WEEK: bar charts inside the chat ===== */
+  function bars(title,last,now,fmt,badUp){
+    const H=54,max=Math.max(last,now,1),h=v=>Math.max(v>0?3:0,Math.round(v/max*H)),y=v=>70-h(v);const d=delta(now,last,badUp);
+    return '<div class="cmp"><div class="ct">'+title+'</div><svg viewBox="0 0 96 88" role="img" aria-label="'+esc(title)+': last week '+esc(fmt(last))+', this week '+esc(fmt(now))+'">'
+      +'<line x1="6" y1="70.5" x2="90" y2="70.5" stroke="currentColor" opacity=".25"/>'
+      +'<rect x="14" y="'+y(last)+'" width="28" height="'+h(last)+'" rx="4" fill="currentColor" opacity=".45"/>'
+      +'<rect x="54" y="'+y(now)+'" width="28" height="'+h(now)+'" rx="4" fill="var(--accent)"/>'
+      +'<text x="28" y="'+(y(last)-3)+'" text-anchor="middle" font-size="9" fill="currentColor">'+esc(fmt(last))+'</text>'
+      +'<text x="68" y="'+(y(now)-3)+'" text-anchor="middle" font-size="9" font-weight="700" fill="currentColor">'+esc(fmt(now))+'</text>'
+      +'<text x="28" y="83" text-anchor="middle" font-size="8.5" fill="currentColor" opacity=".7">Last</text><text x="68" y="83" text-anchor="middle" font-size="8.5" fill="currentColor" opacity=".7">Now</text></svg>'
+      +'<div class="cd '+d.c+'">'+d.t+'</div></div>';
+  }
+  function compare(){
+    const a=stats(0),b=stats(1);
+    const none=!a.total&&!b.total&&!a.poss&&!a.spend&&!b.spend;
+    const verdict=(()=>{let up=0,dn=0;[delta(a.done,b.done,0),delta(a.ticks,b.ticks,0),delta(a.spend,b.spend,1)].forEach(x=>{if(x.c==='up')up++;else if(x.c==='dn')dn++;});return up>dn?'📈 Better than last week overall.':dn>up?'📉 A little behind last week. One small push on the red item helps.':'⚖️ About the same as last week.';})();
+    const d=addCard('llai-wk','<h4>📊 This week vs last week</h4><div class="leg">Last 7 days (Now) compared with the 7 days before (Last)</div>'+(none?'<div class="box">No tasks, habits or spending found for these two weeks yet.</div>':
+      '<div class="cmpg">'+bars('Tasks done',b.done,a.done,String,0)+bars('Habit ticks',b.ticks,a.ticks,String,0)+bars('Spent',b.spend,a.spend,num,1)+'</div><div class="tip">'+verdict+'</div>')+'<div class="bt"></div>');
+    const bt=d.querySelector('.bt');const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;bt.appendChild(x);};
+    mk('🗓 Weekly review',weekly);mk('🧠 Explain with AI',()=>send('Compare my last 7 days with the 7 days before: tasks done, habit ticks and spending. What changed and why?'));mk('✕',()=>d.remove());
+  }
+
+  /* ===== 4) WEEKLY REVIEW CARD ===== */
+  function spark(a,b){const W=300,H=46,max=Math.max(1,...a.daily,...b.daily),pt=(arr)=>arr.map((v,i)=>(6+i*(W-12)/6).toFixed(1)+','+(H-4-(v/max)*(H-10)).toFixed(1)).join(' ');
+    return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;color:var(--text2)" role="img" aria-label="Daily spending, this week vs last week"><polyline points="'+pt(b)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" opacity=".5"/><polyline points="'+pt(a)+'" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/></svg>';}
+  function weekly(){
+    const a=stats(0),b=stats(1),td=ymd(new Date());let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&t.date<td).length;}catch(e){}
+    const wins=[],miss=[];
+    if(a.total&&a.rate>=b.rate&&a.done)wins.push('Finished '+a.done+' of '+a.total+' tasks ('+Math.round(a.rate*100)+'%)');
+    if(a.poss&&a.hpct>b.hpct)wins.push('Habits up: '+Math.round(a.hpct*100)+'% vs '+Math.round(b.hpct*100)+'%');
+    a.hab.filter(h=>h.k===7).slice(0,2).forEach(h=>wins.push('“'+h.n+'”: perfect 7 of 7'));
+    if(b.spend&&a.spend<=b.spend*.9)wins.push('Spent '+Math.abs(pctChg(a.spend,b.spend))+'% less than last week');
+    if(overdue)miss.push(overdue+' task'+(overdue>1?'s':'')+' still overdue');
+    if(a.total&&a.rate<b.rate)miss.push('Task completion dropped to '+Math.round(a.rate*100)+'%');
+    const weak=a.hab.filter(h=>h.k<=2).sort((x,y)=>x.k-y.k)[0];if(weak)miss.push('“'+weak.n+'” ticked only '+weak.k+' of 7 days');
+    let topUp=null;Object.keys(a.cat).forEach(c=>{const g=a.cat[c]-(b.cat[c]||0);if(g>0&&(!topUp||g>topUp.g))topUp={c,g};});
+    if(b.spend&&a.spend>=b.spend*1.15)miss.push('Spending up '+pctChg(a.spend,b.spend)+'%'+(topUp?', mostly '+topUp.c:''));
+    let focus;if(overdue)focus='Clear your '+overdue+' overdue task'+(overdue>1?'s':'')+' in the first two days of next week.';else if(weak)focus='Protect “'+weak.n+'”: set it for the same time every day.';else if(topUp&&b.spend&&a.spend>b.spend)focus='Set a small cap for '+topUp.c+' next week.';else focus='Keep your routine and add one small stretch goal.';
+    const topc=Object.entries(a.cat).sort((x,y)=>y[1]-x[1])[0];
+    const dt=delta(a.done,b.done,0),dh=delta(a.ticks,b.ticks,0),ds=delta(a.spend,b.spend,1);
+    const li=arr=>arr.length?'<ul>'+arr.slice(0,3).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div style="color:var(--text3)">Nothing yet</div>';
+    const rng=new Date(a.days[0]+'T00:00').toLocaleDateString([], {month:'short',day:'numeric'})+' – '+new Date(a.days[6]+'T00:00').toLocaleDateString([], {month:'short',day:'numeric'});
+    const d=addCard('llai-wk','<h4>🗓 Weekly review <small style="font-weight:400;color:var(--text3)">'+rng+'</small></h4>'
+      +'<div class="bg"><div><b>'+a.done+'/'+a.total+'</b>tasks done<small class="'+dt.c+'">'+dt.t+'</small></div><div><b>'+Math.round(a.hpct*100)+'%</b>habits<small class="'+dh.c+'">'+dh.t+'</small></div><div><b>'+num(a.spend)+'</b>spent<small class="'+ds.c+'">'+ds.t+'</small></div></div>'
+      +'<div class="cols"><div class="box"><b class="h">🏆 Wins</b>'+li(wins)+'</div><div class="box"><b class="h">⚠️ Misses</b>'+li(miss)+'</div></div>'
+      +'<div class="box"><b class="h">💸 Spending trend <span style="font-weight:400;color:var(--text3)">solid = this week · dashed = last week'+(topc?' · top: '+esc(topc[0])+' '+num(topc[1]):'')+'</span></b>'+(a.spend||b.spend?spark(a,b):'<div style="color:var(--text3)">No spending logged in these two weeks.</div>')+'</div>'
+      +'<div class="tip">🎯 Focus for next week: '+esc(focus)+'</div><div class="bt"></div>');
+    const bt=d.querySelector('.bt');const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;bt.appendChild(x);};
+    mk('📊 vs last week',compare);mk('🧠 Plan next week with AI',()=>send('Based on my last 7 days (tasks, habits, spending), suggest one focus for next week and three concrete actions.'));mk('✕',()=>d.remove());
+    try{localStorage.setItem('llai_week_key',weekKey());}catch(e){}
+  }
+  const weekKey=()=>{const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));return ymd(d);};
+
+  window.__llaiWeekly=weekly;window.__llaiCompare=compare;
+  /* typed requests open the cards directly */
+  const RX_CMP=/\b(vs\.?|versus|compared?\s+(to|with)|than)\s+(the\s+)?(last|previous|prior)\s+week\b|\b(last|previous)\s+week\b.*\b(vs\.?|versus|compare|better|worse|different)\b|\bcompare\b.*\b(last|previous)\s+week\b/i;
+  const RX_WK=/^\s*(please\s+)?(show\s+|give\s+me\s+|do\s+)?(my\s+|a\s+|the\s+)?(weekly\s+review|review\s+(of\s+)?my\s+week|week\s+in\s+review|week\s+review)\b/i;
+  function intercept(e){const x=$('llAiTxt');if(!x)return;const t=x.value.trim();if(!t||t.length>140)return;const w=RX_WK.test(t),c=!w&&RX_CMP.test(t);if(!w&&!c)return;
+    e.preventDefault();e.stopImmediatePropagation();userBubble(t);x.value='';x.dispatchEvent(new Event('input',{bubbles:true}));(w?weekly:compare)();}
+  document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#llAiGo'))intercept(e);},true);
+  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target&&e.target.id==='llAiTxt')intercept(e);},true);
+
+  function init(){const box=$('llAi');splitInit(box);
+    const ref=$('llAiBriefBtn');if(ref&&!$('llAiWeekBtn')){const mk=(id,t,f,title)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=t;b.title=title;b.className=ref.className;b.onclick=f;ref.parentNode.insertBefore(b,ref.nextSibling);return b;};
+      mk('llAiCmpBtn','📊 vs last week',compare,'Bar charts: this week vs last week');mk('llAiWeekBtn','🗓 Weekly',weekly,'Wins, misses, spending trend and one focus');}
+    let shown=false;const chk=()=>{if(box.classList.contains('open')&&!shown){shown=true;const dy=new Date().getDay();/* auto-show now follows the schedule settings */}};new MutationObserver(chk).observe(box,{attributes:true,attributeFilter:['class']});chk();}
+  let n=0;const iv=setInterval(()=>{if($('llAi')&&$('llAiLog')&&$('llAiBriefBtn')&&typeof DB!=='undefined'){clearInterval(iv);init();}else if(++n>200)clearInterval(iv);},250);
+})();
+</script>
+<script id="llai-ux5-js">
+(function(){
+  const $=id=>document.getElementById(id);
+  const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const num=n=>Math.round(+n||0).toLocaleString();
+  const send=t=>{const x=$('llAiTxt');x.value=t;x.dispatchEvent(new Event('input',{bubbles:true}));$('llAiGo').click();};
+  const addCard=(cls,html)=>{const log=$('llAiLog');const w=log.querySelector('.llai-welcome');w&&w.remove();const d=document.createElement('div');d.className='llai-m ai '+cls;d.innerHTML=html;log.appendChild(d);log.scrollTop=log.scrollHeight;return d;};
+  const rd=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch(e){return d;}};
+  const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+  const toast=(m,t)=>{try{showToast(m,t||'success');}catch(e){}};
+
+  /* ===== schedule settings (saved on this device) ===== */
+  const DEF={daily:{on:true,from:'06:00',to:'09:00'},weekly:{on:true,from:'06:00',to:'12:00',day:1},monthly:{on:true,from:'06:00',to:'12:00',dom:1}};
+  const cfg=()=>{const c=rd('llai_sched',{});return {daily:{...DEF.daily,...c.daily},weekly:{...DEF.weekly,...c.weekly},monthly:{...DEF.monthly,...c.monthly}};};
+  const save=c=>{wr('llai_sched',c);paintBtns();check();};
+  const mins=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?(+m[1])*60+(+m[2]):0;};
+  const inWin=(f,t)=>{const n=new Date(),m=n.getHours()*60+n.getMinutes(),a=mins(f),b=mins(t);return a<=b?(m>=a&&m<=b):(m>=a||m<=b);};
+  const t12=t=>{const m=mins(t),h=Math.floor(m/60),mm=m%60;return (h%12||12)+(mm?':'+String(mm).padStart(2,'0'):'')+(h<12?'a':'p');};
+  const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const SH='llai_auto_shown';const shown=()=>rd(SH,{});const mark=(k)=>{const o=shown();o[k]=pk(k);wr(SH,o);paintBtns();};
+  const dim=(d)=>new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+  const pk=k=>{const d=new Date();return k==='monthly'?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'):ymd(d);};
+  const dueDay=(k,c)=>{const d=new Date();if(k==='daily')return true;if(k==='weekly')return d.getDay()===+c.weekly.day;return d.getDate()===Math.min(+c.monthly.dom,dim(d));};
+  const seen=k=>shown()[k]===pk(k);
+
+  function buildCfg(){const c=cfg(),w=document.createElement('div');w.className='llai-sched';
+    const row=(k,title,extra)=>{const r=document.createElement('div');r.className='sr';const lb=document.createElement('label');const ck=document.createElement('input');ck.type='checkbox';ck.checked=c[k].on;ck.onchange=()=>{c[k].on=ck.checked;save(c);};lb.append(ck,document.createTextNode(title));
+      const tm=document.createElement('div');tm.className='tm';const mkT=f=>{const i=document.createElement('input');i.type='time';i.value=c[k][f];i.onchange=()=>{if(i.value){c[k][f]=i.value;save(c);}};return i;};tm.append(mkT('from'),document.createTextNode('to'),mkT('to'));r.append(lb,tm);
+      if(extra){const ex=document.createElement('div');ex.className='ex';ex.append(...extra());r.appendChild(ex);}w.appendChild(r);};
+    row('daily','☀️ Daily brief');
+    row('weekly','🗓 Weekly review',()=>{const s=document.createElement('select');DAYS.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=n;if(i===+c.weekly.day)o.selected=true;s.appendChild(o);});s.onchange=()=>{c.weekly.day=+s.value;save(c);};return [document.createTextNode('Week starts on'),s];});
+    row('monthly','📅 Monthly review',()=>{const s=document.createElement('select');for(let i=1;i<=28;i++){const o=document.createElement('option');o.value=i;o.textContent=i+(i===1?' (1st)':'');if(i===+c.monthly.dom)o.selected=true;s.appendChild(o);}s.onchange=()=>{c.monthly.dom=+s.value;save(c);};return [document.createTextNode('Show on day of month'),s];});
+    const h=document.createElement('div');h.className='hint';h.textContent='The chat shows each card by itself the first time you open it inside the time window (once per day, week or month). Outside the window use the toolbar buttons any time.';w.appendChild(h);return w;}
+  function cfgCard(){const d=addCard('llai-wk','<h4>⏰ Auto briefs & reviews</h4>');d.appendChild(buildCfg());const b=document.createElement('div');b.className='bt';b.style.marginTop='8px';const x=document.createElement('button');x.textContent='✕ Close';x.onclick=()=>d.remove();b.appendChild(x);d.appendChild(b);}
+
+  /* ===== monthly review (previous full month vs the month before) ===== */
+  const mdays=(y,m)=>Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>ymd(new Date(y,m,i+1)));
+  function rs(days){const set=new Set(days);let tasks=[],habits=[],money=[];try{tasks=DB.get('tasks');habits=DB.get('habits');money=DB.get('money');}catch(e){}
+    const due=tasks.filter(t=>set.has(t.date)),done=due.filter(t=>t.done).length;const hab=habits.map(h=>({n:h.name,k:days.filter(d=>h.completions&&h.completions[d]).length}));const ticks=hab.reduce((a,x)=>a+x.k,0),poss=habits.length*days.length;
+    let spend=0,inc=0;const cat={};money.forEach(m=>{if(!set.has(m.date))return;const a=Math.abs(+m.amount)||0;if(/inc|credit|earn|salary|receiv/i.test(m.type||''))inc+=a;else{spend+=a;const c=m.category||'Other';cat[c]=(cat[c]||0)+a;}});
+    return {total:due.length,done,rate:due.length?done/due.length:0,hab,ticks,poss,hpct:poss?ticks/poss:0,spend,inc,cat,n:days.length};}
+  const pc=(a,b)=>b?Math.round((a-b)/b*100):(a?100:0);
+  const dl=(a,b,bad)=>{if(a===b)return {t:'no change',c:''};const up=a>b;return {t:(up?'▲ ':'▼ ')+Math.abs(pc(a,b))+'%',c:(up!==!!bad)?'up':'dn'};};
+  function monthly(){const n=new Date(),a=rs(mdays(n.getFullYear(),n.getMonth()-1)),pm=new Date(n.getFullYear(),n.getMonth()-2,1),b=rs(mdays(pm.getFullYear(),pm.getMonth()));
+    const name=new Date(n.getFullYear(),n.getMonth()-1,1).toLocaleDateString([], {month:'long',year:'numeric'});let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&t.date<ymd(n)).length;}catch(e){}
+    const wins=[],miss=[];if(a.total&&a.rate>=b.rate&&a.done)wins.push('Finished '+a.done+' of '+a.total+' tasks ('+Math.round(a.rate*100)+'%)');if(a.poss&&a.hpct>b.hpct)wins.push('Habits up: '+Math.round(a.hpct*100)+'% vs '+Math.round(b.hpct*100)+'%');
+    const best=[...a.hab].sort((x,y)=>y.k-x.k)[0];if(best&&best.k>=Math.round(a.n*.8))wins.push('“'+best.n+'”: '+best.k+' of '+a.n+' days');if(b.spend&&a.spend<=b.spend*.9)wins.push('Spent '+Math.abs(pc(a.spend,b.spend))+'% less than the month before');if(a.inc>a.spend&&a.inc)wins.push('Saved '+num(a.inc-a.spend));
+    if(overdue)miss.push(overdue+' task'+(overdue>1?'s':'')+' still overdue');if(a.total&&a.rate<b.rate)miss.push('Task completion fell to '+Math.round(a.rate*100)+'%');const weak=[...a.hab].sort((x,y)=>x.k-y.k)[0];if(weak&&a.poss&&weak.k<=Math.round(a.n*.3))miss.push('“'+weak.n+'” ticked only '+weak.k+' of '+a.n+' days');
+    let up=null;Object.keys(a.cat).forEach(c=>{const g=a.cat[c]-(b.cat[c]||0);if(g>0&&(!up||g>up.g))up={c,g};});if(b.spend&&a.spend>=b.spend*1.15)miss.push('Spending up '+pc(a.spend,b.spend)+'%'+(up?', mostly '+up.c:''));if(a.inc&&a.spend>a.inc)miss.push('Spent more than you earned ('+num(a.spend-a.inc)+' over)');
+    let focus;if(overdue)focus='Clear the '+overdue+' overdue task'+(overdue>1?'s':'')+' in the first week.';else if(weak&&a.poss&&weak.k<=Math.round(a.n*.3))focus='Rebuild “'+weak.n+'”: aim for 4 days a week first.';else if(up&&b.spend&&a.spend>b.spend)focus='Set a monthly cap for '+up.c+'.';else focus='Keep the routine and set one bigger goal for the month.';
+    const cats=Object.entries(a.cat).sort((x,y)=>y[1]-x[1]).slice(0,4),mx=cats.length?cats[0][1]:1;const dt=dl(a.done,b.done,0),dh=dl(a.ticks,b.ticks,0),ds=dl(a.spend,b.spend,1);
+    const li=arr=>arr.length?'<ul>'+arr.slice(0,3).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'<div style="color:var(--text3)">Nothing yet</div>';
+    const d=addCard('llai-wk','<h4>📅 Monthly review <small style="font-weight:400;color:var(--text3)">'+esc(name)+'</small></h4>'
+      +'<div class="bg"><div><b>'+a.done+'/'+a.total+'</b>tasks done<small class="'+dt.c+'">'+dt.t+'</small></div><div><b>'+Math.round(a.hpct*100)+'%</b>habits<small class="'+dh.c+'">'+dh.t+'</small></div><div><b>'+num(a.spend)+'</b>spent<small class="'+ds.c+'">'+ds.t+'</small></div></div>'
+      +(a.inc?'<div class="box">💰 Income '+num(a.inc)+' · Spent '+num(a.spend)+' · '+(a.inc>=a.spend?'Saved '+num(a.inc-a.spend):'Over by '+num(a.spend-a.inc))+'</div>':'')
+      +'<div class="cols"><div class="box"><b class="h">🏆 Wins</b>'+li(wins)+'</div><div class="box"><b class="h">⚠️ Misses</b>'+li(miss)+'</div></div>'
+      +(cats.length?'<div class="box"><b class="h">💸 Top spending</b>'+cats.map(([c,v])=>{const g=dl(v,b.cat[c]||0,1);return '<div class="catb"><span>'+esc(c)+'</span><i style="width:'+Math.max(4,Math.round(v/mx*100))*.5+'%"></i><em>'+num(v)+' <span class="'+g.c+'">'+(b.cat[c]?g.t:'new')+'</span></em></div>';}).join('')+'</div>':'')
+      +'<div class="tip">🎯 Focus for this month: '+esc(focus)+'</div><div class="bt"></div>');
+    const bt=d.querySelector('.bt');const mk=(t,f)=>{const x=document.createElement('button');x.textContent=t;x.onclick=f;bt.appendChild(x);};mk('🗓 Weekly review',()=>{mark('weekly');window.__llaiWeekly();});mk('🧠 Plan this month with AI',()=>send('Based on last month (tasks, habits, spending), suggest one focus for this month and three concrete actions.'));mk('✕',()=>d.remove());}
+  window.__llaiMonthly=monthly;
+
+  /* ===== scheduler: follows the time windows ===== */
+  const RUN={daily:()=>window.__llaiBrief(true),weekly:()=>window.__llaiWeekly(),monthly:()=>monthly()};
+  function check(){const box=$('llAi');if(!box||!box.classList.contains('open'))return;const c=cfg();let delay=0;
+    ['daily','weekly','monthly'].forEach(k=>{if(!c[k].on||seen(k)||!dueDay(k,c)||!inWin(c[k].from,c[k].to))return;mark(k);setTimeout(RUN[k],delay);delay+=700;});}
+  function paintBtns(){const c=cfg();
+    const cb=$('llAiSchedBtn');if(cb){cb.textContent=c.daily.on?'⏰ '+t12(c.daily.from)+'–'+t12(c.daily.to):'⏰ Off';cb.title='Auto brief times. Daily '+c.daily.from+'–'+c.daily.to+' · Weekly '+DAYS[c.weekly.day]+' · Monthly day '+c.monthly.dom+'. Tap to change.';}
+    [['llAiWeekBtn','weekly'],['llAiMonBtn','monthly']].forEach(([id,k])=>{const b=$(id);if(!b)return;b.querySelector('.llai-new')&&b.querySelector('.llai-new').remove();if(c[k].on&&dueDay(k,c)&&!seen(k)){const n=document.createElement('span');n.className='llai-new';n.textContent='NEW';b.appendChild(n);}});}
+
+  function init(){const wk=$('llAiWeekBtn'),br=$('llAiBriefBtn'),box=$('llAi');
+    if(!$('llAiMonBtn')){const mk=(id,t,f,title,ref,after)=>{const b=document.createElement('button');b.id=id;b.type='button';b.textContent=t;b.title=title;b.className=br.className;b.onclick=f;ref.parentNode.insertBefore(b,after?ref.nextSibling:ref);return b;};
+      mk('llAiMonBtn','📅 Monthly',()=>{mark('monthly');monthly();},'Last month: wins, misses, top spending and one focus',wk,true);mk('llAiSchedBtn','⏰ …',cfgCard,'Auto brief times',br,false);}
+    br.onclick=()=>{mark('daily');window.__llaiBrief(false);};wk.onclick=()=>{mark('weekly');window.__llaiWeekly();};
+    const mem=$('llAiMemIO'),body=document.querySelector('#llAi .llai-set-body');
+    if(body&&!$('llAiSchedBox')){const h=document.createElement('div');h.className='llai-sh';h.textContent='⏰ Auto briefs & reviews';const bx=document.createElement('div');bx.id='llAiSchedBox';bx.className='llai-info';bx.appendChild(buildCfg());const ref=mem?(mem.previousElementSibling&&mem.previousElementSibling.classList.contains('llai-sh')?mem.previousElementSibling:mem):null;
+      if(ref&&ref.parentNode===body){body.insertBefore(h,ref);body.insertBefore(bx,ref);}else{body.appendChild(h);body.appendChild(bx);}}
+    paintBtns();new MutationObserver(()=>{check();}).observe(box,{attributes:true,attributeFilter:['class']});
+    setInterval(()=>{paintBtns();check();},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden){paintBtns();check();}});setTimeout(check,600);}
+  let n=0;const iv=setInterval(()=>{if($('llAi')&&$('llAiWeekBtn')&&$('llAiBriefBtn')&&$('llAiMemIO')&&window.__llaiBrief&&window.__llaiWeekly&&typeof DB!=='undefined'){clearInterval(iv);init();}else if(++n>240)clearInterval(iv);},250);
 })();
 </script>
 </body>
