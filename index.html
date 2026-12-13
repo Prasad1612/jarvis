@@ -12731,7 +12731,7 @@ async function aiRewrite(text, tab) {            // the model's only job here: r
   try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: 'Input: ' + redact(text).slice(0, 300) + '\nOutput:' }], { tokens: 48, temp: .1 }); }
   catch (e) { setSt('Model error: ' + fmtErr(e)); return null; } finally { setBusyUI(false); }
   let line = String(out).split('\n').map(x => x.trim()).find(Boolean) || ''; line = line.replace(/^output:\s*/i, '').replace(/^[`"'“]+|[`"'”]+$/g, '').split(/\s+Input:/i)[0].trim();
-  setSt('Ready'); if (!line || /^ASK\b/i.test(line)) return null;
+  setReady(); if (!line || /^ASK\b/i.test(line)) return null;
   const c = parseRules(line); if (c) return !/^(help|greet|who|thanks|undo)$/.test(c.tool) ? { c, line } : null;
   return /^(add|create|new|log|edit|change|update|delete|remove|copy|duplicate)\b/i.test(line) && entOf(line, false) ? { agentLine: line, line } : null;
 }
@@ -12921,6 +12921,26 @@ function pushChat(userText, aiText) {
   updCtx();
 }
 const setSt = s => { if ($('llAiSt')) $('llAiSt').textContent = s; if (!/\(⏹ to stop\)$/.test(s)) updCtx(); };
+/* Always show the loaded model name in the status bar until the model is unloaded. */
+function readySt() {
+  try {
+    if (window.NativeLLM) return 'Ready (Native Android Gemma)';
+    if (typeof useGem === 'function' && useGem()) {
+      const m = (cfg && (cfg.gmodel || cfg.gModel)) || 'Gemini';
+      return 'Ready (Gemini API · ' + m + ')';
+    }
+    if (window.LLAI && LLAI.loaded && LLAI.active && LLAI.active.label) {
+      const f = LLAI.features || {};
+      let s = 'Ready (' + LLAI.active.label + ')';
+      if (f.rich) s += ' · 🧠' + (f.vision ? ' 🖼️🎬' : '') + (f.audio ? ' 🎧' : '') + (f.mtp ? ' ⚡' : '');
+      else if (typeof LLAI.mtpLine === 'function') { const m = LLAI.mtpLine(); if (m) s += ' · ' + m; }
+      return s;
+    }
+    if (cfg && cfg.on) return cfg.smart ? 'Ready (model not in memory)' : 'Ready (commands only, no model)';
+  } catch (e) {}
+  return 'Ready';
+}
+const setReady = () => setSt(readySt());
 /* ---- Context bar: tokens used (system overhead + chat history the model would get) vs usable window ---- */
 let ctxT = 0, ctxMemo = { k: '', t: 0, v: 0 };
 function updCtx() { clearTimeout(ctxT); ctxT = setTimeout(updCtxNow, 120); }
@@ -13080,7 +13100,7 @@ async function streamAI0(build, o = {}) {         // live AI bubble with timer; 
         thinkDone();      // paint ~20x/s and check for loops ~4x/s instead of on every token; the final text is always written when the answer ends
         if (!o.hide && n - lastPaint >= 50) { lastPaint = n; d.body.textContent = full; stick(); }
         if (!cut && n - lastLoop >= 250) { lastLoop = n; if (loopy(full, o.tokens)) { cut = true; stopAI(); } } } });
-    if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = cut ? '✂️ The model kept thinking without answering, so I stopped it. Try again, or switch 🧠 Think off.' : '⏹ Stopped.'; thinkDone(); setSt('Ready'); return { d, out: '', error: true }; }
+    if (!out) { d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys; d.body.textContent = cut ? '✂️ The model kept thinking without answering, so I stopped it. Try again, or switch 🧠 Think off.' : '⏹ Stopped.'; thinkDone(); setReady(); return { d, out: '', error: true }; }
     let fin = out; { const sp = splitThinkTags(out); if (sp.tagged) { if (sp.think) thinkUI(joinTh(thNat, sp.think), false); fin = sp.answer || (o.think ? '(The model only wrote its thinking. Open 🧠 above to read it, or ask again.)' : out); } }
     if (cut) { const seen = new Set(); fin = out.split('\n').slice(0, -1).filter(x => { const k = x.trim().toLowerCase(); if (!k) return true; if (seen.has(k)) return false; seen.add(k); return true; }).join('\n').trim() || out; }
     if (o.hide && !stopped) {
@@ -13091,10 +13111,10 @@ async function streamAI0(build, o = {}) {         // live AI bubble with timer; 
       const pre = document.createElement('pre'); pre.textContent = pretty;
       det.append(sm, pre); d.insertBefore(det, d.body);
       d.body.textContent = humanizeAiJson(fin, o.label) + (cut ? '\n\n✂️ The model started repeating itself, so I stopped it.' : '');
-      thinkDone(); setSt('Ready' + (window.LLAI?.loaded && !useGem() && LLAI.mtpLine ? (LLAI.mtpLine() ? ' · ' + LLAI.mtpLine() : '') : ''));
+      thinkDone(); setReady();
       return { d, out: fin };
     }
-    d.body.textContent = fin + (cut ? '\n\n✂️ The model started repeating itself, so I stopped it.' : stopped ? '\n\n⏹ (stopped early)' : ''); thinkDone(); setSt('Ready' + (window.LLAI?.loaded && !useGem() && LLAI.mtpLine ? (LLAI.mtpLine() ? ' · ' + LLAI.mtpLine() : '') : '')); return { d, out: fin };
+    d.body.textContent = fin + (cut ? '\n\n✂️ The model started repeating itself, so I stopped it.' : stopped ? '\n\n⏹ (stopped early)' : ''); thinkDone(); setReady(); return { d, out: fin };
   } catch (e) {
     setProg(0); const msg = fmtErr(e); setSt('Model error: ' + msg); d.firstChild.className = 'llai-tag sys'; d.firstChild.textContent = TAGS.sys;
     d.body.textContent = `Model error: ${msg}\n\n(Commands and "summarize this tab" still work.)`; speak('The model had a problem.'); return { d, out: '', error: true };
@@ -13691,7 +13711,10 @@ function startEdit(ek, text, ai) {
   const E = ENT[ek]; let q = text, change = null, m;
   const fields = E.editFields || E.f.filter(f => !(E.noEdit || []).includes(f.k));
   const E2 = E.editFields ? { ...E, f: fields } : E;
-  if ((m = text.match(/^(.+?)\s+(?:to|as|into)\s+(.+)$/i)) && !labelRx(E2).some(x => new RegExp('\\b' + x + '\\b', 'i').test(m[1])) && !/^\d+\s*%?$/.test(m[2]) && !/^(done|complete|completed|finished)$/i.test(m[2])) { q = m[1]; change = { [E.ti]: parseVal(E.f.find(f => f.k === E.ti) || { t: 'text' }, m[2]) }; }   // rename: "rename trade A to B"
+  if ((m = text.match(/^(.+?)\s+(?:to|as|into)\s+(.+)$/i)) && !labelRx(E2).some(x => new RegExp('\\b' + x + '\\b', 'i').test(m[1])) && !/^\d+\s*%?$/.test(m[2]) && !/^(done|complete|completed|finished)$/i.test(m[2])) {
+    q = m[1].replace(/\b(?:rename|change|update|modify|set|edit|move|please|the|my|a|an)\b/ig, ' ').replace(new RegExp('\\b(?:' + E.al + ')\\b', 'ig'), ' ').replace(/\s+/g, ' ').trim() || m[1];
+    change = { [E.ti]: parseVal(E.f.find(f => f.k === E.ti) || { t: 'text' }, m[2].trim()) };
+  }   // rename: "rename habit walk to evening walk"
   else { const rx = labelRx(E2); const t0 = extract(E2, text.replace(/\s+to\s+/gi, ' '), {}); const ks = Object.keys(t0).filter(k => k !== E.ti || labelRx(E2).includes(k)); const lbl = new RegExp('\\b(' + rx.join('|') + ')\\b', 'i').exec(text);
     if (lbl) { q = text.slice(0, lbl.index).replace(/\b(the|my|of|for|'s)\b/gi, ' ').replace(/\s+/g, ' ').trim(); const vv = extract(E2, text.slice(lbl.index), {}); delete vv[E.ti]; const tk = fields.filter(f => vv[f.k] !== undefined).map(f => f.k); if (tk.length) change = Object.fromEntries(tk.map(k => [k, vv[k]])); else if (ks.length) change = null; } }
   if (!change && /\b(done|complete|completed|finished)\b/i.test(text) && entHas(E, 'title')) { q = text.replace(/\b(as |to )?(done|complete|completed|finished)\b/gi, '').trim(); if (E === ENT.task) change = { done: true }; if (E === ENT.goal) change = { progress: 100, status: 'completed' }; }
@@ -14235,7 +14258,12 @@ function brainValidate(j, text, tab, mode) {
     const f = E.f.find(x => x.k === k || labKey(x.l) === labKey(k)); if (!f || raw == null || raw === '' || typeof raw === 'object' && !Array.isArray(raw)) continue;
     const sv = Array.isArray(raw) ? raw.join(', ') : String(raw); let ok = true, pv = parseVal(f, sv);
     if (pv === undefined) ok = false;
-    else if (f.t === 'text' || f.t === 'sym' || f.t === 'list') ok = grounded(sv, text) || (mode !== 'quick' && !f.req && f.k !== E.ti && sv.length <= (mode === 'deep' ? 220 : 120));   // Normal/Deep: the AI may write optional notes / category itself
+    else if (f.t === 'text' || f.t === 'sym' || f.t === 'list') {
+      const genAsk = /\b(create|make|generate|write|draft|suggest|give me|need)\b/i.test(text) && DRAFTABLE.has(ek);
+      // Creative entities (quotes, rules, …): when the user asked to *create*, the AI may invent the body text
+      ok = grounded(sv, text) || (genAsk && f.k === E.ti && sv.length >= 8 && sv.length <= 220)
+        || (mode !== 'quick' && !f.req && f.k !== E.ti && sv.length <= (mode === 'deep' ? 220 : 120));
+    }
     else if (f.t === 'num') ok = nums.includes(String(+String(sv).replace(/[^\d.-]/g, ''))) || (mode === 'deep' && !f.req && f.k !== 'amount' && isFinite(+String(sv).replace(/[^\d.-]/g, '')) && +String(sv).replace(/[^\d.-]/g, '') > 0);
     else if (f.t === 'date') ok = /\d|today|tomorrow|tonight|yesterday|\b(mon|tue|wed|thu|fri|sat|sun)|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|next|week/i.test(text);
     else if (f.t === 'time') ok = /\d|noon|morning|evening|night|afternoon/i.test(text) || (mode === 'deep' && !f.req);
@@ -14255,15 +14283,64 @@ function brainAsk(text, tab, V) {               // the model was not sure: ask w
   chips(`I was not sure what to ${V}${body ? ` for “${body}”` : ''}. Which kind of item do you mean?`, list.map(k => ({ label: cap1(ENT[k].n), fn: () => go(k) })).concat([{ label: '💬 Just chat', fn: () => runAI(text, cfg.mode, true) }]));
   return true;
 }
+
+/* Infer the existing item name when the model returns fields but omits "target"
+   (common on rename: "rename habit walk to evening walk" → target "walk"). */
+function inferEditTarget(E, text, fields) {
+  text = String(text || '').trim();
+  if (!text) return '';
+  let m = text.match(/\b(?:rename|change|update|modify|set|edit|move)\s+(?:(?:the|my|a|an)\s+)?(?:\w+\s+)?(.+?)\s+(?:to|as|into)\s+/i);
+  if (!m) m = text.match(/^(.+?)\s+(?:to|as|into)\s+.+$/i);
+  let q = m ? m[1] : text;
+  q = q.replace(/\b(?:rename|change|update|modify|set|edit|move|please|pls|can you|could you|i want to|i need to|the|my|a|an|of|for)\b/ig, ' ');
+  try { q = q.replace(new RegExp('\\b(?:' + E.al + ')\\b', 'ig'), ' '); } catch (e) {}
+  if (fields && typeof fields === 'object') {
+    Object.values(fields).forEach(function (val) {
+      const s = String(val == null ? '' : val).trim();
+      if (s.length < 2) return;
+      try { q = q.replace(new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), ' '); } catch (e) {}
+    });
+  }
+  q = q.replace(/\s+/g, ' ').trim();
+  if (!q) {
+    try {
+      const body = text.replace(/\b(?:rename|change|update|modify|set|edit|move|to|as|into)\b/ig, ' ')
+        .replace(new RegExp('\\b(?:' + E.al + ')\\b', 'ig'), ' ').replace(/\s+/g, ' ').trim();
+      const c = cands(E, body);
+      if (c.length === 1) return eLab(E, c[0]);
+      if (c.length) return body;
+    } catch (e) {}
+  }
+  return q;
+}
 function brainRun(v, text, tab) {
   const E = ENT[v.ek], ek = v.ek;
   switch (v.A) {
     case 'add': return startAdd(ek, '', v.fields) || true;
-    case 'edit': { const ch = Object.fromEntries(Object.entries(v.fields).filter(([k]) => !(E.noEdit || []).includes(k)));
-      if (Object.keys(ch).length && v.target) return resolveRec(E, v.target, r => confirmEdit(ek, r, ch), 'edit') || true; return startEdit(ek, v.target || '') || true; }
-    case 'complete': return startEdit(ek, (v.target || '') + ' done') || true;
-    case 'delete': return startDelete(ek, v.target || '') || true;
-    case 'copy': return startCopy(ek, v.target || '') || true;
+    case 'edit': {
+      const ch = Object.fromEntries(Object.entries(v.fields || {}).filter(([k]) => !(E.noEdit || []).includes(k)));
+      let tgt = String(v.target || '').trim();
+      if (!tgt) tgt = inferEditTarget(E, text, ch);
+      if (Object.keys(ch).length) {
+        // AI already provided the fields → resolve the item and ask only for final approval
+        if (tgt) return resolveRec(E, tgt, r => confirmEdit(ek, r, ch), 'edit') || true;
+        return resolveRec(E, '', r => confirmEdit(ek, r, ch), 'edit') || true;
+      }
+      // no fields from AI: fall back to rule-based edit, but pass the full user text so rename parsing works
+      return startEdit(ek, text || tgt || '') || true;
+    }
+    case 'complete': {
+      let tgt = String(v.target || '').trim() || inferEditTarget(E, text, {});
+      return startEdit(ek, (tgt || text || '') + ' done') || true;
+    }
+    case 'delete': {
+      let tgt = String(v.target || '').trim() || inferEditTarget(E, text, {});
+      return startDelete(ek, tgt || text || '') || true;
+    }
+    case 'copy': {
+      let tgt = String(v.target || '').trim() || inferEditTarget(E, text, {});
+      return startCopy(ek, tgt || text || '') || true;
+    }
     case 'list': return listRecs(ek, v.target || '') || true;
     case 'analyse': say(ek === 'trade' || ek === 'strategy' || ek === 'rule' ? mentorReport(text) : formatAnalysis(E.tab)); return true;
     case 'mentor': say(mentorReport(text)); return true;
@@ -14277,7 +14354,7 @@ async function brainAct(raw) {
   const kind = /^(create|add|make|new|log|record|generate|draft|write)$/.test(V) ? 'create' : /^(delete|remove|erase)$/.test(V) ? 'delete' : /^(copy|duplicate|clone)$/.test(V) ? 'copy' : V ? 'edit' : '';
   if (busy) return false; const js = fmtMode() === 'json'; let out = ''; setBusyUI(true); setSt('Understanding your request…');
   try { out = await gen(() => [{ role: 'system', content: redact(js ? brainPromptJson(tab) : brainPrompt(tab)) }, { role: 'user', content: 'User: ' + redact(text).slice(0, 300) + (js ? '\nJSON:' : '\nAction:') }], { tokens: js ? 150 : 90, temp: .1, json: js }); }
-  catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setSt('Ready');
+  catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setReady();
   const v = brainValidate(js ? (parseJSONLoose(out) || parseLines(out)) : (parseLines(String(out).split(/\n\s*User:/)[0]) || parseJSONLoose(out)), text, tab);
   if (!v || !v.ek) { if (kind) return brainAsk(text, tab, kind); return false; }       // an action word but no clear item: ask, never guess
   if (v.A === 'chat') { if (kind) return brainAsk(text, tab, kind); return false; }
@@ -14479,7 +14556,7 @@ const MCP = (() => {
   const exLines = ek => { const S = SAMPLE[ek], E = ENT[ek]; if (!S) return ''; return `Action: add\nItem: ${ek}\n` + Object.entries(S.f).map(([k, v]) => { const f = E.f.find(x => x.k === k); return cap1(f ? f.l : k) + ': ' + (Array.isArray(v) ? v.join(', ') : v); }).join('\n'); };
   async function callModel(sys, user, js, tokens, temp) {
     let out = ''; setBusyUI(true); setSt('Understanding your request…');
-    try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(user).slice(0, 360) }], { tokens, temp: temp == null ? .1 : temp, json: js }); } catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setSt('Ready'); return out;
+    try { out = await gen(() => [{ role: 'system', content: redact(sys) }, { role: 'user', content: redact(user).slice(0, 360) }], { tokens, temp: temp == null ? .1 : temp, json: js }); } catch (e) { setSt('Model error: ' + fmtErr(e)); } finally { setBusyUI(false); } setReady(); return out;
   }
   function planCard(title, rows, foot, src) {
     const d = bubble('', 'ai', src || 'ai'); d.classList.add('llai-plan');
@@ -14488,7 +14565,18 @@ const MCP = (() => {
   /* returns true when handled (plan shown / asked), false when the caller should treat it as a normal question */
   async function act(raw, K0, ctx) {
     const text = fuzzyFix(String(raw).replace(/[“”"]/g, '').trim()), K = K0 || mcpClassify(text), tab0 = K.tab || activeTab(), ek = K.ek || TAB_ENT[tab0];
-    if (busy) return false; if (!ek || !ENT[ek]) return brainAct(text);
+    if (busy) return false;
+    // Multi-quote generation: "create 3 discipline quotes" → dedicated flow (not single-item form)
+    const lq = text.toLowerCase();
+    if (/\bquotes?\b/.test(lq) && /\b(create|make|generate|write|give|add|need|want|get|draft|suggest)\b/.test(lq) && !/\b(delete|remove|show|list|open|edit|rename|change)\b/.test(lq)) {
+      const n = +((lq.match(/\b(\d{1,2})\b/) || [])[1] || 0);
+      const hasExplicit = /\b(?:quote|mantra)\s*[:\-]\s*\S/.test(lq) || /\badd quote\b/i.test(text);
+      if (!hasExplicit && (n >= 2 || /\b(quotes|some quotes|a few quotes)\b/.test(lq) || /\b(create|make|generate|write|draft|suggest)\b/.test(lq))) {
+        await aiQuotes(text, !!(window.NativeLLM || window.LLAI?.loaded || loadOK || useGem()));
+        return true;
+      }
+    }
+    if (!ek || !ENT[ek]) return brainAct(text);
     const E = ENT[ek], A = /\b(copy|duplicate|clone)\b/i.test(text) ? 'copy' : /\b(delete|remove|erase)\b/i.test(text) ? 'delete' : /\b(mark|complete|finish|tick)\b/i.test(text) ? 'complete' : /\b(edit|change|update|modify|rename|set|move)\b/i.test(text) ? 'edit' : 'add', js = fmtMode() === 'json';
     const vl0 = { add: 'Create', edit: 'Change', delete: 'Delete', copy: 'Copy', complete: 'Mark done' }[A];
     if (!toolOn('propose_' + A)) { chips(`🔒 The AI is not allowed to ${vl0.toLowerCase()} items (tool propose_${A} is off). Turn it on in 🔧 MCP settings, or type the command yourself, for example "${A} ${E.n} …".`, [{ label: '🔧 Open MCP settings', fn: () => openMcp() }]); return true; }
@@ -14529,11 +14617,26 @@ const MCP = (() => {
     }
     if (A === 'add' && Object.keys(rf).length) {                                                              // system verification: fill gaps, fix clear mistakes
       v = v || { A: 'add', ek, target: '', fields: {}, dropped: [] };
+      const looksCmd = s => /\b(create|make|generate|write|give|add|need|want|get|draft|suggest|please)\b/i.test(String(s)) || /\bquotes?\b/i.test(String(s));
       for (const [k, x] of Object.entries(rf)) {
         const f = E.f.find(y => y.k === k), cur = v.fields[k];
-        if (cur === undefined) { v.fields[k] = x; src[k] = 'sys'; notes.push(`${f.l}: the AI left it out → filled from your message (${x})`); }
+        if (cur === undefined) {
+          // Do not paste the whole user command into a creative title/text field
+          if ((k === E.ti || f.t === 'text') && looksCmd(x) && DRAFTABLE.has(ek)) {
+            notes.push(`${f.l}: skipped command-like extract ("${String(x).slice(0, 40)}") — keeping AI / asking you if empty`);
+            continue;
+          }
+          v.fields[k] = x; src[k] = 'sys'; notes.push(`${f.l}: the AI left it out → filled from your message (${x})`);
+        }
         else if (f.t === 'num' && +cur !== +x) { notes.push(`${f.l}: the AI said ${cur}, your message says ${x} → corrected`); v.fields[k] = x; src[k] = 'fix'; }
         else if (E === ENT.money && k === 'type' && cur !== x) { notes.push(`${f.l}: the AI said ${cur}, your words mean ${x} → corrected`); v.fields[k] = x; src[k] = 'fix'; }
+        else if ((k === E.ti || f.t === 'text') && String(cur) !== String(x) && looksCmd(x) && !looksCmd(cur)) {
+          // AI wrote real content; extract is the command phrase → keep AI
+          notes.push(`${f.l}: kept AI text ("${String(cur).slice(0, 50)}") — ignored command-like extract`);
+        }
+        else if ((k === E.ti || f.t === 'text') && String(cur) !== String(x) && DRAFTABLE.has(ek) && String(cur).length > 8 && !looksCmd(cur)) {
+          notes.push(`${f.l}: AI and system differ — kept AI ("${String(cur).slice(0, 50)}"); say if you want the other`);
+        }
       }
     }
     if (!v || !v.ek || v.A === 'chat') v = { A, ek, target: A === 'add' ? '' : body, fields: {}, dropped: [] };   // model unsure: the kind of item and the verb are still YOUR words, so the normal question flow runs
@@ -14557,6 +14660,11 @@ const MCP = (() => {
     }
     v.dropped = (v.dropped || []).filter(k => v.fields[k] === undefined);
     const rows = []; const saidIn = x => { const t = text.toLowerCase(), q = String(x).toLowerCase().trim(); return !!q && (t.includes(q) || (!isNaN(+q) && new RegExp('(^|[^\\d.])' + (+q) + '(?![\\d])').test(t))); };
+    // If the model omitted target on edit/delete/copy/complete, recover it from the user message
+    if (!v.target && v.A !== 'add') {
+      const recovered = inferEditTarget(E2, text, v.fields || {});
+      if (recovered) { v.target = recovered; notes.push('target: recovered from your message as "' + recovered + '"'); }
+    }
     if (v.target) rows.push({ s: 'you', i: '🎯', c: 'ok', k: 'Item', v: v.target });
     Object.entries(v.fields).forEach(([k, x]) => { const f = E2.f.find(y => y.k === k); const sc = src[k] === 'sys' || src[k] === 'fix' ? 'sys' : (saidIn(x) ? 'you' : 'ai'); rows.push({ s: sc, i: { you: '✔', ai: '🤖', sys: '🛠' }[sc], c: 'ok', k: f.l, v: String(fmtV(f, x)) + (src[k] === 'fix' ? ' (system-corrected)' : src[k] === 'sys' ? ' (system-filled)' : '') }); });
     (v.dropped || []).forEach(k => rows.push({ i: '⚠', c: 'warn', k: String(k), v: 'not found in your message, ignored' }));
@@ -15295,9 +15403,9 @@ function ui() {
       setSt('Connecting Gemini API…');
       say('☁️ Connecting to Gemini API… testing that the key and model can reply.', 'sys');
       const ok = await testGeminiApi();
-      if (!ok) { cfg.prov = 'local'; SS('prov', 'local'); $('llAiProv').value = 'local'; setSt('Ready (on-device)'); say('📱 Staying on the on-device model. Fix the Gemini key/model name, then try again.', 'sys'); }
+      if (!ok) { cfg.prov = 'local'; SS('prov', 'local'); $('llAiProv').value = 'local'; setReady(); say('📱 Staying on the on-device model. Fix the Gemini key/model name, then try again.', 'sys'); }
       checkCache();
-    } else { setSt('Ready'); say('📱 Back to the on-device model (private).', 'sys'); checkCache(); }
+    } else { setReady(); say('📱 Back to the on-device model (private).', 'sys'); checkCache(); }
   };
   $('llAiRt').onclick = () => setRoute({ rules: 'mixed', mixed: 'ai', ai: 'rules' }[cfg.route]); setRoute(cfg.route, true);
   const setMin = m => { cfg.min = m; SS('min', m ? '1' : '0'); box.classList.toggle('min', m && cfg.view === 'float'); $('llAiMn').textContent = m ? '▢' : '–'; $('llAiMn').title = m ? 'Maximize' : 'Minimize'; if (!m) $('llAiLog').scrollTop = 1e9; };
