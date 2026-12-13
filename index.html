@@ -12126,6 +12126,7 @@ const cfg = { on: LS('on') === '1', smart: LS('smart') === '1', speak: LS('speak
   think: LS('think') === '1', gthink: ['low', 'medium', 'high', 'dynamic'].includes(LS('gthink')) ? LS('gthink') : 'medium', showthink: LS('showthink') !== '0',
   vis: LS('vis') !== '0', aud: LS('aud') !== '0', mtp: LS('mtp') !== '0', vframes: [4, 6, 8].includes(+LS('vframes')) ? +LS('vframes') : 6, view: ['float', 'side', 'full'].includes(LS('view')) ? LS('view') : 'float' };
 cfg.smart = cfg.route !== 'rules'; cfg.aionly = cfg.route === 'ai';
+cfg.steps = LS('steps') !== '0'; cfg.agentview = LS('agentview') !== '0'; cfg.useskills = LS('useskills') !== '0';   // steps ON = current behaviour
 const $ = id => document.getElementById(id);
 /* PRIVACY: the assistant/model never reads these. Sync secret token + Web App URL + HF token stay in Settings only.
    Everything that goes into a prompt is passed through redact(), and secret questions are refused by rule. */
@@ -12747,7 +12748,7 @@ function runCmd(c) {
   if (c.tool === 'ai_checklist') return askLoad(() => aiChecklist(c.args.text), 'AI will draft the checklist.');
   const T = TOOLS[c.tool]; if (!T) return say('I could not do that.', 'sys');
   const missing = T.find?.(c.args); if (missing) return say(missing);
-  if (T.w && (cfg.confirm || T.danger || c.force)) return choice((c.note ? c.note + '\n' : '') + (T.danger ? '⚠️ ' : '') + T.say(c.args) + '?',
+  if (T.w && (cfg.confirm || !cfg.steps || T.danger || c.force)) return choice((c.note ? c.note + '\n' : '') + (T.danger ? '⚠️ ' : '') + T.say(c.args) + '?',
     [{ label: '✅ Yes, do it', fn: () => say(attempt(() => T.run(c.args))) }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }], 'rule', !!T.danger);
   say(attempt(() => T.run(c.args)), 'rule', T.w ? null : { q: lastQ, tab: c.args?.tab || activeTab(), src: 'rule' });
 }
@@ -12830,6 +12831,7 @@ function parseRules(raw) {
   return null;
 }
 const HELP = `COMMANDS (instant, ⚙️ rule-based):
+• NEW: /tasks add a; b; c · /tasks delete a; b · /skills · /auto on|off · /agent show|hide · /notify on|off|test
 • add task call mom tomorrow at 6 pm · move task X to 12 Dec · complete task X · reopen task X · delete task X
 • tomorrow plan · overdue · summarize goals · how much did I spend on food this month
 • add goal read 12 books by 31 December · set goal read to 40% · delete goal X
@@ -13046,6 +13048,7 @@ async function gen(build, o = {}) {              // one place that talks to the 
   try {
     if (!useGem()) await load();
     let messages = typeof build === 'function' ? build() : build;
+    try { messages = withSkills(messages, o); } catch (e) {}
     // Keep system + last user intact; compress long chat history to fit the model window
     try {
       const sys = messages.filter(m => m.role === 'system');
@@ -13722,7 +13725,7 @@ function askField(f, why) {
 }
 function nextAsk() {
   const E = ENT[form.ek];
-  if (form.stage === 'req') { const m = need(); if (m.length) return askField(m[0], form.ask1 ? '' : `📝 New ${E.n}: I need a few details.`) , void (form.ask1 = 1);
+  if (form.stage === 'req') { let m = need(); if (m.length && !cfg.steps) { try { const f2 = fillDefaults(E, form.v); Object.keys(f2).forEach(k => { if (form.v[k] === undefined && f2[k] !== undefined && f2[k] !== '') form.v[k] = f2[k]; }); form.drafted = true; } catch (e) {} m = need(); } if (m.length) return askField(m[0], form.ask1 ? '' : `📝 New ${E.n}: I need a few details.`) , void (form.ask1 = 1);
     form.stage = 'more'; }
   if (form.stage === 'more') { const known = fillDefaults(E, form.v), opt = E.f.filter(f => !f.req && form.v[f.k] === undefined && !form.skipped.has(f.k));
     form.opt = opt; const sum = previewText(E, known);
@@ -14986,6 +14989,7 @@ async function handle(text, opt) {
   { const mm = text.match(/^mcp\b[,:]?\s*([\s\S]*)$/i); if (mm) return mcpRun(mm[1]); }
   if (/^(tools|show tools|tool list)$/.test(l)) return openMcp();
   // 1) explicit AI: "/gemma ...", "/g ...", "gemma ...", "ai ...": always answered by the model, never by rules
+  { const xs = extraSlash(text); if (xs) return xs; } if (batchTasks(text, false)) return;
   let ask = null, mode = cfg.mode, m, aiOnlyAsk = false, forceAI = false;
   if ((m = text.match(/^\/([\w?]+)\s*([\s\S]*)$/))) {
     const c = slashOf(m[1]); if (!c) return say(`Unknown command /${m[1]}. Type / to see the list.`, 'sys');
@@ -15371,7 +15375,7 @@ function ui() {
   <div id="llAiSt" class="llai-st"></div><div id="llAiBar" class="llai-bar"><div id="llAiBarF"></div></div>
   <div id="llAiCtx" class="llai-ctx" title="Context"><div class="cb"><div></div></div><span class="ct">0/0</span></div>
     <div class="llai-modes" id="llAiModes"><button data-m="quick" title="Short answer, fastest start"><span class="mi">⚡ </span>Quick</button><button data-m="normal" title="Balanced"><span class="mi">⚖️ </span>Normal</button><button data-m="deep" title="Detailed analysis, slower"><span class="mi">🔬 </span>Deep</button></div>
-  <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button></div>
+  <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button><button id="llAiStepBtn"></button><button id="llAiViewBtn"></button><button id="llAiSkBtn">🧩 Skills</button></div>
   <div id="llAiLog" class="llai-log"></div>
   <div id="llAiSug" class="llai-sug"></div>
   <div class="llai-chips" id="llAiChips"><button data-q="tell me about this page">ℹ️ This page</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
@@ -15395,6 +15399,9 @@ function ui() {
        <button type="button" class="llai-bb" data-a="selftest">🧪 Check every tab</button>
      </div></div>
    <label><input type="checkbox" id="llAiSpeak"> Speak replies</label><label><input type="checkbox" id="llAiConf"> Confirm before changes</label>
+   <label><input type="checkbox" id="llAiSteps"> 💬 Step-by-step questions (OFF = Autopilot: AI does everything, asks only final approval)</label>
+   <label><input type="checkbox" id="llAiAgentView"> 👁 Show agent work details (OFF = short status + thinking + answer only)</label>
+   <label><input type="checkbox" id="llAiSkillsOn"> 🧩 Use skills (type /skills)</label>
    <label><input type="checkbox" id="llAiHands"> Hands-free (keep listening after each reply)</label>
    <label>Voice language <input type="text" id="llAiLang"></label>
    <label>Engine <select id="llAiEng">
@@ -15432,6 +15439,7 @@ function ui() {
   const bind = (id, k, after) => { const e = $(id), chk = e.type === 'checkbox'; e[chk ? 'checked' : 'value'] = cfg[k];
     e.onchange = () => { cfg[k] = chk ? e.checked : e.value.trim(); SS(k, chk ? (cfg[k] ? '1' : '0') : cfg[k]); after?.(); checkCache(); }; };
   bind('llAiOn', 'on', paint); bind('llAiSpeak', 'speak'); bind('llAiConf', 'confirm');
+  bind('llAiSteps', 'steps', paintQ); bind('llAiAgentView', 'agentview', paintQ); bind('llAiSkillsOn', 'useskills', paintQ);
   bind('llAiHands', 'hands'); bind('llAiLang', 'lang'); bind('llAiEng', 'eng2', unload); bind('llAiUrl', 'curl'); bind('llAiSrv', 'surl', unload); bind('llAiTok', 'tok'); bind('llAiGKey', 'gkey'); bind('llAiGModel', 'gmodel'); bind('llAiFmt', 'fmt');
   bind('llAiGThink', 'gthink'); bind('llAiShowThink', 'showthink'); bind('llAiVis', 'vis', unload); bind('llAiAud', 'aud', unload); bind('llAiMtp', 'mtp', unload); bind('llAiVF', 'vframes');
   $('llAiProv').value = cfg.prov;
@@ -15494,6 +15502,194 @@ function paint() {
   if (!cfg.on) { stopVoice(); expire(); unload(); setSt('Off. Nothing is loaded.'); } else setSt(cfg.smart ? 'Ready (Gemma loads when needed)' : 'Ready (commands only, no model)');
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
+/* ===================== v2 ADD-ONS: autopilot toggle · agent view · batch tasks · /skills · notifications ===================== */
+(function () { const s = document.createElement('style'); s.textContent =
+'body.ll-agent-min #llAi .llai-agent .st:not(.bad){display:none!important}body.ll-agent-min #llAi .llai-agent .ac-all{display:none!important}' +
+'.llai-q button.llq-on{border-color:var(--accent);color:var(--accent);font-weight:700}' +
+'.llai-sk{display:flex;flex-direction:column;gap:6px;white-space:normal}.llai-sk .row{border:1px solid var(--border);border-radius:10px;padding:7px 9px;background:var(--bg2)}.llai-sk .row.off{opacity:.5}.llai-sk .row small{display:block;color:var(--text3);margin-top:2px}.llai-sk .bt{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}' +
+'.llai-sk button{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer}' +
+'.llai-sk input,.llai-sk textarea{width:100%;box-sizing:border-box;margin:3px 0;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:12px}' +
+'#set-notify .nt-grid{display:grid;grid-template-columns:minmax(0,1fr);column-gap:22px}#set-notify .ln{display:flex;align-items:center;gap:8px;font-size:12.5px;margin:4px 0;min-width:0;white-space:nowrap}#set-notify .ln input[type=checkbox]{flex:0 0 auto;margin:0}' +
+'#set-notify .ln select,#set-notify .ln input[type=time]{margin-left:auto;width:auto!important;min-height:28px!important;height:28px;padding:2px 6px!important;font-size:12px}#set-notify .ln .btn{min-height:24px!important;padding:1px 9px;font-size:11px}#set-notify .ln small,#set-notify #ntSt{font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis}' +
+'#set-notify .nt-foot{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}#set-notify .nt-foot small{font-size:11px;color:var(--text3)}#set-notify .nt-foot .btn{min-height:30px!important;padding:3px 12px}' +
+'@media (min-width:1000px){#page-settings #set-notify{grid-column:1/-1}#set-notify .nt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+'@media (min-width:1280px){html body #set-sync>p{line-height:1.3!important;margin-bottom:6px!important}html body #set-sync .form-group{margin-bottom:6px}html body #set-sync .sync-io-row{margin-top:6px!important;padding-top:6px!important}html body #page-settings.active #set-sync{grid-column:1/7!important;grid-row:4/6!important}html body #page-settings.active #set-notify{grid-column:7/10!important;grid-row:4/6!important}html body #page-settings.active #storageInfoSection{grid-column:10/13!important;grid-row:4!important}html body #page-settings.active #set-about{grid-column:10/13!important;grid-row:5!important}#set-notify .nt-grid{grid-template-columns:minmax(0,1fr)}}' +
+'.ll-alert-stack{position:fixed;top:14px;right:14px;z-index:10000;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100vw - 28px))}' +
+'.ll-alert{background:var(--bg2,#1f2937);color:var(--text,#fff);border:1px solid var(--accent,#3b82f6);border-left-width:4px;border-radius:10px;padding:10px 12px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:pointer}.ll-alert b{display:block;margin-bottom:2px}';
+  document.head.appendChild(s); })();
+
+/* ---------- 1) Step-by-step (ON = current) / Autopilot (OFF = AI fills all, one final approval) + 2) agent details show/hide ---------- */
+function paintQ() {
+  const a = $('llAiStepBtn'), b = $('llAiViewBtn');
+  if (a) { a.textContent = cfg.steps ? '💬 Step-by-step' : '🤖 Autopilot'; a.classList.toggle('llq-on', !cfg.steps); a.title = 'Tap to switch: step-by-step questions / autopilot with final approval only'; }
+  if (b) { b.textContent = cfg.agentview ? '👁 Details: show' : '🙈 Details: hide'; b.classList.toggle('llq-on', !cfg.agentview); b.title = 'Show or hide the agent work steps'; }
+  const c = $('llAiSteps'); if (c) c.checked = cfg.steps; const e = $('llAiAgentView'); if (e) e.checked = cfg.agentview; const k = $('llAiSkillsOn'); if (k) k.checked = cfg.useskills;
+  document.body.classList.toggle('ll-agent-min', !cfg.agentview);
+}
+function setSteps(v, quiet) { cfg.steps = !!v; SS('steps', v ? '1' : '0'); paintQ(); if (!quiet) say(v ? '💬 Step-by-step is ON (as before): I ask for missing details one by one, then ask before saving.' : '🤖 Autopilot is ON: I fill everything myself (your usual values + sensible defaults) and ask ONE final approval before anything is saved. A detail I truly cannot guess (like a title) is still asked.', 'sys'); }
+function setAgentView(v, quiet) { cfg.agentview = !!v; SS('agentview', v ? '1' : '0'); paintQ(); if (!quiet) say(v ? '👁 Agent details are SHOWN: every step (system guess, tools, checks) is listed.' : '🙈 Agent details are HIDDEN: you only see a short status line, the AI thinking and the answer. Errors still show.', 'sys'); }
+(function wire() { let n = 0; const iv = setInterval(() => { if ($('llAiStepBtn') || ++n > 60) { clearInterval(iv); if ($('llAiStepBtn')) { $('llAiStepBtn').onclick = () => setSteps(!cfg.steps); $('llAiViewBtn').onclick = () => setAgentView(!cfg.agentview); $('llAiSkBtn').onclick = () => showSkills(); } paintQ(); } }, 300); })();
+
+/* ---------- 3) multiple tasks: add / edit / delete / complete / reopen in ONE request, ONE final approval, ONE undo ---------- */
+const TASK_HELP = 'TASKS IN BULK (one approval, one "undo"):\n• /tasks add call mom tomorrow 6pm; pay bill high; buy milk\n• add tasks: gym 7am, study 2 hours, read (tomorrow)\n• /tasks delete pay bill; buy milk\n• complete tasks gym; read\n• /tasks edit gym; study to tomorrow high priority\n• delete done tasks · complete overdue tasks · reopen done tasks\nSeparate tasks with new lines, ; or commas. A date or priority on the LAST task is shared by the ones before it.';
+const BT_V = { add: 'add', create: 'add', new: 'add', make: 'add', delete: 'delete', remove: 'delete', complete: 'complete', finish: 'complete', done: 'complete', tick: 'complete', edit: 'edit', update: 'edit', change: 'edit', move: 'edit', reopen: 'reopen' };
+const splitList = s => String(s).split(/\r?\n|;|\|/).flatMap(x => x.split(/\s*,\s+/)).map(x => x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean);
+const explPri = s => { const m = String(s).match(/\b(high|medium|low)\b/i); return m ? m[1].toLowerCase() : /\b(urgent|important|asap)\b/i.test(s) ? 'high' : ''; };
+const explDate = (o, s) => (o && o.date && (o.date !== addDays(0) || /\btoday\b/i.test(s))) ? o.date : '';
+function batchTasks(text, forced) {
+  const VB = 'add|create|new|make|delete|remove|complete|finish|done|tick|edit|update|change|move|reopen';
+  const rx = forced ? new RegExp('^(' + VB + ')\\b\\s*(?:tasks?\\b)?\\s*[:\\-]?\\s*([\\s\\S]*)$', 'i')
+    : new RegExp('^(' + VB + ')\\s+(?:(?:multiple|many|several|these|all|my|the)\\s+)*tasks\\b\\s*[:\\-]?\\s*([\\s\\S]*)$', 'i');
+  const sel = text.match(/^(delete|remove|complete|finish|tick|done|reopen)\s+(?:all\s+)?(?:the\s+)?(done|completed|finished|overdue|today'?s?)\s+tasks?\s*$/i);
+  const m = sel ? null : text.match(rx); if (!m && !sel) return false;
+  const today = addDays(0), all = DB.get('tasks'); let v, rows = [], hit = [], miss = [], run, head;
+  const uid = (() => { const used = new Set(all.map(t => t.id)); return () => { let id = DB.id(), n = 0; while (used.has(id)) id = DB.id() + '_' + (++n); used.add(id); return id; }; })();
+  if (sel) {
+    v = BT_V[sel[1].toLowerCase()]; const w = sel[2].toLowerCase();
+    hit = all.filter(t => /^(done|completed|finished)$/.test(w) ? t.done : w === 'overdue' ? (!t.done && t.date < today) : (t.date === today && (v === 'reopen' ? t.done : !t.done)));
+    if (v === 'complete') hit = hit.filter(t => !t.done); if (v === 'reopen') hit = hit.filter(t => t.done);
+    if (!hit.length) { say('No ' + w + ' tasks found. Nothing to do.', 'sys'); return true; }
+  } else {
+    v = BT_V[m[1].toLowerCase()]; const body = m[2].trim();
+    if (!body) { if (forced) say(TASK_HELP, 'sys'); return !!forced; }
+    if (v === 'add') {
+      const items = splitList(body); if (!items.length || (!forced && items.length < 2)) return false;
+      const last = items[items.length - 1], g = mods(last);
+      const adds = items.map((it, i) => { const o = mods(it), title = String(o.s || it).replace(/\s+/g, ' ').trim(); if (!title) return null;
+        const own = explDate(o, it), shared = i < items.length - 1 ? explDate(g, last) : '';
+        return { title, date: own || shared || today, time: o.time || '', priority: explPri(it) || explPri(last) || 'medium' }; }).filter(Boolean);
+      if (!adds.length) return false;
+      head = 'Add ' + adds.length + ' task' + (adds.length > 1 ? 's' : ''); rows = adds.map(a => '• ' + a.title + ' · ' + a.date + (a.time ? ' ' + a.time : '') + ' · ' + a.priority);
+      run = () => { write('tasks', () => adds.forEach(a => DB.push('tasks', { id: uid(), done: false, createdAt: new Date().toISOString(), title: a.title, desc: '', type: 'personal', priority: a.priority, date: a.date, time: a.time, repeat: 'none', customDays: '', period: a.time ? periodNow(+a.time.slice(0, 2)) : '' }))); return '✅ Added ' + adds.length + ' tasks. Say "undo" to remove them all.'; };
+    } else {
+      let tq = body, chg = null;
+      if (v === 'edit') {
+        const mm = body.match(/^([\s\S]+?)\s+(?:to|->|→)\s+([^;|\n]+)$/i);
+        if (!mm) { say('To edit many: name the tasks, then "to" the change.\nExample: /tasks edit gym; study to tomorrow high priority', 'sys'); return true; }
+        tq = mm[1]; const cs = mm[2], o = mods(cs), d = explDate(o, cs), p = explPri(cs); chg = {}; if (d) chg.date = d; if (o.time) { chg.time = o.time; chg.period = periodNow(+o.time.slice(0, 2)); } if (p) chg.priority = p;
+        if (!Object.keys(chg).length) { say('I could not read a change. Use a date (tomorrow), a time (6 pm) or high / medium / low.', 'sys'); return true; } }
+      const qs = splitList(tq); if (!qs.length || (!forced && qs.length < 2 && v !== 'edit')) return false;
+      const pool = v === 'reopen' ? all.filter(t => t.done) : v === 'complete' ? all.filter(t => !t.done) : all;
+      qs.forEach(q => { const it = pick(pool, q, 'title'); if (it) { if (!hit.includes(it)) hit.push(it); } else miss.push(q); });
+      if (!hit.length) { say('I could not find any of those tasks: ' + miss.join(', '), 'sys'); return true; }
+      if (chg) { const cd = Object.entries(chg).filter(([k]) => k !== 'period').map(([k, x]) => k + ' → ' + x).join(', '); rows = hit.map(t => '• ' + t.title + ': ' + cd); head = 'Change ' + hit.length + ' tasks'; run = () => { write('tasks', () => hit.forEach(t => DB.update('tasks', t.id, chg))); return '✅ Updated ' + hit.length + ' tasks. Say "undo" to revert them all.'; }; }
+    }
+  }
+  if (!run) {
+    const nm = { delete: 'Delete', complete: 'Mark done', reopen: 'Reopen' }[v]; head = nm + ' ' + hit.length + ' task' + (hit.length > 1 ? 's' : ''); rows = hit.map(t => '• ' + t.title + (t.date ? ' · ' + t.date : ''));
+    run = () => { write('tasks', () => hit.forEach(t => v === 'delete' ? DB.remove('tasks', t.id) : DB.update('tasks', t.id, { done: v === 'complete' }))); return '✅ ' + nm + ': ' + hit.length + ' tasks.' + (v === 'delete' ? ' Say "undo" to bring them back.' : ' Say "undo" to revert.'); };
+  }
+  const n = rows.length, show = rows.slice(0, 15).join('\n') + (n > 15 ? '\n…and ' + (n - 15) + ' more' : '');
+  choice((v === 'delete' ? '⚠️ ' : '📋 ') + head + '\n' + show + (miss.length ? '\n⚠️ Not found, skipped: ' + miss.join(', ') : '') + '\n\nApply all?',
+    [{ label: '✅ Yes, apply all (' + rows.length + ')', fn: () => say(attempt(run)) }, { label: '❌ No', fn: () => say('Cancelled. Nothing was changed.', 'sys') }], 'rule', v === 'delete');
+  return true;
+}
+
+/* ---------- 4) /skills: saved instructions the model follows (only the matching ones are sent, so the small model stays fast) ---------- */
+const SKP = 'll_ai_skills', SK_DEF = [
+  { id: 'brief', name: 'brief', on: true, always: true, trig: '', text: 'Answer in short plain sentences. Lead with the answer. Never invent numbers, names or dates.' },
+  { id: 'planner', name: 'planner', on: true, always: false, trig: 'plan,schedule,break down,organise,organize,roadmap', text: 'When planning: split the goal into 3 to 6 small concrete steps, each with a day or time. Most important step first. Max 12 words per step.' },
+  { id: 'risk', name: 'risk-check', on: true, always: false, trig: 'trade,trading,stop loss,risk,position size,option', text: 'For trading questions: state risk per trade, stop-loss, reward:risk and one discipline reminder. Never promise profit.' }];
+let skForce = '';
+const skGet = () => { try { const a = JSON.parse(localStorage.getItem(SKP) || 'null'); if (Array.isArray(a)) return a; } catch (e) {} return SK_DEF.map(x => ({ ...x })); };
+const skSet = a => { try { localStorage.setItem(SKP, JSON.stringify(a)); } catch (e) {} };
+function skillsBlock(q) {
+  if (!cfg.useskills) return ''; const ql = String(q || '').toLowerCase(), pick3 = [];
+  skGet().filter(x => x.on && x.text).forEach(x => { const forced = skForce && x.name.toLowerCase() === skForce.toLowerCase(), hit = forced || x.always || (x.trig && x.trig.split(',').some(t => { t = t.trim().toLowerCase(); return t && ql.includes(t); })); if (hit) pick3[forced ? 'unshift' : 'push'](x); });
+  const use = pick3.slice(0, 3); return use.length ? '\nSKILLS (follow these when they apply):\n' + use.map(x => '• ' + x.name + ': ' + String(x.text).slice(0, 400)).join('\n') : '';
+}
+function withSkills(messages, o) {
+  if ((o && (o.json || (o.tokens && o.tokens < 150))) || !cfg.useskills) return messages;
+  const users = messages.filter(m => m.role === 'user'), q = users.length ? String(users[users.length - 1].content || '').slice(-600) : '', blk = skillsBlock(q); if (!blk) return messages;
+  const i = messages.findIndex(m => m.role === 'system'); if (i >= 0 && String(messages[i].content).includes('SKILLS (follow')) return messages;
+  if (i < 0) return [{ role: 'system', content: blk.trim() }, ...messages];
+  return messages.map((m, k) => k === i ? { ...m, content: String(m.content) + blk } : m);
+}
+function showSkills() {
+  const d = bubble('', 'ai', 'sys'); d.classList.add('llai-plan'); const root = document.createElement('div'); root.className = 'llai-sk'; d.body.appendChild(root);
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+  const render = () => { root.innerHTML = ''; const a = skGet();
+    root.appendChild(el('div', '', '<b>🧩 Skills</b> <small>' + (cfg.useskills ? 'ON' : 'OFF') + ' · only matching skills (max 3) are sent to the model. Use one directly: <b>/skill name your question</b></small>'));
+    a.forEach((x, i) => { const r = el('div', 'row' + (x.on ? '' : ' off'), '<b>' + esc(x.name) + '</b> ' + (x.always ? '<small>always on</small>' : '<small>triggers: ' + esc(x.trig || '(use with /skill)') + '</small>') + '<small>' + esc(String(x.text).slice(0, 140)) + '</small>'), bt = el('div', 'bt');
+      const mk = (t, fn) => { const b = el('button', '', t); b.type = 'button'; b.onclick = fn; bt.appendChild(b); };
+      mk('▶ Use', () => { const t = $('llAiTxt'); t.value = '/skill ' + x.name + ' '; t.focus(); });
+      mk(x.on ? '⏸ Off' : '▶ On', () => { a[i].on = !a[i].on; skSet(a); render(); });
+      mk(x.always ? '📌 Always: on' : '📌 Always: off', () => { a[i].always = !a[i].always; skSet(a); render(); });
+      mk('🗑', () => { a.splice(i, 1); skSet(a); render(); });
+      r.appendChild(bt); root.appendChild(r); });
+    const f = el('div', 'row', '<b>➕ New skill</b>'); const n = el('input'), t = el('input'), x = el('textarea'), b = el('button', '', 'Save skill'); n.placeholder = 'name (e.g. diary-helper)'; t.placeholder = 'trigger words, comma separated (optional)'; x.placeholder = 'Instructions the AI must follow (short is faster)'; x.rows = 3; b.type = 'button';
+    b.onclick = () => { const nm = n.value.trim().toLowerCase().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, ''), tx = x.value.trim(); if (!nm || !tx) return; const a2 = skGet().filter(z => z.name !== nm); a2.push({ id: nm, name: nm, on: true, always: false, trig: t.value.trim(), text: tx.slice(0, 600) }); skSet(a2); render(); };
+    f.append(n, t, x, b); root.appendChild(f); const rb = el('button', '', '↺ Reset to defaults'); rb.type = 'button'; rb.onclick = () => { skSet(SK_DEF.map(z => ({ ...z }))); render(); }; root.appendChild(rb); };
+  render();
+}
+function skillCmd(r) {
+  const lw = r.toLowerCase(); if (!r || lw === 'list') { showSkills(); return true; }
+  if (/^(on|off)$/.test(lw)) { cfg.useskills = lw === 'on'; SS('useskills', cfg.useskills ? '1' : '0'); paintQ(); say('🧩 Skills are ' + (cfg.useskills ? 'ON' : 'OFF') + '.', 'sys'); return true; }
+  if (lw === 'reset') { skSet(SK_DEF.map(z => ({ ...z }))); say('Skills reset to the 3 defaults.', 'sys'); return true; }
+  let m = r.match(/^add\s+([^|]+)\|([^|]*)\|([\s\S]+)$/i) || r.match(/^add\s+([^|]+)\|([\s\S]+)$/i);
+  if (m) { const nm = m[1].trim().toLowerCase().replace(/[^\w-]+/g, '-'), two = m.length === 3, trig = two ? nm.replace(/-/g, ',') : m[2].trim(), tx = (two ? m[2] : m[3]).trim(); const a = skGet().filter(z => z.name !== nm); a.push({ id: nm, name: nm, on: true, always: false, trig, text: tx.slice(0, 600) }); skSet(a); say('🧩 Skill "' + nm + '" saved. Triggers: ' + (trig || 'none') + '.', 'sys'); return true; }
+  if ((m = r.match(/^(?:del|delete|remove)\s+(\S+)$/i))) { const a = skGet(), b = a.filter(z => z.name !== m[1].toLowerCase()); skSet(b); say(a.length === b.length ? 'No skill called ' + m[1] + '.' : '🗑 Skill removed.', 'sys'); return true; }
+  const w = r.split(/\s+/), sk = skGet().find(z => z.name.toLowerCase() === w[0].toLowerCase()), rest = r.slice(w[0].length).trim();
+  if (!sk) { say('No skill called "' + w[0] + '". Your skills:', 'sys'); showSkills(); return true; }
+  if (!rest) { const t = $('llAiTxt'); t.value = '/skill ' + sk.name + ' '; t.focus(); say('Type your question after the skill name.', 'sys'); return true; }
+  return (async () => { skForce = sk.name; try { await handle(rest, {}); } finally { skForce = ''; } })();
+}
+
+/* ---------- slash dispatcher for the new commands ---------- */
+function extraSlash(text) {
+  const m = text.match(/^\/(tasks?|skills?|auto|steps?|agent|notify|alerts?)\b\s*([\s\S]*)$/i); if (!m) return false;
+  const c = m[1].toLowerCase().replace(/s$/, ''), r = m[2].trim(), lw = r.toLowerCase();
+  if (c === 'task') { if (!r || !batchTasks(r, true)) say(TASK_HELP, 'sys'); return true; }
+  if (c === 'skill') return skillCmd(r);
+  if (c === 'auto') { setSteps(/^(off|0|no)$/.test(lw) ? true : /^(on|1|yes)$/.test(lw) ? false : !cfg.steps); return true; }
+  if (c === 'step') { setSteps(/^(off|0|no)$/.test(lw) ? false : /^(on|1|yes)$/.test(lw) ? true : !cfg.steps); return true; }
+  if (c === 'agent') { setAgentView(/^(hide|off|0|no)$/.test(lw) ? false : /^(show|on|1|yes)$/.test(lw) ? true : !cfg.agentview); return true; }
+  if (c === 'notify' || c === 'alert') { say(window.LLNotify ? window.LLNotify.cmd(lw) : 'Notifications are not ready yet.', 'sys'); return true; }
+  return false;
+}
+SLASH.push({ n: 'tasks', a: ['task'], d: '📋 add / edit / delete many tasks at once' }, { n: 'skills', a: ['skill'], d: '🧩 skills the AI follows' }, { n: 'auto', a: [], d: '🤖 autopilot: only final approval' }, { n: 'steps', a: [], d: '💬 step-by-step questions on / off' }, { n: 'agent', a: [], d: '👁 agent details show / hide' }, { n: 'notify', a: ['alerts'], d: '🔔 notifications on / off / test' });
+
+/* ---------- 5) page notifications + alerts (settings card in Settings tab) ---------- */
+window.LLNotify = (() => {
+  const NK = 'lo_notif', FK = 'lo_notif_fired', ND = { on: false, toast: true, browser: true, sound: false, lead: 10, over: true, digOn: false, dig: '08:00', habOn: false, hab: '20:00' };
+  const get = () => { try { return { ...ND, ...JSON.parse(localStorage.getItem(NK) || '{}') }; } catch (e) { return { ...ND }; } }, put = o => { try { localStorage.setItem(NK, JSON.stringify(o)); } catch (e) {} };
+  const fired = () => { try { return JSON.parse(localStorage.getItem(FK) || '{}'); } catch (e) { return {}; } }, mark = (k, d) => { const f = fired(); Object.keys(f).forEach(x => { if (f[x] !== d) delete f[x]; }); f[k] = d; try { localStorage.setItem(FK, JSON.stringify(f)); } catch (e) {} };
+  const beep = () => { try { const A = window.AudioContext || window.webkitAudioContext, c = new A(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .08; o.start(); setTimeout(() => { o.stop(); c.close(); }, 220); } catch (e) {} };
+  function pop(title, body) { let st = document.querySelector('.ll-alert-stack'); if (!st) { st = document.createElement('div'); st.className = 'll-alert-stack'; document.body.appendChild(st); } const d = document.createElement('div'); d.className = 'll-alert'; d.innerHTML = '<b></b><span></span>'; d.firstChild.textContent = title; d.lastChild.textContent = body || ''; d.onclick = () => d.remove(); st.appendChild(d); setTimeout(() => d.remove(), 9000); }
+  function notify(title, body, tag, force) { const o = get(); if (!o.on && !force) return; if (o.toast) pop(title, body);
+    if (o.browser && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(title, { body, tag }); } catch (e) { try { navigator.serviceWorker.ready.then(r => r.showNotification(title, { body, tag })); } catch (e2) {} } }
+    if (o.sound) beep(); }
+  function tick() { const o = get(); if (!o.on) return; const now = new Date(), day = ymd(now), nm = now.getHours() * 60 + now.getMinutes(), hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0'), f = fired(), done = k => f[k] === day;
+    let tasks = []; try { tasks = DB.get('tasks'); } catch (e) {}
+    tasks.filter(t => !t.done && t.date === day && /^\d{1,2}:\d{2}/.test(t.time || '')).forEach(t => { const [h, mi] = t.time.split(':'), diff = (+h) * 60 + (+mi) - nm, k = 'task:' + t.id; if (diff <= +o.lead && diff >= -1 && !done(k)) { mark(k, day); notify('⏰ ' + t.title, diff > 0 ? 'Starts in ' + diff + ' min (' + t.time + ')' : 'Now · ' + t.time, k); } });
+    if (o.over && !done('over')) { const n = tasks.filter(t => !t.done && t.date < day).length; mark('over', day); if (n) notify('⚠️ Overdue tasks', n + ' task' + (n > 1 ? 's are' : ' is') + ' overdue', 'over'); }
+    if (o.digOn && hm >= o.dig && !done('dig')) { mark('dig', day); const n = tasks.filter(t => !t.done && t.date === day).length; notify('📅 Today', n ? n + ' task' + (n > 1 ? 's' : '') + ' planned for today' : 'No tasks planned yet. Plan your day.', 'dig'); }
+    if (o.habOn && hm >= o.hab && !done('hab')) { mark('hab', day); let hs = []; try { hs = DB.get('habits').filter(h => !(h.completions && h.completions[day])); } catch (e) {} if (hs.length) notify('🔥 Habits pending', hs.slice(0, 4).map(h => h.name).join(', ') + (hs.length > 4 ? ' +' + (hs.length - 4) : ''), 'hab'); } }
+  const perm = () => !('Notification' in window) ? 'unsupported' : Notification.permission === 'granted' ? 'allowed ✅' : Notification.permission === 'denied' ? 'blocked (site settings)' : 'not asked yet';
+  async function ask() { if (!('Notification' in window)) return perm(); try { await Notification.requestPermission(); } catch (e) {} return perm(); }
+  function build() { const host = document.getElementById('page-settings'); if (!host || document.getElementById('set-notify')) return !!host; const s = document.createElement('div'); s.className = 'settings-section'; s.id = 'set-notify';
+    s.innerHTML = '<div class="settings-title">🔔 Notifications &amp; Alerts</div><div class="nt-grid">' +
+      '<label class="ln"><input type="checkbox" id="ntOn"> Alerts on</label>' +
+      '<label class="ln"><input type="checkbox" id="ntToast"> Pop-up in page</label>' +
+      '<label class="ln"><input type="checkbox" id="ntBrowser"> Browser alert <button class="btn btn-sm" id="ntPerm" type="button">Allow</button> </label>' +
+      '<label class="ln"><input type="checkbox" id="ntSound"> Sound</label>' +
+      '<label class="ln">Remind before task <select id="ntLead" class="form-input"><option value="0">at the time</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label>' +
+      '<label class="ln"><input type="checkbox" id="ntOver"> Overdue alert (once a day)</label>' +
+      '<label class="ln"><input type="checkbox" id="ntDigOn"> Daily digest at <input type="time" id="ntDig" class="form-input"></label>' +
+      '<label class="ln"><input type="checkbox" id="ntHabOn"> Habit reminder at <input type="time" id="ntHab" class="form-input"></label></div>' +
+      '<div class="nt-foot"><button class="btn btn-primary btn-sm" id="ntTest" type="button">🔔 Send test alert</button><small>Works while the page is open.</small></div>';
+    const ab = document.getElementById('set-about'); if (ab && ab.parentNode) ab.parentNode.insertBefore(s, ab); else host.appendChild(s);   // About always stays last const o = get(), $$ = id => document.getElementById(id), save = () => put(o);
+    [['ntOn', 'on'], ['ntToast', 'toast'], ['ntBrowser', 'browser'], ['ntSound', 'sound'], ['ntOver', 'over'], ['ntDigOn', 'digOn'], ['ntHabOn', 'habOn']].forEach(([id, k]) => { const e = $$(id); e.checked = !!o[k]; e.onchange = async () => { o[k] = e.checked; save(); if (id === 'ntBrowser' && e.checked) { await ask(); pb(); } }; });
+    [['ntLead', 'lead'], ['ntDig', 'dig'], ['ntHab', 'hab']].forEach(([id, k]) => { const e = $$(id); e.value = o[k]; e.onchange = () => { o[k] = e.value; save(); }; });
+    const pb = () => { const b = $$('ntPerm'); b.textContent = !('Notification' in window) ? 'n/a' : ({ granted: 'Allowed ✅', denied: 'Blocked' })[Notification.permission] || 'Allow'; b.title = 'Browser permission: ' + perm() + '. Tap to ask again.'; }; pb(); $$('ntPerm').onclick = async () => { await ask(); pb(); }; $$('ntTest').onclick = () => notify('🔔 Test alert', 'Alerts are working.', 'test', true); return true; }
+  function cmd(w) { const o = get(); if (w === 'on') { o.on = true; put(o); ask(); const e = document.getElementById('ntOn'); if (e) e.checked = true; return '🔔 Alerts ON. Browser permission: ' + perm() + '. Fine-tune in Settings → Notifications.'; }
+    if (w === 'off') { o.on = false; put(o); const e = document.getElementById('ntOn'); if (e) e.checked = false; return '🔕 Alerts OFF.'; }
+    if (w === 'test') { notify('🔔 Test alert', 'Alerts are working.', 'test', true); return 'Test alert sent.'; }
+    try { switchTab('settings'); setTimeout(() => document.getElementById('set-notify')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 250); } catch (e) {} return 'Opened Settings → Notifications. Status: ' + (o.on ? 'ON' : 'OFF') + ' · browser permission ' + perm() + '. Use /notify on, off or test.'; }
+  let n = 0; const iv = setInterval(() => { if (build() || ++n > 40) clearInterval(iv); }, 500); setInterval(tick, 30000); setTimeout(tick, 4000);
+  return { notify, cmd, get, tick };
+})();
+
 })();
 </script>
 <script src="llai-engine.js" defer></script>
