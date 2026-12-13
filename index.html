@@ -2447,35 +2447,6 @@ body.ll-kb #llAi .llai-mr .llai-modes button{height:26px}
 body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{min-height:32px}
 @media (max-width:420px){#llAi .llai-mr{padding:6px 8px 4px;gap:4px}#llAi .llai-mr .llai-modes button{font-size:11px;padding:0 2px}#llAi .llai-mr #llAiMcpBtn{padding:0 7px;font-size:11px}#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{flex-basis:32px;width:32px}}
 </style>
-<style id="llai-align">
-/* 1) toolbar: every control in the row has exactly the same height */
-#llAi .llai-mr{--tbh:36px;align-items:center}
-#llAi .llai-mr .llai-modes{height:var(--tbh);box-sizing:border-box;align-items:stretch}
-#llAi .llai-mr .llai-modes button{height:auto;line-height:1}
-#llAi .llai-mr #llAiMcpBtn,#llAi .llai-mr #llAiHealthBtn,#llAi .llai-mr #llAiColorBtn{height:var(--tbh);min-height:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:1}
-body.ll-kb #llAi .llai-mr{--tbh:32px}
-body.ll-kb #llAi .llai-mr .llai-modes button,body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{height:auto;min-height:0}
-body.ll-kb #llAi .llai-mr #llAiMcpBtn,body.ll-kb #llAi .llai-mr #llAiHealthBtn,body.ll-kb #llAi .llai-mr #llAiColorBtn{height:var(--tbh)}
-@media (max-width:420px){#llAi .llai-mr{--tbh:34px;gap:4px;padding:6px 8px 4px}#llAi .llai-mr .llai-modes button{font-size:10.5px;padding:0 3px;gap:2px}#llAi .llai-mr #llAiMcpBtn{padding:0 8px}}
-@media (max-width:400px){#llAi .llai-mr #llAiMcpBtn .mw{display:none}}
-/* 2) jump-to-latest button: small, quiet, glassy */
-#llAi #llAiDown{width:28px;height:28px;right:12px;font-size:13px;line-height:1;background:rgba(24,27,38,.82);color:var(--text2);border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:.92;transition:opacity .15s,border-color .15s}
-#llAi #llAiDown:hover,#llAi #llAiDown:active{opacity:1;color:var(--text);border-color:var(--text3)}
-/* 3) agent / system cards: one clean left edge: tick column, then badge, title, preview stacked */
-#llAi .llai-agent>summary{align-items:center;gap:8px;padding:8px 12px}
-#llAi .llai-agent>summary .dot{margin-top:0}
-#llAi .llai-agent .st{grid-template-columns:20px minmax(0,1fr);column-gap:8px;padding:9px 12px;align-items:start}
-#llAi .llai-agent .st .ic{display:flex;justify-content:center;padding-top:1px;line-height:1.3}
-#llAi .llai-agent .sh{grid-template-columns:minmax(0,1fr) 14px;align-items:center;column-gap:6px;row-gap:3px}
-body:not(.ll-plain) #llAi .llai-agent .sh b{display:flex;flex-direction:column;align-items:flex-start;gap:3px}
-body:not(.ll-plain) #llAi .llai-agent .sh b::before{margin:0}
-#llAi .llai-agent .sh .chev{grid-column:2;grid-row:1;text-align:center;align-self:center}
-#llAi .llai-agent .sh .pv{grid-column:1/-1;font-size:11.5px}
-#llAi .llai-agent .st pre{margin-top:8px}
-#llAi .llai-plan{padding:12px}
-#llAi .llai-plan .ph{margin-bottom:8px}
-#llAi .llai-plan .r{grid-template-columns:20px minmax(72px,92px) minmax(0,1fr);align-items:baseline;column-gap:8px;padding:6px 0}
-</style>
 </head>
 <body>
 
@@ -14918,7 +14889,7 @@ function welcome() {
 }
 /* ---------- MCP settings panel: every tool + every tab the AI may touch, in one place ---------- */
 function mcpCount() { const m = MCP.meta(); return { on: m.filter(x => MCP.toolOn(x.n)).length, all: m.length }; }
-function updMcpBadge() { const b = $('llAiMcpBtn'); if (!b) return; const c = mcpCount(); b.innerHTML = MCP.master() ? `🔧 <span class="mw">MCP · </span>${c.on}/${c.all}` : '🔧 <span class="mw">MCP · </span>off'; b.classList.toggle('off', !MCP.master()); }
+function updMcpBadge() { const b = $('llAiMcpBtn'); if (!b) return; const c = mcpCount(); b.textContent = MCP.master() ? `🔧 MCP · ${c.on}/${c.all}` : '🔧 MCP · off'; b.classList.toggle('off', !MCP.master()); }
 function closeMcp() { $('llMcp')?.classList.remove('show'); updMcpBadge(); }
 /* ---------- /mcp: pick a page or an action from a menu; the agent opens the page, reads its details, then does the work ---------- */
 const MCP_V1 = [['page', '📄', 'Open a page', 'go there and read its details'], ['create', '➕', 'Create', 'new task, habit, trade, note…'], ['edit', '✏️', 'Edit', 'change an existing item'], ['copy', '📋', 'Copy', 'duplicate an item'],
