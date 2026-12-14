@@ -2796,6 +2796,13 @@ html body #set-notify .ln:has(select){padding-right:46px}
  html body #set-notify .nt-foot{margin-top:10px;margin-bottom:2px}
 }
 @media(min-width:1280px) and (max-height:820px){html body #set-notify .ln{min-height:26px}html body #set-notify .nt-foot .btn{min-height:26px!important}}
+
+/* notifications: header button + one aligned row for the two sync toggles (no footer row => shorter card) */
+html body #set-notify .nt-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+html body #set-notify .nt-head .btn{text-transform:none;letter-spacing:0;font-size:11.5px;font-weight:600;min-height:26px!important;padding:2px 10px;flex:0 0 auto}
+html body #set-notify .nt-duo{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;grid-column:1/-1}
+html body #set-notify .nt-duo .ln{border-bottom:0!important}
+html body #set-notify .nt-grid .nt-duo{border-top:0}
 /* dashboard v2 */
 .md-hr{display:flex;gap:6px;align-items:center}
 .md-er{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}.md-er:last-of-type{border-bottom:0}
@@ -16119,7 +16126,7 @@ window.LLNotify = (() => {
   const perm = () => !('Notification' in window) ? 'unsupported' : Notification.permission === 'granted' ? 'allowed ✅' : Notification.permission === 'denied' ? 'blocked (site settings)' : 'not asked yet';
   async function ask() { if (!('Notification' in window)) return perm(); try { await Notification.requestPermission(); } catch (e) {} return perm(); }
   function build() { const host = document.getElementById('page-settings'); if (!host || document.getElementById('set-notify')) return !!host; const s = document.createElement('div'); s.className = 'settings-section'; s.id = 'set-notify';
-    s.innerHTML = '<div class="settings-title">🔔 Notifications &amp; Alerts</div><div class="nt-grid">' +
+    s.innerHTML = '<div class="settings-title nt-head"><span>🔔 Notifications &amp; Alerts</span><button class="btn btn-primary btn-sm" id="ntTest" type="button" title="Alerts work while the page is open">🔔 Send test</button></div><div class="nt-grid">' +
       '<label class="ln"><input type="checkbox" id="ntOn"> Alerts on</label>' +
       '<label class="ln"><input type="checkbox" id="ntToast"> Pop-up in page</label>' +
       '<label class="ln"><input type="checkbox" id="ntBrowser"> Browser alert <button class="btn btn-sm" id="ntPerm" type="button">Allow</button> </label>' +
@@ -16127,8 +16134,8 @@ window.LLNotify = (() => {
       '<label class="ln">Remind before task <select id="ntLead" class="form-input"><option value="0">at the time</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></label>' +
       '<label class="ln"><input type="checkbox" id="ntOver"> Overdue alert (once a day)</label>' +
       '<label class="ln"><input type="checkbox" id="ntDigOn"> Daily digest at <input type="time" id="ntDig" class="form-input"></label>' +
-      '<label class="ln"><input type="checkbox" id="ntHabOn"> Habit reminder at <input type="time" id="ntHab" class="form-input"></label></div>' +
-      '<div class="nt-foot"><button class="btn btn-primary btn-sm" id="ntTest" type="button">🔔 Send test alert</button><label class="ln" title="Show 🔄 Updated when data arrives from your other device"><input type="checkbox" id="ntUpd"> 🔄 Updated message</label><label class="ln" title="While the app is open, pick up your other device\'s changes every 20 s"><input type="checkbox" id="ntLive"> ⚡ Live update</label></div>';
+      '<label class="ln"><input type="checkbox" id="ntHabOn"> Habit reminder at <input type="time" id="ntHab" class="form-input"></label>' +
+      '<div class="nt-duo"><label class="ln" title="Show 🔄 Updated when data arrives from your other device"><input type="checkbox" id="ntUpd"> 🔄 Updated message</label><label class="ln" title="While the app is open, pick up your other device\'s changes every 20 s"><input type="checkbox" id="ntLive"> ⚡ Live update</label></div></div>';
     const ab = document.getElementById('set-about'); if (ab && ab.parentNode) ab.parentNode.insertBefore(s, ab); else host.appendChild(s); const o = get(), $$ = id => document.getElementById(id), save = () => put(o);
     [['ntOn', 'on'], ['ntToast', 'toast'], ['ntBrowser', 'browser'], ['ntSound', 'sound'], ['ntOver', 'over'], ['ntDigOn', 'digOn'], ['ntHabOn', 'habOn'], ['ntUpd', 'upd'], ['ntLive', 'live']].forEach(([id, k]) => { const e = $$(id); e.checked = !!o[k]; e.onchange = async () => { o[k] = e.checked; save(); if (id === 'ntBrowser' && e.checked) { await ask(); pb(); } }; });
     [['ntLead', 'lead'], ['ntDig', 'dig'], ['ntHab', 'hab']].forEach(([id, k]) => { const e = $$(id); e.value = o[k]; e.onchange = () => { o[k] = e.value; save(); }; });
