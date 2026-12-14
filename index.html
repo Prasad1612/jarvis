@@ -7247,6 +7247,7 @@ updateClock();
 
 // ══════ TABS ══════
 function switchTab(name) {
+  try { if (typeof SYNC !== 'undefined' && SYNC.ready && Date.now() - (SYNC.navAt || 0) > 3000) { SYNC.navAt = Date.now(); setTimeout(() => syncCheck(false, true), 50); } } catch (e) {}      // page change -> one quick check, no timer
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
@@ -11878,8 +11879,10 @@ function syncCollect() {
 }
 function syncApply(d) {
   // full replace: remove every app key first (keep sync connection keys "losync_*")
-  LSX.keys().forEach(k => { if (k.startsWith('lifeos')) localStorage.removeItem(k); });
-  if (d._wiped) return;   // sheet was wiped -> this device becomes empty too
+  const wipe = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  if (d._wiped) { LSX.keys().forEach(k => { if (k.startsWith('lifeos')) wipe(k); }); return; }   // sheet was wiped -> this device becomes empty too
+  // only the synced keys are replaced; device-only settings (chart mode, last sub-tab ...) stay as they are
+  SYNC_ARR.concat(SYNC_OBJ).forEach(k => wipe('lifeos2_' + k)); SYNC_GLB.forEach(wipe); wipe('lifeos_stickynotes');
   SYNC_ARR.forEach(k => { if (Array.isArray(d[k])) localStorage.setItem('lifeos2_' + k, JSON.stringify(d[k])); });
   SYNC_OBJ.forEach(k => { if (d[k] && typeof d[k] === 'object') localStorage.setItem('lifeos2_' + k, JSON.stringify(d[k])); });
   SYNC_GLB.forEach(k => { if (d[k] != null) localStorage.setItem(k, d[k]); });
@@ -12020,10 +12023,32 @@ function syncMerge(remote) {
   out.lifeos_stickynotes = union(remote.lifeos_stickynotes, local.lifeos_stickynotes, 'notes');
   return out;
 }
-function syncReload() {
-  try { const pg = document.querySelector('.page.active'); if (pg) sessionStorage.setItem('lo_resume', pg.id.replace('page-', '')); } catch (e) {}
-  location.reload();
+/* Live refresh: data changed on the other device is shown HERE with no page reload. Only the screen you are on is redrawn,
+   scroll position is kept, and nothing happens while you are typing or a popup is open (it waits, then updates). */
+const SYNC_RENDER = { daily: ['renderTasks', 'renderDailyWarnings'], diary: ['renderDiary'], habits: ['renderHabits'], learning: ['renderLearnings'], trading: ['renderTrading'],
+  journal: ['renderTradeJournal'], psychology: ['renderReminders'], analytics: ['renderAnalytics'], calendar: ['renderCalendar'], dashboard: ['renderDashboard'], money: ['renderMoney'],
+  motivation: ['renderMotivationPage'], goals: ['renderGoals'], marketplan: ['renderMarketPlans'], strengths: ['renderStrengths'], stickynotes: ['renderStickyNotes'], log: ['renderLog'],
+  checklists: ['renderChecklists'], watchlist: ['renderWatchlist'], styles: ['renderStyles'], knowledge: ['renderKnowledge'], mktdash: ['renderMarketDash'], settings: ['loadSettingsValues'] };
+function syncLiveRefresh(quiet) {
+  if (SYNC.refreshing) return; SYNC.refreshing = true;
+  SYNC.ready = false;                                                            // redraw code must not count as a user edit
+  const pg = document.querySelector('.page.active'), name = pg ? pg.id.replace('page-', '') : '';
+  const keep = [];
+  try {
+    keep.push(['w', window.scrollX, window.scrollY]);
+    if (pg) { keep.push(['p', pg.scrollLeft, pg.scrollTop]); pg.querySelectorAll('[id]').forEach(el => { if (el.scrollTop > 0 || el.scrollLeft > 0) keep.push([el.id, el.scrollLeft, el.scrollTop]); }); }
+    if (typeof currentTheme !== 'undefined' && typeof applyTheme === 'function') { const t = localStorage.getItem('lifeos_theme'); if (t && t !== currentTheme) applyTheme(t); }
+    (SYNC_RENDER[name] || []).forEach(fn => { try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn('live refresh', fn, e); } });
+    try { window.dispatchEvent(new Event('lo:synced')); } catch (e) {}
+  } finally {
+    const back = () => keep.forEach(([id, x, y]) => { const el = id === 'w' ? null : id === 'p' ? pg : document.getElementById(id); if (id === 'w') window.scrollTo(x, y); else if (el) { el.scrollLeft = x; el.scrollTop = y; } });
+    back(); requestAnimationFrame(back);
+    SYNC.ready = true; SYNC.refreshing = false; SYNC.act = Date.now();
+    if (SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncPush, 800); }   // e.g. rebuilt data still has to be uploaded
+  }
+  if (!quiet) showToast('🔄 Updated from your other device');
 }
+function syncReload() { syncLiveRefresh(); }
 function syncCopyLink() {
   if (!SYNC.on()) return alert('Connect Google Sheet Sync first (URL + token), then copy the setup link.');
   const link = location.href.split('#')[0] + '#ls=' + btoa(unescape(encodeURIComponent(JSON.stringify({ u: SYNC.url(), t: SYNC.token() }))));
@@ -12039,7 +12064,8 @@ function syncMarkDirty() {
   netUI();
   if (SYNC.hold()) return;                       // paused: keep the change locally, do not upload
   clearTimeout(SYNC.timer);
-  SYNC.timer = setTimeout(syncPush, 1500);
+  SYNC.act = Date.now();
+  SYNC.timer = setTimeout(syncPush, 700);          // upload right after you stop editing
 }
 // hook every DB write
 const _dbSet = DB.set;
@@ -12215,11 +12241,15 @@ async function syncPush(pre) {
   return ok;
 }
 function syncReloadWhenIdle() {
-  if (!syncUserBusy()) { SYNC.ready = false; syncReload(); }
-  else { clearTimeout(SYNC.idle); SYNC.idle = setTimeout(syncReloadWhenIdle, 8000); }   // wait until you stop typing / close the popup
+  if (!syncUserBusy()) syncLiveRefresh();
+  else { clearTimeout(SYNC.idle); SYNC.idle = setTimeout(syncReloadWhenIdle, 1500); }   // wait until you stop typing / close the popup, then redraw (no reload)
 }
 
-async function syncCheck(manual) {
+async function syncCheck(manual, quiet) {
+  if (SYNC.checking) return; SYNC.checking = true;            // a slow request never piles up behind the next poll
+  try { return await syncCheck0(manual, quiet); } finally { SYNC.checking = false; }
+}
+async function syncCheck0(manual, quiet) {
   if (!SYNC.on() || SYNC.busy || SYNC.wiping) return;
   if (SYNC.hold()) {
     if (!manual) { syncStatus('⏸ Auto-sync paused — click Sync Now to resume'); return; }
@@ -12227,11 +12257,11 @@ async function syncCheck(manual) {
   }
   if (!netOnline()) { syncStatus('📴 Offline: saved on this device, will sync when online'); return; }
   try {
-    syncStatus('⏳ Checking…');
+    if (!quiet) syncStatus('⏳ Checking…');
     const j = await syncCall('GET', { since: SYNC.last() });
     if (j.unchanged) {
       if (SYNC.dirty()) return syncPush();
-      syncStatus('✅ Up to date'); if (manual) showToast('✅ Already up to date'); return;
+      if (!quiet || /^(⏳|⚠️|📴)/.test((document.getElementById('syncStatus') || {}).textContent || '')) syncStatus('✅ Up to date'); if (manual) showToast('✅ Already up to date'); return;
     }
     if (!j.data) return syncPush(j);                      // sheet empty → upload local
     if (j.data._wiped) {                                  // sheet was wiped elsewhere
@@ -12303,7 +12333,7 @@ async function syncImportFromSheet() {
     localStorage.setItem('losync_last', j.updatedAt);
     if (d._rebuilt) localStorage.setItem('losync_dirty', '1'); else localStorage.removeItem('losync_dirty');   // rebuilt data is re-uploaded after reload so the main tab is fixed too
     showToast('✅ Imported ' + count + ' records into this device');
-    setTimeout(() => location.reload(), 600);
+    setTimeout(() => { syncLiveRefresh(true); syncStatus('✅ Imported'); }, 300);
   } catch (err) {
     syncStatus('⚠️ Import failed: ' + err.message); alert('Import failed: ' + err.message);
   } finally { SYNC.busy = false; }
@@ -12370,7 +12400,7 @@ async function syncRestoreBackup() {
     localStorage.removeItem('losync_dirty');
     localStorage.setItem('losync_last', w.updatedAt);
     showToast('✅ Backup restored to Sheet and this device');
-    setTimeout(() => location.reload(), 600);
+    setTimeout(() => { syncLiveRefresh(true); syncStatus('✅ Restored'); }, 300);
   } catch (err) {
     syncStatus('⚠️ Restore failed: ' + err.message); alert('Restore failed: ' + err.message);
   } finally { SYNC.busy = false; }
@@ -12399,7 +12429,7 @@ async function syncRestoreBackup() {
   setTimeout(() => { SYNC.ready = true; }, 2000);
   if (SYNC.on()) syncCheck();
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) syncCheck();
+    if (!document.hidden) syncCheck(false, true);
     else if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); syncPush(); }   // leaving the app → upload now
   });
   netUI();
@@ -12407,7 +12437,8 @@ async function syncRestoreBackup() {
   window.addEventListener('offline', () => { netUI(); showToast('📴 Offline mode: changes are saved on this device'); syncStatus('📴 Offline'); });
   window.addEventListener('pageshow', e => { if (e.persisted) syncCheck(); });
   window.addEventListener('pagehide', () => { if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) syncPush(); });
-  setInterval(() => { if (!document.hidden) syncCheck(); }, 60000);   // pick up changes made on your other device
+  // No background timer: the Sheet is contacted only when you change something (upload), switch page, or come back to the app (check for the other device's changes).
+  addEventListener('focus', () => syncCheck(false, true));
 })();
 </script>
 
@@ -15364,6 +15395,13 @@ function mic() { if (rec) return stopVoice(); window.speechSynthesis?.cancel(); 
 /* ---------- 🧠 thinking switch, 📎 attachments (picture / audio / video), panel view ---------- */
 const VIEWS = ['float', 'side', 'full'];
 function paintThink() { const b = $('llAiThink'); if (!b) return; b.textContent = '🧠 Think: ' + (cfg.think ? 'On' : 'Off'); b.classList.toggle('on', cfg.think); }
+function paintMtp() { const b = $('llAiMtpBtn'); if (!b) return; b.textContent = '⚡ MTP: ' + (cfg.mtp ? 'On' : 'Off'); b.classList.toggle('on', cfg.mtp); }
+function setMtp(v) {
+  cfg.mtp = !!v; SS('mtp', v ? '1' : '0'); const c = $('llAiMtp'); if (c) c.checked = cfg.mtp; paintMtp();
+  const e2b = window.LLAI?.activeId === 'e2b' || cfg.eng2 === 'e2b';
+  say(v ? '⚡ MTP on: Gemma 4 E2B (WebGPU) drafts several words at once, so answers come faster.' + (e2b ? ' Reloading the model…' : ' It only works with the Gemma 4 E2B · WebGPU engine.') : '⚡ MTP off: normal one-word-at-a-time decoding.' + (e2b ? ' Reloading the model…' : ''), 'sys');
+  try { if (window.LLAI?.loaded) unload(); } catch (e) {}      // the drafter is loaded with the model, so a switch needs a reload (next question loads it again)
+}
 function setThink(v, tell) {
   cfg.think = !!v; SS('think', v ? '1' : '0'); paintThink(); if (!tell) return;
   say(!v ? '🧠 Thinking off (fastest).' : useGem() ? `🧠 Thinking on: Gemini reasons first (effort: ${cfg.gthink}) and its thinking shows above each answer. Slower, better on hard questions.`
@@ -15692,7 +15730,7 @@ function ui() {
   <div id="llAiSug" class="llai-sug"></div>
   <div class="llai-chips" id="llAiChips"><button data-q="tell me about this page">ℹ️ This page</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
   <div id="llAiAtts" class="llai-atts" style="display:none"></div>
-  <div class="llai-tools"><button id="llAiAtt" title="Attach a picture, audio or video (Gemma 4 E2B or Gemini)">📎 Attach</button><button id="llAiRec" title="Record up to 30 s of sound for the model to listen to">🔴 Record</button><button id="llAiThink" title="The model reasons first and shows its thinking">🧠 Think: Off</button></div>
+  <div class="llai-tools"><button id="llAiAtt" title="Attach a picture, audio or video (Gemma 4 E2B or Gemini)">📎 Attach</button><button id="llAiRec" title="Record up to 30 s of sound for the model to listen to">🔴 Record</button><button id="llAiThink" title="The model reasons first and shows its thinking">🧠 Think: Off</button><button id="llAiMtpBtn" title="MTP speed-up (multi-token prediction): faster answers with Gemma 4 E2B WebGPU. Switching reloads the model.">⚡ MTP: On</button></div>
   <input type="file" id="llAiAttIn" accept="image/*,audio/*,video/*" multiple hidden>
   <div class="llai-in"><textarea id="llAiTxt" rows="1" placeholder="Command, or / for Gemma AI" autocomplete="off" enterkeyhint="send"></textarea><button id="llAiRt" title="Mode">🔀</button><button id="llAiMic" title="Speak">🎤</button><button id="llAiGo">➤</button></div>
   <details class="llai-set"><summary><span class="llai-sgrip" title="Drag up/down to resize chat · double-click to reset"></span>Settings & Model Status<span class="llai-fsb" role="button" tabindex="0" title="Show Settings & Model Status full screen">⛶ Full</span></summary>
@@ -15779,6 +15817,7 @@ function ui() {
   $('llAiMn').onclick = () => { if (cfg.view !== 'float') return setView('float'); setMin(!cfg.min); }; setMin(cfg.min);
   $('llAiView').onclick = () => setView(VIEWS[(VIEWS.indexOf(cfg.view) + 1) % 3]); setView(cfg.view, true);
   $('llAiThink').onclick = () => setThink(!cfg.think, true); paintThink();
+  if ($('llAiMtpBtn')) { $('llAiMtpBtn').onclick = () => setMtp(!cfg.mtp); paintMtp(); }
   $('llAiAtt').onclick = () => $('llAiAttIn').click(); $('llAiAttIn').onchange = e => { addAtts([...e.target.files]); e.target.value = ''; };
   $('llAiRec').onclick = toggleRec;
   box.addEventListener('dragover', e => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); });
