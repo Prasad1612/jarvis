@@ -2742,6 +2742,12 @@ body.llai-vdrag{user-select:none;-webkit-user-select:none;cursor:row-resize!impo
 .rv-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .rv-past{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--border);cursor:pointer;font-size:13px}.rv-past:hover b{color:var(--accent)}.rv-past span{color:#f5b301;font-size:12px}.rv-past small{grid-column:1/-1;color:var(--text3)}
 @media(max-width:700px){.rv-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rv-kpi{padding:8px}.rv-kpi b{font-size:16px}.rv-kpi span{font-size:10px}.rv-grid{grid-template-columns:minmax(0,1fr)}.rv-nav{order:3;flex-basis:100%}}
+body.llai-notime .llai-time{display:none!important}
+/* AI chat: time + 👍/👎 only on mouse over (tap on touch screens) */
+.llai-time{max-height:0;opacity:0;margin:0;overflow:hidden;transition:opacity .15s,max-height .15s,margin .15s}
+.llai-m:hover .llai-time,.llai-m.tap .llai-time{max-height:20px;opacity:.8;margin-top:5px}
+.llai-fb{display:none;gap:6px;margin-top:6px}.llai-fb button{border:1px solid var(--border);background:var(--bg3);border-radius:8px;padding:1px 8px;font-size:12px;cursor:pointer}.llai-fb button:disabled{opacity:.45;cursor:default}
+.llai-m:hover .llai-fb,.llai-m.tap .llai-fb{display:flex}
 /* AI chat timing */
 .llai-time{font-size:10px;opacity:.6;margin-top:5px;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;letter-spacing:.2px}
 .llai-m.me .llai-time{text-align:right;color:rgba(255,255,255,.85);opacity:.75}.llai-m:hover .llai-time{opacity:1}
@@ -12423,7 +12429,7 @@ const cfg = { on: LS('on') === '1', smart: LS('smart') === '1', speak: LS('speak
   think: LS('think') === '1', gthink: ['low', 'medium', 'high', 'dynamic'].includes(LS('gthink')) ? LS('gthink') : 'medium', showthink: LS('showthink') !== '0',
   vis: LS('vis') !== '0', aud: LS('aud') !== '0', mtp: LS('mtp') !== '0', vframes: [4, 6, 8].includes(+LS('vframes')) ? +LS('vframes') : 6, view: ['float', 'side', 'full'].includes(LS('view')) ? LS('view') : 'float' };
 cfg.smart = cfg.route !== 'rules'; cfg.aionly = cfg.route === 'ai';
-cfg.steps = LS('steps') !== '0'; cfg.agentview = LS('agentview') !== '0'; cfg.useskills = LS('useskills') !== '0'; cfg.instr = LS('instr') !== '0'; cfg.mem = LS('mem') !== '0';
+cfg.steps = LS('steps') !== '0'; cfg.agentview = LS('agentview') !== '0'; cfg.useskills = LS('useskills') !== '0'; cfg.instr = LS('instr') !== '0'; cfg.mem = (() => { try { const o = localStorage.getItem('ll_ai_mem'); if (o === '0' || o === '1') { if (LS('memon') == null) SS('memon', o); localStorage.removeItem('ll_ai_mem'); } else if (o && o.charAt(0) === '{') { if (!LS('ctxmem')) SS('ctxmem', o); localStorage.removeItem('ll_ai_mem'); } } catch (e) {} return LS('memon') !== '0'; })();
 cfg.sysoff = LS('sysoff') === '1' && cfg.route === 'ai'; cfg.bat = LS('bat') !== '0'; cfg.batsec = LS('batsec') || '30'; cfg.batlow = LS('batlow') !== '0';   // steps ON = current behaviour
 const $ = id => document.getElementById(id);
 /* PRIVACY: the assistant/model never reads these. Sync secret token + Web App URL + HF token stay in Settings only.
@@ -13482,7 +13488,8 @@ const bubble = (t, who, src) => {
     d.appendChild(tm); }
   const near = b.scrollHeight - b.scrollTop - b.clientHeight < 160; b.appendChild(d); while (b.childElementCount > 300) b.firstElementChild.remove(); if (who === 'me' || near) b.scrollTop = b.scrollHeight; if (who === 'me') updCtx(); return d;
 };
-const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (src !== 'sys') rich(d.body, t); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); speak(t); return d; };
+const fbRow = (d, t) => { const r = document.createElement('div'); r.className = 'llai-fb'; [['👍', true], ['👎', false]].forEach(([l, g]) => { const b = document.createElement('button'); b.textContent = l; b.title = g ? 'Good answer: remember this style' : 'Bad answer: avoid this style'; b.onclick = e => { e.stopPropagation(); memAns(g, curQ || lastReq || lastQ, t); r.querySelectorAll('button').forEach(x => x.disabled = true); }; r.appendChild(b); }); d.appendChild(r); };
+const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (src !== 'sys') rich(d.body, t); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); else if (src !== 'sys' && String(t).length > 3) fbRow(d, t); speak(t); return d; };
 
 /* ---------- keep long analyses: save in the app, download as .md, copy ---------- */
 const libGet = () => { try { return JSON.parse(LS('saved') || '[]'); } catch (e) { return []; } };
@@ -13771,7 +13778,7 @@ const VERB = { add: /^(?:please\s+|pls\s+|can you\s+|could you\s+|i want to\s+|i
   copy: /^(?:please\s+|can you\s+|could you\s+|i want to\s+)?(copy|duplicate|clone|repeat)\b\s*/i,
   list: /^(?:please\s+)?(show|list|display|see|view|give me|what are|which are|read|find|search)\b\s*/i };
 const FILL = /\b(a|an|the|my|new|one|please|pls|called|named|titled|entry|record|item|for me|to my|in my|into|to the|in the|to|in|into)\b/gi;
-const MEM_KEY = 'mem';
+const MEM_KEY = 'ctxmem';   // remember-facts + last item context (was 'mem' = same key as the success memory and the ON/OFF switch)
 const mem = (() => { let m = {}; try { m = JSON.parse(LS(MEM_KEY) || '{}'); } catch (e) {} return { facts: [], ...m }; })();
 const memSave = () => { try { SS(MEM_KEY, JSON.stringify({ ent: mem.ent, id: mem.id, tab: mem.tab, facts: (mem.facts || []).slice(-30) })); } catch (e) {} };
 const remember_ = (ek, r) => { mem.ent = ek; mem.id = r?.id || mem.id; mem.tab = ENT[ek]?.tab || mem.tab; memSave(); };
@@ -15709,6 +15716,7 @@ function ui() {
    <label><input type="checkbox" id="llAiSkillsOn"> 🧩 Use skills (type /skills)</label>
    <label><input type="checkbox" id="llAiInstr"> 🎯 Send a task-based instruction with every message</label>
    <label><input type="checkbox" id="llAiMem"> 🧠 Agent success memory (learns from approved actions, /memory)</label>
+    <label><input type="checkbox" id="llAiTime"> 🕒 Show message time &amp; reply speed (on mouse over)</label>
    <label><input type="checkbox" id="llAiSysOff"> 🧠 AI only: rule-based system OFF (AI creates, edits, deletes, analyses, explains; I only give final approval)</label>
    <label><input type="checkbox" id="llAiBat"> 🔋 Battery saver: unload the AI model after I leave the app, pause background work</label>
    <label>🔋 Unload after <select id="llAiBatSec"><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option><option value="120">2 min</option><option value="300">5 min</option></select> <input type="checkbox" id="llAiBatLow"> stricter at battery ≤ 20% <small id="llAiBatSt"></small></label>
@@ -15747,7 +15755,7 @@ function ui() {
    </div></div></details>`;
   document.body.appendChild(box);
   const bind = (id, k, after) => { const e = $(id), chk = e.type === 'checkbox'; e[chk ? 'checked' : 'value'] = cfg[k];
-    e.onchange = () => { cfg[k] = chk ? e.checked : e.value.trim(); SS(k, chk ? (cfg[k] ? '1' : '0') : cfg[k]); after?.(); checkCache(); }; };
+    e.onchange = () => { cfg[k] = chk ? e.checked : e.value.trim(); SS(k === 'mem' ? 'memon' : k, chk ? (cfg[k] ? '1' : '0') : cfg[k]); after?.(); checkCache(); }; };
   bind('llAiOn', 'on', paint); bind('llAiSpeak', 'speak'); bind('llAiConf', 'confirm');
   bind('llAiSteps', 'steps', paintQ); bind('llAiAgentView', 'agentview', paintQ); bind('llAiSkillsOn', 'useskills', paintQ); bind('llAiInstr', 'instr', paintQ); bind('llAiMem', 'mem', paintQ); bind('llAiSysOff', 'sysoff', () => setSysOff(cfg.sysoff)); bind('llAiBat', 'bat', paintQ); bind('llAiBatSec', 'batsec', paintQ); bind('llAiBatLow', 'batlow', paintQ);
   bind('llAiHands', 'hands'); bind('llAiLang', 'lang'); bind('llAiEng', 'eng2', unload); bind('llAiUrl', 'curl'); bind('llAiSrv', 'surl', unload); bind('llAiTok', 'tok'); bind('llAiGKey', 'gkey'); bind('llAiGModel', 'gmodel'); bind('llAiFmt', 'fmt');
@@ -15948,7 +15956,7 @@ function extraSlash(text) {
   if (c === 'battery') { if (/^\d+$/.test(lw)) { cfg.batsec = String(Math.max(5, Math.min(600, +lw))); SS('batsec', cfg.batsec); cfg.bat = true; SS('bat', '1'); } else if (/^(on|off)$/.test(lw)) { cfg.bat = lw === 'on'; SS('bat', cfg.bat ? '1' : '0'); } paintQ(); say('🔋 Battery saver is ' + (cfg.bat ? 'ON: the model unloads ' + cfg.batsec + ' s after you leave the app' : 'OFF') + '. Use /battery 30 (seconds), /battery on, /battery off.', 'sys'); return true; }
   if (c === 'history' || c === 'hist') { showHistory(); return true; }
   if (c === 'good' || c === 'bad') { const a = lastAnswer(); if (a) memAns(c === 'good', curQ === text ? lastReq : curQ, a); else say('No answer to rate yet.', 'sys'); return true; }
-  if (c === 'memory' || c === 'mem') { if (/^(off|on)$/.test(lw)) { cfg.mem = lw === 'on'; SS('mem', cfg.mem ? '1' : '0'); paintQ(); say('🧠 Agent memory is ' + (cfg.mem ? 'ON' : 'OFF') + '.', 'sys'); } else if (lw === 'clear') { memSet([]); say('🧠 Agent memory cleared.', 'sys'); } else showMemory(); return true; }
+  if (c === 'memory' || c === 'mem') { if (/^(off|on)$/.test(lw)) { cfg.mem = lw === 'on'; SS('memon', cfg.mem ? '1' : '0'); paintQ(); say('🧠 Agent memory is ' + (cfg.mem ? 'ON' : 'OFF') + '.', 'sys'); } else if (lw === 'clear') { memSet([]); say('🧠 Agent memory cleared.', 'sys'); } else showMemory(); return true; }
   if (c === 'task') { if (!r || !batchTasks(r, true)) say(TASK_HELP, 'sys'); return true; }
   if (c === 'skill') return skillCmd(r);
   if (c === 'auto') { setSteps(/^(off|0|no)$/.test(lw) ? true : /^(on|1|yes)$/.test(lw) ? false : !cfg.steps); return true; }
@@ -16092,10 +16100,24 @@ function instrBlock(t) { if (!cfg.instr) return ''; const d = new Date(), st = t
   return '\nNOW: ' + ymd(d) + ' ' + d.toTimeString().slice(0, 5) + '\nTASK TYPE: ' + t + '\nTASK INSTRUCTION: ' + (TI[t] || TI.general) + hint; }
 function memBlock(q, t, n) { if (!cfg.mem) return ''; const b = memBest(q, t, n); return b.length ? '\nPAST SUCCESS (similar requests that worked; copy the style, not the values):\n' + b.map(e => 'User: "' + e.q.slice(0, 90) + '" → ' + e.ex.slice(0, 110)).join('\n') : ''; }
 const isTiny = () => !(/e2b|e4b|srv|gemma-?4/.test(String((window.LLAI && window.LLAI.activeId) || cfg.eng2 || '').toLowerCase()) || ((window.LLAI && window.LLAI.ctx) || 0) >= 4096);   // small (270M-class) models get a shorter prompt
+function scopeBlock(q, tiny) {
+  q = String(q || ''); if (!q) return '';
+  const app = /\b(my|mine|our|i (?:have|had|did|made|spent|earned|traded)|today|yesterday|tomorrow|this (?:week|month|year)|last (?:week|month|year)|tasks?|habits?|goals?|trades?|trading journal|journal|diary|watch ?list|check ?lists?|market plan|money|expenses?|income|budget|streak|reminders?|learning|notes?|tab|page|app|life ?ledger|dashboard|analytics|review|p&l|pnl|win rate)\b/i.test(q);
+  const gen = /\b(what is|what are|what does|define|meaning|explain|why (?:does|do|is|are)|how (?:does|do|to|can)|best way|tips?|ideas?|difference between|example|advice|suggest|improve|should i|guide|teach)\b/i.test(q);
+  const scope = app ? (gen ? 'both' : 'app') : 'general';
+  const role = /\b(mentor|coach|advise|advice|feedback|improve|what am i doing wrong|how am i doing)\b/i.test(q) ? 'MODE: mentor. Be an honest coach: 1) what is going well 2) the main mistake or gap (from the data) 3) one concrete next step.'
+    : /\b(explain|what is|what does|meaning|why)\b/i.test(q) ? 'MODE: explain. Simple words, then one short example.'
+    : /\b(guide|how (?:to|do i|can i)|steps?|teach)\b/i.test(q) ? 'MODE: guide. Give short numbered steps; say which tab or button to use when it is about this app.'
+    : /\b(analy[sz]e|analysis|compare|trend|summary|summari[sz]e|report)\b/i.test(q) ? 'MODE: analysis. Key finding, evidence with exact numbers from the DATA, one action.' : '';
+  const sc = { general: 'SCOPE: general question. Answer from general knowledge. Do not use or mention the user\'s personal data unless they ask.',
+    app: 'SCOPE: about the user\'s own Life Ledger data. Use ONLY the DATA provided. If a value is missing, say it is missing. Never guess a number, date or name.',
+    both: 'SCOPE: general knowledge + the user\'s data. Take the user\'s facts only from the DATA (exact numbers); use general knowledge only to explain or advise. Keep the two clearly separate.' }[scope];
+  return '\n' + sc + (role && !tiny ? '\n' + role : '') + (tiny && role ? '\n' + role.split('.')[0] + '.' : '');
+}
 function withSkills(messages, o) {
   if (o && (o.json || (o.tokens && o.tokens < 150))) return messages;
   const users = messages.filter(m => m.role === 'user'), q = curQ || (users.length ? String(users[users.length - 1].content || '').slice(-400) : ''); let blk = '';
-  try { const t = taskType(q), tiny = isTiny(); blk = instrBlock(t) + memBlock(q, t, tiny ? 1 : 2) + skillsBlock(q); } catch (e) {}
+  try { const t = taskType(q), tiny = isTiny(); blk = instrBlock(t) + scopeBlock(q, tiny) + memBlock(q, t, tiny ? 1 : 2) + skillsBlock(q); } catch (e) {}
   if (!blk) return messages; const i = messages.findIndex(m => m.role === 'system'); if (i >= 0 && /\nNOW: |SKILLS \(follow/.test(String(messages[i].content))) return messages;
   if (i < 0) return [{ role: 'system', content: blk.trim() }, ...messages]; return messages.map((m, k) => k === i ? { ...m, content: String(m.content) + blk } : m);
 }
@@ -16108,7 +16130,7 @@ function showMemory() {
     const st = Object.entries(types).sort((x, y) => (y[1].ok + y[1].bad) - (x[1].ok + x[1].bad)); if (st.length) root.appendChild(el('div', 'row', '<b>Score by task type</b>' + st.map(([k, s]) => '<small>' + esc(k) + ': ' + s.ok + ' ✅ · ' + s.bad + ' ❌ · ' + Math.round(s.ok / Math.max(1, s.ok + s.bad) * 100) + '%</small>').join('')));
     a.filter(e => memScore(e) > 0).slice(0, 8).forEach(e => { const r = el('div', 'row', '<b>' + (e.ok >= 3 ? '⭐ ' : '') + esc(e.q.slice(0, 70)) + '</b><small>' + esc(e.type) + (e.act ? ' · ' + esc(e.act) : '') + ' · ✅' + e.ok + (e.cancel || e.fail ? ' ❌' + (e.cancel + e.fail) : '') + ' · ' + esc(fmtT(e.t)) + '</small><small>' + esc(e.ex.slice(0, 120)) + '</small>'), bt = el('div', 'bt'), b = el('button', '', '🗑'); b.type = 'button'; b.onclick = () => { memSet(memGet().filter(x => x.k !== e.k)); render(); }; bt.appendChild(b); r.appendChild(bt); root.appendChild(r); });
     const bar = el('div', 'bt'); const mk = (t, fn) => { const b = el('button', '', t); b.type = 'button'; b.onclick = fn; bar.appendChild(b); };
-    mk(cfg.mem ? '⏸ Turn off' : '▶ Turn on', () => { cfg.mem = !cfg.mem; SS('mem', cfg.mem ? '1' : '0'); paintQ(); render(); }); mk('⬇️ Export', () => saveFile('life-ledger-ai-memory-' + stamp() + '.json', JSON.stringify(memGet(), null, 1))); mk('🗑 Clear all', () => { if (memGet().length && confirm('Delete all agent memory?')) { memSet([]); render(); } }); root.appendChild(bar); };
+    mk(cfg.mem ? '⏸ Turn off' : '▶ Turn on', () => { cfg.mem = !cfg.mem; SS('memon', cfg.mem ? '1' : '0'); paintQ(); render(); }); mk('⬇️ Export', () => saveFile('life-ledger-ai-memory-' + stamp() + '.json', JSON.stringify(memGet(), null, 1))); mk('🗑 Clear all', () => { if (memGet().length && confirm('Delete all agent memory?')) { memSet([]); render(); } }); root.appendChild(bar); };
   render(); $('llAiLog').scrollTop = 1e9;
 }
 window.LLAIX = { withSkills, taskType, memBest, memNote, instrBlock, memBlock, skillsBlock, isTiny };   // handy for testing in the browser console
@@ -16817,7 +16839,7 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
   }
 
   /* ===== 4) WEEKLY REVIEW CARD ===== */
-  function spark(a,b){const W=300,H=46,max=Math.max(1,...a.daily,...b.daily),pt=(arr)=>arr.map((v,i)=>(6+i*(W-12)/6).toFixed(1)+','+(H-4-(v/max)*(H-10)).toFixed(1)).join(' ');
+  function spark(a,b){const W=300,H=46,max=Math.max(1,...a.daily,...b.daily),pt=(o)=>(Array.isArray(o)?o:(o&&o.daily)||[]).map((v,i)=>(6+i*(W-12)/6).toFixed(1)+','+(H-4-(v/max)*(H-10)).toFixed(1)).join(' ');
     return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;color:var(--text2)" role="img" aria-label="Daily spending, this week vs last week"><polyline points="'+pt(b)+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 3" opacity=".5"/><polyline points="'+pt(a)+'" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/></svg>';}
   function weekly(){
     const a=stats(0),b=stats(1),td=ymd(new Date());let overdue=0;try{overdue=DB.get('tasks').filter(t=>!t.done&&t.date&&t.date<td).length;}catch(e){}
@@ -17253,6 +17275,91 @@ window.renderAnalytics=function(){const pg=document.getElementById('page-analyti
 const iv=setInterval(()=>{if(document.getElementById('anSubnav')){clearInterval(iv);if(LS('lo_an_sub')==='review')anSubTab('review');}},300);setTimeout(()=>clearInterval(iv),8000);
 })();
 
+</script>
+<script>
+/* ===== GOOGLE SYNC v2: wait until you finish editing · correct 2-device merge (edits + deletes) · offline queue ===== */
+(function(){
+  if(typeof SYNC==='undefined'||typeof DB==='undefined'||typeof SYNC_ARR==='undefined')return;
+  const TK='losync_tomb',now=()=>new Date().toISOString();
+  const tombGet=()=>{try{return JSON.parse(localStorage.getItem(TK)||'[]');}catch(e){return[];}};
+  const tombPut=a=>{try{localStorage.setItem(TK,JSON.stringify(a.slice(-600)));}catch(e){}};
+  const strip=x=>{const r=Object.assign({},x);delete r.updatedAt;delete r._m;return JSON.stringify(r);};
+  const stampOf=x=>(x&&(x.updatedAt||(x._m&&x._m.u)||x.createdAt))||'';
+  /* 1) every real edit gets an updatedAt stamp; every delete is remembered (so another device cannot bring it back) */
+  const _set=DB.set;
+  DB.set=function(k,v){
+    try{ if(Array.isArray(v)&&SYNC_ARR.includes(k)&&k!=='actlog'){
+      const old=DB.get(k),om=new Map(),t=now(),ids=new Set();let tb=null;
+      old.forEach(x=>{if(x&&x.id)om.set(x.id,x);});
+      v.forEach(it=>{ if(!it||typeof it!=='object'||!it.id)return; ids.add(it.id); const o=om.get(it.id);
+        if(!o){ tb=tb||tombGet(); if(tb.some(x=>x.k===k&&x.id===it.id)){it.updatedAt=t;tb=tb.filter(x=>!(x.k===k&&x.id===it.id));tombPut(tb);} else if(!it.updatedAt&&!it.createdAt)it.updatedAt=t; return; }
+        if(strip(it)!==strip(o))it.updatedAt=t; else if(o.updatedAt&&!it.updatedAt)it.updatedAt=o.updatedAt; });
+      const gone=old.filter(x=>x&&x.id&&!ids.has(x.id)).map(x=>x.id);
+      if(gone.length){const a=tombGet();gone.forEach(id=>a.push({k,id,ts:t}));tombPut(a);}
+    }}catch(e){}
+    return _set.apply(this,arguments);
+  };
+  /* 2) merge: after the normal union, drop items that were deleted on either device (unless edited again later) */
+  const _merge=syncMerge;
+  window.syncMerge=function(remote){
+    const out=_merge(remote);
+    try{ const tb=tombGet().map(t=>({k:t.k,id:t.id,ts:t.ts}));
+      (out.actlog||[]).forEach(e=>{if(e&&e.action==='deleted'&&e.key&&e.refId)tb.push({k:e.key,id:e.refId,ts:e.ts});});
+      tb.forEach(t=>{const a=out[t.k];if(!Array.isArray(a))return;const i=a.findIndex(x=>x&&x.id===t.id);if(i>=0&&stampOf(a[i])<=t.ts)a.splice(i,1);});
+    }catch(e){}
+    return out;
+  };
+  /* 3) upload starts only after you finish the task / tick / form (typing or an open popup keeps waiting, max 90 s) */
+  function idlePush(){ if(syncUserBusy()&&Date.now()-SYNC.t0<90000){SYNC.timer=setTimeout(idlePush,2500);return;} SYNC.t0=0; syncPush(); }
+  window.syncMarkDirty=function(){
+    if(!SYNC.ready||!SYNC.on())return;
+    SYNC.edits++; localStorage.setItem('losync_dirty','1'); try{netUI();}catch(e){}
+    if(SYNC.hold())return;
+    if(!SYNC.t0)SYNC.t0=Date.now();
+    clearTimeout(SYNC.timer); SYNC.timer=setTimeout(idlePush,3500);
+    try{syncStatus(netOnline()?'✏️ Edited · sync starts when you finish':'📴 Offline · saved on this device, will upload when online');}catch(e){}
+  };
+  /* 4) coming back to the app / online: upload offline edits first (merged with the Sheet), then pull the Sheet's newer data */
+  window.addEventListener('focus',()=>{if(!document.hidden&&SYNC.on()&&!SYNC.busy)syncCheck();});
+})();
+document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('#llAiLog .llai-m');if(!m||e.target.closest('button,a,input,textarea,select'))return;if(window.matchMedia&&matchMedia('(hover:none)').matches)m.classList.toggle('tap');});
+
+/* ===== AI chat: Weekly never fails silently + shows trading/market/learning too + scrolls into view ===== */
+(function(){
+  const pad=n=>String(n).padStart(2,'0'),ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const E=s=>escHtml(String(s==null?'':s)),arr=k=>{try{return DB.get(k).filter(x=>x&&typeof x==='object');}catch(e){return[];}};
+  const days=()=>[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return ymd(d);});
+  function extra(){
+    const S=new Set(days()),cur=(typeof getProfile==='function'&&getProfile().currency)||'₹',num=n=>(Math.round(n*100)/100).toLocaleString('en-IN');
+    const tr=arr('trades').filter(t=>S.has(t.date)&&t.result&&t.result!=='ongoing'),pnl=tr.reduce((a,x)=>a+(+x.pnl||0),0),w=tr.filter(x=>x.result==='win').length;
+    const mk=arr('mktKnowledge').filter(x=>S.has(x.date)).length,ln=arr('learnings').filter(x=>S.has(x.date)).length,dy=arr('diary').filter(x=>S.has(x.date)).length,pl=arr('marketPlans').filter(x=>S.has(x.date)).length;
+    return {tr,pnl,w,mk,ln,dy,pl,line:'<b class="h">📈 Trading & growth (7 days)</b><ul><li>Trades closed: '+tr.length+(tr.length?' · win '+Math.round(w/tr.length*100)+'% · P&L <b style="color:'+(pnl>=0?'var(--green)':'var(--red)')+'">'+(pnl>=0?'+':'-')+cur+num(Math.abs(pnl))+'</b>':'')+'</li><li>Market plans written: '+pl+' · market notes: '+mk+'</li><li>Life learnings: '+ln+' · diary pages: '+dy+'</li></ul>'};
+  }
+  function fallback(err){
+    const log=document.getElementById('llAiLog');if(!log)return null;const S=new Set(days());
+    const t=arr('tasks').filter(x=>S.has(x.date)),done=t.filter(x=>x.done).length,hb=arr('habits'),ticks=hb.reduce((a,h)=>a+days().filter(d=>h.completions&&h.completions[d]).length,0);
+    const sp=arr('money').filter(m=>S.has(m.date)&&!/inc|credit|earn|salary|receiv/i.test(m.type||'')).reduce((a,m)=>a+(Math.abs(+m.amount)||0),0);
+    const d=document.createElement('div');d.className='llai-m ai llai-wk';
+    d.innerHTML='<h4>🗓 Weekly review <small style="font-weight:400;color:var(--text3)">last 7 days</small></h4><div class="bg"><div><b>'+done+'/'+t.length+'</b>tasks done</div><div><b>'+ticks+'/'+(hb.length*7)+'</b>habit ticks</div><div><b>'+Math.round(sp)+'</b>spent</div></div><div class="box rv-extra">'+extra().line+'</div>'+(err?'<div class="tip" style="color:var(--text3)">ℹ️ Simple view used because the detailed card hit a data problem ('+E(err.message)+').</div>':'');
+    log.appendChild(d);return d;
+  }
+  function wrap(f){
+    const w=function(){
+      const log=document.getElementById('llAiLog'),n0=log?log.querySelectorAll('.llai-wk').length:0;let card=null;
+      try{f.apply(this,arguments);}catch(e){console.error('weekly',e);}
+      const all=log?log.querySelectorAll('.llai-wk'):[];
+      if(all.length>n0)card=all[all.length-1];
+      else card=fallback(new Error('card could not be built'));
+      try{ if(card&&!card.querySelector('.rv-extra')){const x=document.createElement('div');x.className='box rv-extra';x.innerHTML=extra().line;const tip=card.querySelector('.tip');tip?tip.parentNode.insertBefore(x,tip):card.appendChild(x);} }catch(e){}
+      try{ if(card&&log)setTimeout(()=>{log.scrollTop=Math.max(0,card.offsetTop-log.offsetTop-8);},30); }catch(e){}
+    };w.__w=1;return w;
+  }
+  let n=0;const iv=setInterval(()=>{const f=window.__llaiWeekly;if(f&&!f.__w){clearInterval(iv);window.__llaiWeekly=wrap(f);}else if(++n>240)clearInterval(iv);},250);
+})();
+/* AI chat: time on/off switch (Settings) */
+(function(){const K='ll_ai_timeon',on=()=>{try{return localStorage.getItem(K)==='1';}catch(e){return false;}};
+ const apply=()=>document.body.classList.toggle('llai-notime',!on());apply();
+ let n=0;const iv=setInterval(()=>{const c=document.getElementById('llAiTime');if(c){clearInterval(iv);c.checked=on();c.onchange=()=>{try{localStorage.setItem(K,c.checked?'1':'0');}catch(e){}apply();};}else if(++n>60)clearInterval(iv);},500);})();
 </script>
 </body>
 </html>
