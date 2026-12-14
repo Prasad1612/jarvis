@@ -4142,6 +4142,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     </div><div class="sync-colR"><div class="sync-r1" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
       <button class="btn btn-primary" onclick="syncConnect()">🔗 Save &amp; Connect</button>
       <button class="btn btn-ghost" onclick="syncCheck(true)">🔄 Sync Now</button>
+      <button class="btn btn-ghost" onclick="syncAudit()">🔍 Verify data</button>
       <button class="btn btn-ghost" onclick="syncCopyLink()" title="Open this link once on another device to connect it automatically">📲 Copy setup link</button>
       <button class="btn btn-ghost" onclick="syncDisconnect()">Disconnect</button>
       <span id="syncStatus" style="font-size:12px;color:var(--text2);"></span>
@@ -7088,8 +7089,8 @@ function updateStorageInfo() {
 
 // ══════ BACKUP/RESTORE ══════
 // ══════ BACKUP / RESTORE (selectable modules + year-based) ══════
-const BK_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary'];
-const BK_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','anLayout'];
+const BK_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','reviews','actlog'];
+const BK_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','anLayout','customCats'];
 const BK_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_theme'];
 // modules shown in the backup popup: key, label, storage keys, whether it is date-based (year filter applies)
 const BK_MODULES = [
@@ -7109,7 +7110,11 @@ const BK_MODULES = [
   { id:'psych',   label:'🧘 Psychology & Motivation', arr:['reminders','motivationQuotes'], dated:false },
   { id:'notes',   label:'📝 Notes & Strengths',   arr:['strengths'], sticky:true, dated:false },
   { id:'anlayout',label:'📊 Analytics layout (cards, sizes, Custom 1 & 2)', obj:['anLayout'], dated:false },
-  { id:'settings',label:'⚙️ Profile & Settings',  obj:['profile','moneyBudgets'], glb:true, dated:false },
+  { id:'settings',label:'⚙️ Profile & Settings',  obj:['profile','moneyBudgets','customCats'], glb:true, dated:false },
+  { id:'reviews', label:'🗓️ Reviews (week / month / year)', arr:['reviews'], dated:false },
+  { id:'log',     label:'🕘 Activity log',        arr:['actlog'], dated:false },
+  { id:'ai',      label:'🤖 AI: last 3 chats, agent memory, skills & settings', ai:true, dated:false },
+  { id:'uiprefs', label:'🎛️ Layout & view preferences (tabs, sub-tabs, colours)', prefs:true, dated:false },
 ];
 function bkYearOf(item) { return (item && typeof item.date === 'string') ? item.date.slice(0,4) : null; }
 function bkAvailableYears() {
@@ -7153,6 +7158,8 @@ function bkBuild() {
     (m.obj || []).forEach(k => { data[k] = DB.getObj(k); });
     if (m.glb) BK_GLB.forEach(k => { data[k] = localStorage.getItem(k) || null; });
     if (m.sticky) data.lifeos_stickynotes = JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]');
+    if (m.ai) Object.assign(data, X.pack('ai'));
+    if (m.prefs) Object.assign(data, X.pack('prefs'));
   });
   return { data, full, mods, year };
 }
@@ -7205,6 +7212,7 @@ function importBackup(e) {
         BK_OBJ.forEach(k => { if (data[k] && typeof data[k] === 'object') DB.set(k, data[k]); });
         BK_GLB.forEach(k => { if (data[k] != null) localStorage.setItem(k, data[k]); });
         if (data.lifeos_stickynotes) localStorage.setItem('lifeos_stickynotes', JSON.stringify(data.lifeos_stickynotes));
+        { const cur = X.collect(true), m = X.merge(data, cur); X.apply(Object.assign({}, data, ['aiChats','aiMemory','aiSkills'].reduce((o, k) => { if (Array.isArray(data[k])) o[k] = m[k]; return o; }, {}))); }
         showToast('Partial backup merged!');
       } else {
         if (!confirm('This will overwrite all current data. Continue?')) return;
@@ -7212,6 +7220,7 @@ function importBackup(e) {
         BK_OBJ.forEach(k => { if (data[k] && typeof data[k] === 'object') DB.set(k, data[k]); });
         BK_GLB.forEach(k => { if (data[k] != null) localStorage.setItem(k, data[k]); });
         if (data.lifeos_stickynotes) localStorage.setItem('lifeos_stickynotes', JSON.stringify(data.lifeos_stickynotes));
+        X.apply(data);
         showToast('Backup restored — all data imported!');
       }
       setTimeout(() => location.reload(), 500);
@@ -11865,9 +11874,66 @@ function netUI() {
       : '📴 Offline mode: changes are saved on this device only (Google Sheet sync is not linked).';
   }
 }
-const SYNC_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','actlog'];
+const SYNC_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','reviews','actlog'];
 const SYNC_OBJ = ['profile','riskSettings','moneyBudgets','trendRules','tsPrefs','diaryPrefs','customCats','anLayout'];
 const SYNC_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_theme'];
+
+/* ═══ EXTRA DATA: AI chats / agent memory / skills / AI settings + layout preferences ═══
+   One registry used by BOTH the Google-Sheet sync and the JSON backup, so the two can never drift apart.
+   Never leaves this device: API keys, tokens, server URLs and the model file handle (X.secret). */
+const X = {
+  arrays: { aiChats: 'll_ai_conv', aiMemory: 'll_ai_mem', aiSkills: 'll_ai_skills' },
+  prefs: ['llai_sched','lo_md_cfg','llai_colors','ll_tab_order','ll_tab_hidden','lo_ui_warn_hidden','lo_ui_alerts_hidden','lo_ui_loglimit','lo_ui_logfilters_hidden','lo_ui_calheat','motChipsHidden','llb_aif','lifeos_sticky_tilt','lifeos_sticky_curve','lifeos_habit_viz'],   // synced + backed up
+  device: ['lo_notif','lifeos_market_sub','lo_an_sub','lo_rv_per','lifeos_an_mode','lifeos_an_heat','lifeos_ax_score','lifeos_sw_chart_mode','lifeos_an_view'],                                                                   // backed up only (per-device view state)
+  secret: ['tok','gkey','surl','curl','saved','model'],
+  applying: false, t: null,
+  rd(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } },
+  wr(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} },
+  aiSettings() { const o = {}; LSX.keys().forEach(k => { if (k.startsWith('ll_ai_') && !this.secret.includes(k.slice(6)) && !Object.values(this.arrays).includes(k) && k !== 'll_ai_cur') o[k.slice(6)] = localStorage.getItem(k); }); return o; },
+  collect(full) {                                   // full = backup (untrimmed) · otherwise Sheet copy (chat text trimmed to stay under the 50k cell limit)
+    const cut = c => full ? c : Object.assign({}, c, { msgs: (c.msgs || []).slice(-40).map(m => Object.assign({}, m, { t: String(m.t || '').slice(0, 600) })) });
+    const conv = this.rd('ll_ai_conv', []), mem = this.rd('ll_ai_mem', []), sk = this.rd('ll_ai_skills', []), pr = {};
+    this.prefs.forEach(k => { const v = localStorage.getItem(k); if (v != null) pr[k] = v; });
+    return { aiChats: (Array.isArray(conv) ? conv : []).filter(c => c && c.id).slice(0, 3).map(cut),
+      aiMemory: (Array.isArray(mem) ? mem : []).filter(e => e && e.k).map(e => Object.assign({ id: e.k }, e)),
+      aiSkills: (Array.isArray(sk) ? sk : []).filter(x => x && x.id), uiPrefs: pr };
+  },
+  pack(kind) {                                      // JSON-backup modules
+    const c = this.collect(true);
+    if (kind === 'ai') return { aiChats: c.aiChats, aiMemory: c.aiMemory, aiSkills: c.aiSkills, aiSettings: this.aiSettings() };
+    const dv = {}; this.device.forEach(k => { const v = localStorage.getItem(k); if (v != null) dv[k] = v; });
+    return { uiPrefs: c.uiPrefs, devicePrefs: dv };
+  },
+  merge(r, l) {                                     // two devices changed things: keep both sides
+    const byId = (a, b, newer) => { const m = new Map(); (Array.isArray(a) ? a : []).forEach(x => x && x.id != null && m.set(x.id, x));
+      (Array.isArray(b) ? b : []).forEach(x => { if (!x || x.id == null) return; const e = m.get(x.id); if (!e || newer(x, e)) m.set(x.id, x); }); return [...m.values()]; };
+    const sc = e => (e.ok || 0) * 2 - (e.cancel || 0) - (e.fail || 0) * 2;
+    return { aiChats: byId(r.aiChats, l.aiChats, (x, e) => String(x.end || x.start || '') >= String(e.end || e.start || '')).sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, 3),
+      aiMemory: byId(r.aiMemory, l.aiMemory, (x, e) => (x.t || 0) >= (e.t || 0)).sort((a, b) => (sc(b) + (b.t || 0) / 1e13) - (sc(a) + (a.t || 0) / 1e13)).slice(0, 150),
+      aiSkills: byId(r.aiSkills, l.aiSkills, () => true), uiPrefs: Object.assign({}, r.uiPrefs, l.uiPrefs) };
+  },
+  apply(d) {                                        // only keys present in `d` are touched (old payloads never wipe local AI data)
+    this.applying = true;
+    try {
+      if (Array.isArray(d.aiChats)) this.wr('ll_ai_conv', d.aiChats.slice(0, 3));
+      if (Array.isArray(d.aiMemory)) this.wr('ll_ai_mem', d.aiMemory);
+      if (Array.isArray(d.aiSkills) && d.aiSkills.length) this.wr('ll_ai_skills', d.aiSkills);
+      [d.uiPrefs, d.devicePrefs].forEach(o => { if (o && typeof o === 'object') Object.keys(o).forEach(k => { if (this.prefs.includes(k) || this.device.includes(k)) this.wr(k, String(o[k])); }); });
+      if (d.aiSettings && typeof d.aiSettings === 'object') Object.keys(d.aiSettings).forEach(k => { if (!this.secret.includes(k) && d.aiSettings[k] != null) this.wr('ll_ai_' + k, String(d.aiSettings[k])); });
+    } finally { this.applying = false; }
+    this.stamp();
+  },
+  hash() { const t = JSON.stringify(this.collect(false)); let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return String(h); },
+  stamp() { try { localStorage.setItem('losync_xsig', this.hash()); } catch (e) {} },
+  probe() {                                         // did AI memory / chats / prefs change since the last sync? then mark dirty (they are written straight to localStorage)
+    if (this.applying) return;
+    try { const h = this.hash(), last = localStorage.getItem('losync_xsig'); if (h === last) return;
+      localStorage.setItem('losync_xsig', h); if (window.syncMarkDirty && (last !== null || this.has())) syncMarkDirty(); } catch (e) {}
+  },
+  has() { const c = this.collect(false); return !!(c.aiChats.length || c.aiMemory.length || Object.keys(c.uiPrefs).length); },
+  soon() { clearTimeout(this.t); this.t = setTimeout(() => this.probe(), 1500); },
+};
+addEventListener('pagehide', () => X.probe()); document.addEventListener('visibilitychange', () => { if (document.hidden) X.probe(); });
 
 function syncCollect() {
   const d = { _version: 2, _synced: new Date().toISOString() };
@@ -11875,6 +11941,7 @@ function syncCollect() {
   SYNC_OBJ.forEach(k => d[k] = DB.getObj(k));
   SYNC_GLB.forEach(k => d[k] = localStorage.getItem(k) || null);
   d.lifeos_stickynotes = JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]');
+  Object.assign(d, X.collect(false));                 // AI chats, agent memory, skills, layout prefs
   return d;
 }
 function syncApply(d) {
@@ -11887,6 +11954,7 @@ function syncApply(d) {
   SYNC_OBJ.forEach(k => { if (d[k] && typeof d[k] === 'object') localStorage.setItem('lifeos2_' + k, JSON.stringify(d[k])); });
   SYNC_GLB.forEach(k => { if (d[k] != null) localStorage.setItem(k, d[k]); });
   if (d.lifeos_stickynotes) localStorage.setItem('lifeos_stickynotes', JSON.stringify(d.lifeos_stickynotes));
+  X.apply(d);
 }
 // number of real records (ignores default reminders)
 function syncLocalCount() {
@@ -11904,6 +11972,7 @@ function syncPrepare(d) {
     SYNC_OBJ.forEach(k => { if (!d[k]) d[k] = local[k]; });
     SYNC_GLB.forEach(k => { if (d[k] == null) d[k] = local[k]; });
     if (!d.lifeos_stickynotes) d.lifeos_stickynotes = local.lifeos_stickynotes;
+    ['aiChats', 'aiMemory', 'aiSkills'].forEach(k => { if (!Array.isArray(d[k]) || !d[k].length) d[k] = local[k]; }); if (!d.uiPrefs) d.uiPrefs = local.uiPrefs;
   }
   return d;
 }
@@ -12021,6 +12090,7 @@ function syncMerge(remote) {
   SYNC_OBJ.forEach(k => { out[k] = k === 'anLayout' ? ((remote[k] && remote[k].t || 0) > (local[k] && local[k].t || 0) ? remote[k] : (local[k] || remote[k])) : Object.assign({}, local[k], remote[k]); });
   SYNC_GLB.forEach(k => { if (out[k] == null) out[k] = local[k]; });
   out.lifeos_stickynotes = union(remote.lifeos_stickynotes, local.lifeos_stickynotes, 'notes');
+  Object.assign(out, X.merge(remote, local));
   return out;
 }
 /* Live refresh: data changed on the other device is shown HERE with no page reload. Only the screen you are on is redrawn,
@@ -12049,6 +12119,23 @@ function syncLiveRefresh(quiet) {
   if (!quiet) showToast('🔄 Updated from your other device');
 }
 function syncReload() { syncLiveRefresh(); }
+async function syncAudit() {
+  if (!SYNC.on()) { alert('Connect Google Sheet sync first (Settings).'); return; }
+  try {
+    syncStatus('🔍 Verifying…'); X.probe();
+    const j = await syncCall('GET', { since: 0 }), r = j && j.data;
+    if (!r || r._wiped) { alert('The Sheet has no data yet. Press Sync Now first.'); syncStatus('✅ Ready'); return; }
+    const l = syncCollect(), st = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, y) => (o[y] = x[y], o), {}) : x);
+    const cnt = v => Array.isArray(v) ? v.length : (v && typeof v === 'object') ? Object.keys(v).length : (v == null ? 0 : 1);
+    const rows = []; let diff = 0;
+    SYNC_ARR.concat(SYNC_OBJ, Object.keys(X.arrays), ['uiPrefs', 'lifeos_stickynotes']).forEach(k => { const same = st(l[k]) === st(r[k]); if (!same) diff++; rows.push((same ? '✅ ' : '⚠️ ') + k + ' · device ' + cnt(l[k]) + ' · sheet ' + cnt(r[k])); });
+    const known = new Set(SYNC_ARR.concat(SYNC_OBJ).map(k => 'lifeos2_' + k).concat(SYNC_GLB, ['lifeos_stickynotes', 'losync_tomb']));
+    const loose = LSX.keys().filter(k => /^lifeos/.test(k) && !known.has(k) && !X.device.includes(k) && !X.prefs.includes(k));
+    alert('Device ↔ Google Sheet\n\n' + rows.join('\n') + '\n\n' + (diff ? '⚠️ ' + diff + ' item group(s) differ: unsent edits here, or newer edits on your other device. Press Sync Now, then Verify again.' : '✅ Everything on this device is in the Sheet.') +
+      (loose.length ? '\n\nStored on this device but NOT synced (view settings only):\n' + loose.join(', ') : ''));
+    syncStatus('✅ Verified');
+  } catch (e) { alert('Verify failed: ' + (e.message || e)); syncStatus('⚠️ Verify failed'); }
+}
 function syncCopyLink() {
   if (!SYNC.on()) return alert('Connect Google Sheet Sync first (URL + token), then copy the setup link.');
   const link = location.href.split('#')[0] + '#ls=' + btoa(unescape(encodeURIComponent(JSON.stringify({ u: SYNC.url(), t: SYNC.token() }))));
@@ -12247,6 +12334,7 @@ function syncReloadWhenIdle() {
 
 async function syncCheck(manual, quiet) {
   if (SYNC.checking) return; SYNC.checking = true;            // a slow request never piles up behind the next poll
+  X.probe();                                                  // unsent AI-memory / chat / layout changes must be merged, never overwritten by a pull
   try { return await syncCheck0(manual, quiet); } finally { SYNC.checking = false; }
 }
 async function syncCheck0(manual, quiet) {
@@ -16054,7 +16142,7 @@ const copyText = async t => { try { await navigator.clipboard.writeText(t); retu
 /* ---------- A) keep the last 3 conversations (survives reload; the open one is saved as it grows) ---------- */
 const CUR_K = 'll_ai_cur', CONV_K = 'll_ai_conv';
 const lsJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
-const lsW = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const lsW = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); try { if (typeof X !== 'undefined') X.soon(); } catch (e) {} return true; } catch (e) { return false; } };
 let cur = { id: Date.now(), start: new Date().toISOString(), msgs: [] };
 const hasMe = c => c && Array.isArray(c.msgs) && c.msgs.some(m => m.w === 'me');
 function snapLog() {
