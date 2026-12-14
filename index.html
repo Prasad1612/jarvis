@@ -12042,9 +12042,9 @@ async function syncCall(method, payload) {
   if (method !== 'GET' && payload && payload.data && ENC.on()) payload = Object.assign({}, payload, { data: await ENC.enc(payload.data) });
   try {
   if (method === 'GET') {
-    r = await fetch(SYNC.url() + '?token=' + encodeURIComponent(SYNC.token()) + '&since=' + (payload.since || 0) + (payload.action ? '&action=' + encodeURIComponent(payload.action) : '') + '&_=' + Date.now(), { cache: 'no-store' });
+    r = await fetch(SYNC.url() + '?token=' + encodeURIComponent(SYNC.token()) + '&since=' + (payload.since || 0) + (payload.action ? '&action=' + encodeURIComponent(payload.action) : '') + '&_=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(30000) });   // timeout: a dropped connection must not leave a request hanging and block the next sync
   } else {
-    r = await fetch(SYNC.url(), { method: 'POST', cache: 'no-store', body: JSON.stringify(Object.assign({ token: SYNC.token() }, payload)) });
+    r = await fetch(SYNC.url(), { method: 'POST', cache: 'no-store', body: JSON.stringify(Object.assign({ token: SYNC.token() }, payload)), signal: AbortSignal.timeout(60000) });
   }
   } catch (e) { NET.fail = true; netUI(); throw new Error('No internet connection'); }
   NET.fail = false; netUI();
@@ -12529,7 +12529,7 @@ async function syncRestoreBackup() {
     else if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); syncPush(); }   // leaving the app → upload now
   });
   netUI();
-  window.addEventListener('online', () => { NET.fail = false; netUI(); showToast('🟢 Back online, syncing…'); syncCheck(); });
+  window.addEventListener('online', () => { NET.fail = false; netUI(); showToast('🟢 Back online, syncing…'); setTimeout(() => syncCheck(true), 1500); });
   window.addEventListener('offline', () => { netUI(); showToast('📴 Offline mode: changes are saved on this device'); syncStatus('📴 Offline'); });
   window.addEventListener('pageshow', e => { if (e.persisted) syncCheck(); });
   window.addEventListener('pagehide', () => { if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) syncPush(); });
