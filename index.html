@@ -12116,8 +12116,9 @@ function syncLiveRefresh(quiet) {
     SYNC.ready = true; SYNC.refreshing = false; SYNC.act = Date.now();
     if (SYNC.dirty() && !SYNC.hold()) { clearTimeout(SYNC.timer); SYNC.timer = setTimeout(syncPush, 800); }   // e.g. rebuilt data still has to be uploaded
   }
-  if (!quiet) showToast('🔄 Updated from your other device');
+  if (!quiet && syncOpt('upd', true)) showToast('🔄 Updated');
 }
+function syncOpt(k, d) { try { const o = JSON.parse(localStorage.getItem('lo_notif') || '{}'); return o[k] === undefined ? d : !!o[k]; } catch (e) { return d; } }
 function syncReload() { syncLiveRefresh(); }
 async function syncAudit() {
   if (!SYNC.on()) { alert('Connect Google Sheet sync first (Settings).'); return; }
@@ -12526,7 +12527,12 @@ async function syncRestoreBackup() {
   window.addEventListener('pageshow', e => { if (e.persisted) syncCheck(); });
   window.addEventListener('pagehide', () => { if (SYNC.on() && SYNC.dirty() && !SYNC.hold()) syncPush(); });
   // No background timer: the Sheet is contacted only when you change something (upload), switch page, or come back to the app (check for the other device's changes).
-  addEventListener('focus', () => syncCheck(false, true));
+  // Live update: while the app is on screen, a tiny "since" check asks the Sheet if another device changed anything (no data sent unless it did).
+  // Turn off in Settings > Notifications & Alerts > Live update.
+  setInterval(() => {
+    if (document.hidden || !SYNC.on() || SYNC.busy || SYNC.checking || SYNC.hold() || !netOnline() || !syncOpt('live', true)) return;
+    syncCheck(false, true);
+  }, 20000);
 })();
 </script>
 
@@ -16096,7 +16102,7 @@ SLASH.push({ n: 'tasks', a: ['task'], d: '📋 add / edit / delete many tasks at
 
 /* ---------- 5) page notifications + alerts (settings card in Settings tab) ---------- */
 window.LLNotify = (() => {
-  const NK = 'lo_notif', FK = 'lo_notif_fired', ND = { on: false, toast: true, browser: true, sound: false, lead: 10, over: true, digOn: false, dig: '08:00', habOn: false, hab: '20:00' };
+  const NK = 'lo_notif', FK = 'lo_notif_fired', ND = { upd: true, live: true, on: false, toast: true, browser: true, sound: false, lead: 10, over: true, digOn: false, dig: '08:00', habOn: false, hab: '20:00' };
   const get = () => { try { return { ...ND, ...JSON.parse(localStorage.getItem(NK) || '{}') }; } catch (e) { return { ...ND }; } }, put = o => { try { localStorage.setItem(NK, JSON.stringify(o)); } catch (e) {} };
   const fired = () => { try { return JSON.parse(localStorage.getItem(FK) || '{}'); } catch (e) { return {}; } }, mark = (k, d) => { const f = fired(); Object.keys(f).forEach(x => { if (f[x] !== d) delete f[x]; }); f[k] = d; try { localStorage.setItem(FK, JSON.stringify(f)); } catch (e) {} };
   const beep = () => { try { const A = window.AudioContext || window.webkitAudioContext, c = new A(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .08; o.start(); setTimeout(() => { o.stop(); c.close(); }, 220); } catch (e) {} };
@@ -16122,9 +16128,9 @@ window.LLNotify = (() => {
       '<label class="ln"><input type="checkbox" id="ntOver"> Overdue alert (once a day)</label>' +
       '<label class="ln"><input type="checkbox" id="ntDigOn"> Daily digest at <input type="time" id="ntDig" class="form-input"></label>' +
       '<label class="ln"><input type="checkbox" id="ntHabOn"> Habit reminder at <input type="time" id="ntHab" class="form-input"></label></div>' +
-      '<div class="nt-foot"><button class="btn btn-primary btn-sm" id="ntTest" type="button">🔔 Send test alert</button><small>Works while the page is open.</small></div>';
+      '<div class="nt-foot"><button class="btn btn-primary btn-sm" id="ntTest" type="button">🔔 Send test alert</button><label class="ln" title="Show 🔄 Updated when data arrives from your other device"><input type="checkbox" id="ntUpd"> 🔄 Updated message</label><label class="ln" title="While the app is open, pick up your other device\'s changes every 20 s"><input type="checkbox" id="ntLive"> ⚡ Live update</label></div>';
     const ab = document.getElementById('set-about'); if (ab && ab.parentNode) ab.parentNode.insertBefore(s, ab); else host.appendChild(s); const o = get(), $$ = id => document.getElementById(id), save = () => put(o);
-    [['ntOn', 'on'], ['ntToast', 'toast'], ['ntBrowser', 'browser'], ['ntSound', 'sound'], ['ntOver', 'over'], ['ntDigOn', 'digOn'], ['ntHabOn', 'habOn']].forEach(([id, k]) => { const e = $$(id); e.checked = !!o[k]; e.onchange = async () => { o[k] = e.checked; save(); if (id === 'ntBrowser' && e.checked) { await ask(); pb(); } }; });
+    [['ntOn', 'on'], ['ntToast', 'toast'], ['ntBrowser', 'browser'], ['ntSound', 'sound'], ['ntOver', 'over'], ['ntDigOn', 'digOn'], ['ntHabOn', 'habOn'], ['ntUpd', 'upd'], ['ntLive', 'live']].forEach(([id, k]) => { const e = $$(id); e.checked = !!o[k]; e.onchange = async () => { o[k] = e.checked; save(); if (id === 'ntBrowser' && e.checked) { await ask(); pb(); } }; });
     [['ntLead', 'lead'], ['ntDig', 'dig'], ['ntHab', 'hab']].forEach(([id, k]) => { const e = $$(id); e.value = o[k]; e.onchange = () => { o[k] = e.value; save(); }; });
     const pb = () => { const b = $$('ntPerm'); b.textContent = !('Notification' in window) ? 'n/a' : ({ granted: 'Allowed ✅', denied: 'Blocked' })[Notification.permission] || 'Allow'; b.title = 'Browser permission: ' + perm() + '. Tap to ask again.'; }; pb(); $$('ntPerm').onclick = async () => { await ask(); pb(); }; $$('ntTest').onclick = () => notify('🔔 Test alert', 'Alerts are working.', 'test', true); return true; }
   function cmd(w) { const o = get(); if (w === 'on') { o.on = true; put(o); ask(); const e = document.getElementById('ntOn'); if (e) e.checked = true; return '🔔 Alerts ON. Browser permission: ' + perm() + '. Fine-tune in Settings → Notifications.'; }
@@ -17447,7 +17453,6 @@ const iv=setInterval(()=>{if(document.getElementById('anSubnav')){clearInterval(
     try{syncStatus(netOnline()?'✏️ Edited · sync starts when you finish':'📴 Offline · saved on this device, will upload when online');}catch(e){}
   };
   /* 4) coming back to the app / online: upload offline edits first (merged with the Sheet), then pull the Sheet's newer data */
-  window.addEventListener('focus',()=>{if(!document.hidden&&SYNC.on()&&!SYNC.busy)syncCheck();});
 })();
 document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('#llAiLog .llai-m');if(!m||e.target.closest('button,a,input,textarea,select'))return;if(window.matchMedia&&matchMedia('(hover:none)').matches)m.classList.toggle('tap');});
 
