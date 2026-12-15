@@ -10751,10 +10751,11 @@ function renderWatchlist() {
   const pending = all.filter(w => !w.eve && !w.outcome && w.date <= t).length;
   const reviewed = all.filter(w => w.outcome);
   const hit = reviewed.length ? Math.round(reviewed.filter(w => w.outcome === 'right').length / reviewed.length * 100) : null;
-  const stat = (lbl, val, col) => `<div class="card"><div class="lx-muted">${lbl}</div><div class="lx-num" style="color:${col};">${val}</div></div>`;
+  const bull = all.filter(w => w.bias > 0).length, bear = all.filter(w => w.bias < 0).length, bbTot = bull + bear, bullPct = bbTot ? Math.round(bull / bbTot * 100) : 0;
+  const stat = (lbl, val, col, sub='') => `<div class="card"><div class="lx-muted">${lbl}</div><div class="lx-num" style="color:${col};">${val}</div>${sub}</div>`;
   document.getElementById('wlStats').innerHTML =
     stat('Total watched', all.length, 'var(--text)') +
-    stat('🐂 Bullish / 🐻 Bearish', `<span style="color:var(--green)">${all.filter(w => w.bias > 0).length}</span> / <span style="color:var(--red)">${all.filter(w => w.bias < 0).length}</span>`, 'var(--text)') +
+    stat('🐂 Bullish / 🐻 Bearish', `<span style="color:var(--green)">${bull}</span> / <span style="color:var(--red)">${bear}</span>`, 'var(--text)', bbTot ? `<div style="height:4px;border-radius:99px;background:var(--border);overflow:hidden;display:flex;margin-top:8px;"><div style="width:${bullPct}%;background:var(--green);"></div><div style="width:${100-bullPct}%;background:var(--red);"></div></div>` : '') +
     stat('⏳ Eve review pending', pending, 'var(--yellow)') +
     stat('🎯 Hit rate (reviewed)', hit === null ? '—' : hit + '%', 'var(--teal)');
 
