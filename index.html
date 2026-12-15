@@ -3807,8 +3807,8 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
 
   <!-- P&L Summary -->
   <div class="grid-4" style="margin-bottom:10px;">
-    <div class="card"><div class="stat-label">Total Trades</div><div class="stat-value" id="tj-total" style="color:var(--text);">0</div></div>
-    <div class="card"><div class="stat-label">Win Rate</div><div class="stat-value" id="tj-winrate" style="color:var(--green);">—</div></div>
+    <div class="card"><div class="stat-label">Total Trades</div><div class="stat-value" id="tj-total" style="color:var(--text);">0</div><div id="tj-total-sub" style="margin-top:6px;"></div></div>
+    <div class="card"><div class="stat-label">Win Rate</div><div class="stat-value" id="tj-winrate" style="color:var(--green);">—</div><div id="tj-winrate-sub" style="margin-top:6px;"></div></div>
     <div class="card"><div class="stat-label">Net P&L</div><div class="stat-value" id="tj-pnl" style="color:var(--teal);">—</div></div>
     <div class="card"><div class="stat-label">Avg R:R Achieved</div><div class="stat-value" id="tj-rr" style="color:var(--purple);">—</div></div>
   </div>
@@ -8955,8 +8955,19 @@ function renderTradeJournal() {
   const totalPnl = statTrades.reduce((s,t)=>s+(t.pnl||0), 0);
   const rr = avgRR(statTrades);
   document.getElementById('tj-total').textContent = statTrades.length;
+  const longs = statTrades.filter(t=>(t.direction||'').toLowerCase()==='long');
+  const shorts = statTrades.filter(t=>(t.direction||'').toLowerCase()==='short');
+  const lW = longs.filter(t=>t.result==='win').length, lL = longs.filter(t=>t.result==='loss').length;
+  const sW = shorts.filter(t=>t.result==='win').length, sL = shorts.filter(t=>t.result==='loss').length;
+  const lsTot = longs.length + shorts.length;
+  const lPct = lsTot ? Math.round(longs.length / lsTot * 100) : 0;
+  const tSub = document.getElementById('tj-total-sub');
+  if (tSub) tSub.innerHTML = statTrades.length ? `<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text3);margin-bottom:4px;"><span>▲ Long <b style="color:var(--green)">${longs.length}</b> (${lW}W/${lL}L)</span><span>▼ Short <b style="color:var(--red)">${shorts.length}</b> (${sW}W/${sL}L)</span></div><div style="height:4px;border-radius:99px;background:var(--border);overflow:hidden;display:flex;"><div style="width:${lPct}%;background:var(--green);"></div><div style="width:${100-lPct}%;background:var(--red);"></div></div>` : '';
   document.getElementById('tj-winrate').textContent = closedStat.length ? winRate+'%' : '—';
   document.getElementById('tj-winrate').style.color = winRate>=50?'var(--green)':'var(--red)';
+  const losses = closedStat.filter(t=>t.result==='loss').length;
+  const wSub = document.getElementById('tj-winrate-sub');
+  if (wSub) wSub.innerHTML = closedStat.length ? `<div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--text3);margin-bottom:4px;"><span style="color:var(--green)">${wins}W</span><span style="color:var(--red)">${losses}L</span></div><div style="height:4px;border-radius:99px;background:var(--border);overflow:hidden;display:flex;"><div style="width:${winRate}%;background:var(--green);"></div><div style="width:${100-winRate}%;background:var(--red);"></div></div>` : '';
   document.getElementById('tj-pnl').textContent = statTrades.length ? `${totalPnl>=0?'+':''}${cur}${Math.abs(totalPnl).toLocaleString('en-IN',{maximumFractionDigits:Math.abs(totalPnl)<100?2:0})}` : '—';
   document.getElementById('tj-pnl').style.color = totalPnl>=0?'var(--green)':'var(--red)';
   document.getElementById('tj-rr').textContent = rr===null ? '—' : `1:${Math.abs(rr).toFixed(2)}`;
