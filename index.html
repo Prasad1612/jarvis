@@ -3829,36 +3829,8 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
   </div>
 
   <div id="tjTop">
-  <!-- Mode filter -->
-  <div class="tj-modebar" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
-    <div style="display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
-      <button class="btn btn-primary btn-sm" id="tj-mode-all" onclick="setTJMode('all')" style="border-radius:0;">All</button>
-      <button class="btn btn-ghost btn-sm" id="tj-mode-live" onclick="setTJMode('live')" style="border-radius:0;">🔴 Live</button>
-      <button class="btn btn-ghost btn-sm" id="tj-mode-paper" onclick="setTJMode('paper')" style="border-radius:0;">📝 Paper</button>
-    </div>
-    <span style="font-size:11px;color:var(--text3);">Filter by trade type</span>
-  </div>
-
   <!-- ONGOING TRADES panel -->
   <div id="ongoingTradesPanel" style="margin-bottom:16px;"></div>
-
-  <!-- Filter -->
-  <div class="tj-filterbar" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-    <select class="form-select" style="width:auto;padding:6px 12px;" id="tj-filter-result" onchange="renderTradeJournal()">
-      <option value="all">All Results</option>
-      <option value="win">Wins</option>
-      <option value="loss">Losses</option>
-      <option value="be">Breakeven</option>
-      <option value="ongoing">Ongoing</option>
-    </select>
-    <select class="form-select" style="width:auto;padding:6px 12px;" id="tj-filter-period" onchange="renderTradeJournal()">
-      <option value="all">All Time</option>
-      <option value="today">Today</option>
-      <option value="week">This Week</option>
-      <option value="month">This Month</option>
-    </select>
-    <input class="form-input" type="text" id="tj-filter-symbol" placeholder="Filter by symbol…" oninput="renderTradeJournal()" style="width:160px;padding:6px 12px;">
-  </div>
   </div>
 
   <div id="tradeJournalList"></div>
@@ -4332,8 +4304,8 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">All data is stored in this browser's localStorage. Export regularly — clearing browser data will erase everything. <b>Wipe All Data</b> here clears <b>this browser only</b>; your Google Sheet is not touched.</p>
     <div class="bk-row" style="display:flex;gap:10px;flex-wrap:wrap;">
       <button class="btn btn-primary" onclick="openBackupModal()">⬇️ Export Backup <small class="bk-sub">(choose sections / year)</small></button>
-      <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ Import Backup</button>
       <button class="btn btn-ghost bk-verify" onclick="bkVerify()" title="Checks Budget, Today Notes, all tabs + Google Sheet">✅ Verify backup</button>
+      <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ Import Backup</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
       <button class="btn btn-danger" onclick="wipeLocalData()">⚠️ Wipe All Data</button>
     </div>
@@ -4362,11 +4334,11 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <div class="sync-colL"><div class="form-group sync-f-url"><label class="form-label">Web App URL</label>
       <input class="form-input" id="sync-url" placeholder="https://script.google.com/macros/s/.../exec"></div>
     <div class="form-group sync-f-token"><label class="form-label">Secret token</label>
-      <input class="form-input" id="sync-token" type="password" placeholder="same as TOKEN in Code.gs"></div>
+      <div style="display:flex;gap:10px;align-items:stretch;"><input class="form-input" id="sync-token" type="password" placeholder="same as TOKEN in Code.gs" style="flex:1;min-width:0;"><button type="button" class="btn btn-ghost btn-sm" onclick="const u=document.getElementById('sync-url'),t=document.getElementById('sync-token');if(u)u.value='';if(t){t.value='';t.focus();}" title="Clear Web App URL & Secret token" style="flex:0 0 72px;height:auto;padding:0;justify-content:center;white-space:nowrap;">✕ Clear</button></div></div>
     <div class="form-group"><label class="form-label">🔐 Encryption passphrase <span id="encState" style="font-weight:400;color:var(--text2);"></span></label>
-      <div class="enc-row">
-        <input class="form-input" id="sync-pass" type="password" autocomplete="new-password" placeholder="min 8 characters, same on every device">
-        <label class="enc-switch" title="Encryption ON / OFF"><input type="checkbox" id="encToggle" onchange="encToggle(this.checked)"><span class="enc-track"></span><span class="enc-txt" id="encTxt">OFF</span></label>
+      <div class="enc-row" style="display:flex;gap:10px;align-items:center;">
+        <input class="form-input" id="sync-pass" type="password" autocomplete="new-password" placeholder="min 8 characters, same on every device" style="flex:1;min-width:0;">
+        <label class="enc-switch" title="Encryption ON / OFF" style="flex:0 0 72px;justify-content:flex-start;"><input type="checkbox" id="encToggle" onchange="encToggle(this.checked)"><span class="enc-track"></span><span class="enc-txt" id="encTxt">OFF</span></label>
       </div>
       <div style="margin-top:6px;"><button class="btn btn-ghost btn-sm" id="encForget" onclick="encForget()" style="display:none;">Forget passphrase</button></div>
       <div style="font-size:11px;color:var(--text2);margin-top:6px;">Encrypted on this device before upload; the Sheet only stores scrambled text. Type the passphrase, then switch ON. Switch OFF to store readable text again. Read encrypted data in the Sheet via menu 🔐 LifeOS → Read encrypted data. Lost passphrase = data unrecoverable.</div></div>
@@ -8959,11 +8931,12 @@ function renderTradeJournal() {
   const trades = DB.get('trades');
   const cur = getProfile().currency || '₹';
   const rfRes = document.getElementById('tj-filter-result')?.value || 'all';
-  const rfPer = document.getElementById('tj-filter-period')?.value || 'all';
+  const rfPer = (typeof window.tjGetRange === 'function' ? window.tjGetRange() : 'all');
   const rfSym = (document.getElementById('tj-filter-symbol')?.value || '').toUpperCase();
   const today = new Date().toISOString().slice(0,10);
   const wStart = (() => { const d = new Date(); d.setDate(d.getDate()-7); return d.toISOString().slice(0,10); })();
-  const mStart = (() => { const d = new Date(); d.setDate(1); return d.toISOString().slice(0,10); })();
+  const mStart = (() => { const d = new Date(); d.setDate(d.getDate()-30); return d.toISOString().slice(0,10); })();
+  const yStart = (() => { const d = new Date(); d.setDate(d.getDate()-365); return d.toISOString().slice(0,10); })();
 
   let filtered = trades;
   // Mode filter (All / Live / Paper)
@@ -8972,11 +8945,12 @@ function renderTradeJournal() {
   if (rfPer === 'today') filtered = filtered.filter(t => t.date === today);
   if (rfPer === 'week') filtered = filtered.filter(t => t.date >= wStart);
   if (rfPer === 'month') filtered = filtered.filter(t => t.date >= mStart);
+  if (rfPer === 'year') filtered = filtered.filter(t => t.date >= yStart);
   if (rfSym) filtered = filtered.filter(t => t.symbol.toUpperCase().includes(rfSym));
   filtered = [...filtered].sort((a,b) => b.date.localeCompare(a.date));
 
-  // Stats (respect mode filter: All/Live/Paper)
-  const statTrades = tjFilterMode === 'all' ? trades : trades.filter(t => (t.mode||'live') === tjFilterMode);
+  // Stats (respect unified top filters)
+  const statTrades = filtered;
   const closedStat = statTrades.filter(t=>t.result!=='ongoing');
   const wins = closedStat.filter(t=>t.result==='win').length;
   const winRate = closedStat.length ? Math.round(wins/closedStat.length*100) : 0;
@@ -10210,12 +10184,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ══════ TOAST ══════
 function showToast(msg, type='success') {
-  const t = document.createElement('div');
-  const colors = {success:'#22c55e',error:'#ef4444',info:'#3b82f6'};
-  t.style.cssText = `position:fixed;bottom:24px;right:24px;background:${colors[type]||colors.success};color:#fff;padding:10px 18px;border-radius:8px;font-weight:600;font-size:13px;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,0.3);animation:fadeInUp 0.3s ease;`;
-  t.textContent = '✓ ' + msg;
-  document.body.appendChild(t);
-  setTimeout(() => { t.style.animation='fadeOut 0.3s ease forwards'; setTimeout(()=>t.remove(),300); }, 2500);
+  let st = document.querySelector('.ll-alert-stack');
+  if (!st) { st = document.createElement('div'); st.className = 'll-alert-stack'; document.body.appendChild(st); }
+  const d = document.createElement('div');
+  d.className = 'll-alert';
+  const icons = { success: '✓', error: '✕', info: 'ℹ' };
+  d.innerHTML = '<b></b><span></span>';
+  d.firstChild.textContent = (icons[type] || '✓') + ' ' + msg;
+  d.onclick = () => d.remove();
+  st.appendChild(d);
+  setTimeout(() => d.remove(), 3000);
 }
 
 // ══════ UTIL ══════
@@ -11996,11 +11974,22 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-more
   function refreshStats() {
     const map = mapAll(), list = [...map.values()].filter(hasContent), mo = today().slice(0, 7);
     const words = list.reduce((n, e) => n + wordsOf(e), 0);
+    const specials = list.filter(e => e.star).sort((a, b) => b.date.localeCompare(a.date));
     $('dyStats').innerHTML = [
       ['📖', 'Pages written', list.length], ['🔥', 'Day streak', streakOf(map)],
       ['🗓', 'This month', list.filter(e => e.date.slice(0, 7) === mo).length], ['✍️', 'Total words', words.toLocaleString()],
-      ['⭐', 'Special days', list.filter(e => e.star).length]
-    ].map(c => `<div class="dy-chip">${c[0]} ${c[1]} <b>${c[2]}</b></div>`).join('');
+      ['⭐', 'Special days', specials.length, true]
+    ].map(c => c[3]
+      ? `<button type="button" class="dy-chip" id="dySpecialJump" style="cursor:pointer;" title="${specials.length ? 'Click to jump through special days (recent → past)' : 'No special days yet'}">${c[0]} ${c[1]} <b>${c[2]}</b></button>`
+      : `<div class="dy-chip">${c[0]} ${c[1]} <b>${c[2]}</b></div>`
+    ).join('');
+    const sj = $('dySpecialJump');
+    if (sj) sj.onclick = () => {
+      if (!specials.length) return;
+      const idx = specials.findIndex(e => e.date === dyDate);
+      const next = specials[(idx + 1) % specials.length];
+      go(next.date);
+    };
   }
   function refreshSide() {
     if (!inited) return;
@@ -16599,7 +16588,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 '#set-notify .nt-foot{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}#set-notify .nt-foot small{font-size:11px;color:var(--text3)}#set-notify .nt-foot .btn{min-height:30px!important;padding:3px 12px}' +
 '@media (min-width:1000px){#page-settings #set-notify{grid-column:1/-1}#set-notify .nt-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
 '@media (min-width:1280px){html body #set-sync>p{line-height:1.3!important;margin-bottom:6px!important}html body #set-sync .form-group{margin-bottom:6px}html body #set-sync .sync-io-row{margin-top:6px!important;padding-top:6px!important}html body #page-settings.active #set-sync{grid-column:1/7!important;grid-row:4/6!important}html body #page-settings.active #set-notify{grid-column:7/10!important;grid-row:4/6!important}html body #page-settings.active #storageInfoSection{grid-column:10/13!important;grid-row:4!important}html body #page-settings.active #set-about{grid-column:10/13!important;grid-row:5!important}#set-notify .nt-grid{grid-template-columns:minmax(0,1fr)}}' +
-'.ll-alert-stack{position:fixed;top:14px;right:14px;z-index:10000;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100vw - 28px))}' +
+'.ll-alert-stack{position:fixed;bottom:18px;right:18px;z-index:10000;display:flex;flex-direction:column;gap:8px;max-width:min(340px,calc(100vw - 28px))}' +
 '.ll-alert{background:var(--bg2,#1f2937);color:var(--text,#fff);border:1px solid var(--accent,#3b82f6);border-left-width:4px;border-radius:10px;padding:10px 12px;font-size:13px;box-shadow:0 6px 24px rgba(0,0,0,.35);cursor:pointer}.ll-alert b{display:block;margin-bottom:2px}';
   document.head.appendChild(s); })();
 
@@ -16753,7 +16742,7 @@ window.LLNotify = (() => {
   const perm = () => !('Notification' in window) ? 'unsupported' : Notification.permission === 'granted' ? 'allowed ✅' : Notification.permission === 'denied' ? 'blocked (site settings)' : 'not asked yet';
   async function ask() { if (!('Notification' in window)) return perm(); try { await Notification.requestPermission(); } catch (e) {} return perm(); }
   function build() { const host = document.getElementById('page-settings'); if (!host || document.getElementById('set-notify')) return !!host; const s = document.createElement('div'); s.className = 'settings-section'; s.id = 'set-notify';
-    s.innerHTML = '<div class="settings-title nt-head"><span>🔔 Notifications &amp; Alerts</span><button class="btn btn-primary btn-sm" id="ntTest" type="button" title="Alerts work while the page is open">🔔 Send test</button></div><div class="nt-grid">' +
+    s.innerHTML = '<div class="settings-title nt-head"><span>🔔 Notifications &amp; Alerts</span><div style="display:flex;gap:8px;align-items:center;"><button class="btn btn-ghost btn-sm" id="ntReset" type="button" title="Reset notification settings to defaults">↺ Reset</button><button class="btn btn-primary btn-sm" id="ntTest" type="button" title="Alerts work while the page is open">🔔 Send test</button></div></div><div class="nt-grid">' +
       '<label class="ln"><input type="checkbox" id="ntOn"> Alerts on</label>' +
       '<label class="ln"><input type="checkbox" id="ntToast"> Pop-up in page</label>' +
       '<label class="ln"><input type="checkbox" id="ntBrowser"> Browser alert <button class="btn btn-sm" id="ntPerm" type="button">Allow</button> </label>' +
@@ -16766,7 +16755,8 @@ window.LLNotify = (() => {
     const ab = document.getElementById('set-about'); if (ab && ab.parentNode) ab.parentNode.insertBefore(s, ab); else host.appendChild(s); const o = get(), $$ = id => document.getElementById(id), save = () => put(o);
     [['ntOn', 'on'], ['ntToast', 'toast'], ['ntBrowser', 'browser'], ['ntSound', 'sound'], ['ntOver', 'over'], ['ntDigOn', 'digOn'], ['ntHabOn', 'habOn'], ['ntUpd', 'upd'], ['ntLive', 'live']].forEach(([id, k]) => { const e = $$(id); e.checked = !!o[k]; e.onchange = async () => { o[k] = e.checked; save(); if (id === 'ntBrowser' && e.checked) { await ask(); pb(); } }; });
     [['ntLead', 'lead'], ['ntDig', 'dig'], ['ntHab', 'hab']].forEach(([id, k]) => { const e = $$(id); e.value = o[k]; e.onchange = () => { o[k] = e.value; save(); }; });
-    const pb = () => { const b = $$('ntPerm'); b.textContent = !('Notification' in window) ? 'n/a' : ({ granted: 'Allowed ✅', denied: 'Blocked' })[Notification.permission] || 'Allow'; b.title = 'Browser permission: ' + perm() + '. Tap to ask again.'; }; pb(); $$('ntPerm').onclick = async () => { await ask(); pb(); }; $$('ntTest').onclick = () => notify('🔔 Test alert', 'Alerts are working.', 'test', true); return true; }
+    const pb = () => { const b = $$('ntPerm'); b.textContent = !('Notification' in window) ? 'n/a' : ({ granted: 'Allowed ✅', denied: 'Blocked' })[Notification.permission] || 'Allow'; b.title = 'Browser permission: ' + perm() + '. Tap to ask again.'; }; pb(); $$('ntPerm').onclick = async () => { await ask(); pb(); }; $$('ntTest').onclick = () => notify('🔔 Test alert', 'Alerts are working.', 'test', true);
+    $$('ntReset').onclick = () => { localStorage.removeItem(NK); const def = get(); [['ntOn', 'on'], ['ntToast', 'toast'], ['ntBrowser', 'browser'], ['ntSound', 'sound'], ['ntOver', 'over'], ['ntDigOn', 'digOn'], ['ntHabOn', 'habOn'], ['ntUpd', 'upd'], ['ntLive', 'live']].forEach(([id, k]) => { const e = $$(id); if (e) e.checked = !!def[k]; o[k] = def[k]; }); [['ntLead', 'lead'], ['ntDig', 'dig'], ['ntHab', 'hab']].forEach(([id, k]) => { const e = $$(id); if (e) e.value = def[k]; o[k] = def[k]; }); save(); notify('↺ Notifications reset', 'Notification settings restored to defaults.', 'test', true); }; return true; }
   function cmd(w) { const o = get(); if (w === 'on') { o.on = true; put(o); ask(); const e = document.getElementById('ntOn'); if (e) e.checked = true; return '🔔 Alerts ON. Browser permission: ' + perm() + '. Fine-tune in Settings → Notifications.'; }
     if (w === 'off') { o.on = false; put(o); const e = document.getElementById('ntOn'); if (e) e.checked = false; return '🔕 Alerts OFF.'; }
     if (w === 'test') { notify('🔔 Test alert', 'Alerts are working.', 'test', true); return 'Test alert sent.'; }
@@ -18485,18 +18475,29 @@ window.mdEnhance=function(host,X){
   #tjTop .tj-filterbar{order:2;margin-bottom:14px!important;flex-wrap:nowrap!important;align-items:center}
   #tjTop #ongoingTradesPanel{order:3;flex:1 1 100%}
 }
-.tj-flt{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
-.tj-flt-l{font-size:12px;font-weight:700;color:var(--text2)}
-.tj-flt-b{display:flex;gap:4px}
-.tj-flt-n{font-size:11px;color:var(--text3);margin-left:auto}
+.tj-flt{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.tj-flt-l{font-size:12px;font-weight:700;color:var(--text2);white-space:nowrap}
+.tj-flt-b{display:flex;gap:4px;flex-wrap:wrap}
+.tj-flt-sep{width:1px;height:20px;background:var(--border);margin:0 2px}
+.tj-flt-mode{display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;flex:0 0 auto}
+.tj-flt-mode .btn{border-radius:0!important}
+.tj-flt-extra{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tj-flt-n{font-size:11px;color:var(--text3);margin-left:auto;white-space:nowrap}
 .tj-wrap{position:relative}
 .tj-hit{cursor:crosshair;touch-action:pan-y}
 .tj-tip{position:absolute;top:0;transform:translateX(-50%);background:var(--bg2,#111827);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:11px;line-height:1.5;pointer-events:none;white-space:nowrap;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 @media (max-width:640px){
   .tk-filter-row .form-select{padding:6px 8px!important;font-size:12px}
   #dailyWarning .pill{font-size:10px;padding:3px 7px}
+  .tj-flt{gap:8px}
+  .tj-flt-sep{display:none}
   .tj-flt-n{margin-left:0;flex:1 1 100%}
-  .tj-flt-b .btn{padding:5px 9px;font-size:11px}
+  .tj-flt-b{width:100%}
+  .tj-flt-b .btn{flex:1 1 0;justify-content:center;padding:5px 4px;font-size:11px}
+  .tj-flt-mode .btn{padding:5px 9px;font-size:11px}
+  .tj-flt-extra{display:contents}
+  #tj-filter-result{flex:1 1 0;min-width:100px}
+  #tj-filter-symbol{flex:1 1 100%;width:100%!important}
   #page-motivation .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
@@ -18981,8 +18982,9 @@ window.mdEnhance=function(host,X){
         <rect class="tj-hit" x="${pl}" y="${pt}" width="${cw}" height="${ch}" fill="transparent"/></svg><div class="tj-tip" style="display:none"></div></div>`;
     }
     let tjRange = 'all';
-    const TJ_R = [['week', 'Weekly'], ['month', 'Monthly'], ['year', 'Yearly'], ['all', 'All']], TJ_DAYS = { week: 7, month: 30, year: 365 };
-    window.tjSetRange = r => { tjRange = r; tjCurves(); };
+    const TJ_R = [['today', 'Today'], ['week', 'Weekly'], ['month', 'Monthly'], ['year', 'Yearly'], ['all', 'All']], TJ_DAYS = { today: 0, week: 7, month: 30, year: 365 };
+    window.tjGetRange = () => tjRange;
+    window.tjSetRange = r => { tjRange = r; if (typeof renderTradeJournal === 'function') renderTradeJournal(); else tjCurves(); };
     function tjHover(host, eq, dd, cur) {
       const money = v => (v < 0 ? '-' : '') + cur + (Math.abs(v) < 100 ? Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : Math.abs(Math.round(v)).toLocaleString('en-IN'));
       host.querySelectorAll('.tj-wrap').forEach(w => {
@@ -19007,20 +19009,54 @@ window.mdEnhance=function(host,X){
     function tjCurves() {
       const host = $('tjCurves'); if (!host) return;
       const cur = (typeof getProfile === 'function' && getProfile().currency) || '₹';
-      const all = getModeTrades(tjFilterMode).filter(x => x.result !== 'ongoing' && isFinite(parseFloat(x.pnl))).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
+      const rfRes = $('tj-filter-result')?.value || 'all';
+      const rfSym = ($('tj-filter-symbol')?.value || '').trim().toUpperCase();
+      const all = getModeTrades(tjFilterMode).filter(x => x.result !== 'ongoing' && isFinite(parseFloat(x.pnl)) && (rfRes === 'all' || x.result === rfRes) && (!rfSym || (x.symbol || '').toUpperCase().includes(rfSym))).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
       let tr = all;
-      if (tjRange !== 'all') { const c = new Date(Date.now() - TJ_DAYS[tjRange] * 864e5); const cut = c.getFullYear() + '-' + String(c.getMonth() + 1).padStart(2, '0') + '-' + String(c.getDate()).padStart(2, '0'); tr = all.filter(x => (x.date || '') >= cut); }
-      const flt = `<div class="tj-flt" style="grid-column:1/-1"><span class="tj-flt-l">📈 Performance curves</span><div class="tj-flt-b">${TJ_R.map(([k, l]) => `<button class="btn ${tjRange === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="tjSetRange('${k}')">${l}</button>`).join('')}</div><span class="tj-flt-n">${tr.length} closed trade${tr.length === 1 ? '' : 's'}${tjRange === 'all' ? '' : ' · last ' + TJ_DAYS[tjRange] + ' days'}</span></div>`;
-      if (!tr.length) { host.innerHTML = flt + '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text3);font-size:12px;">No closed trades ' + (tjRange === 'all' ? 'yet. Cumulative P&amp;L and Drawdown appear once you log closed trades.' : 'in this period. Try a longer range.') + '</div>'; return; }
+      if (tjRange !== 'all') {
+        const c = new Date(Date.now() - (TJ_DAYS[tjRange] || 0) * 864e5);
+        const cut = c.getFullYear() + '-' + String(c.getMonth() + 1).padStart(2, '0') + '-' + String(c.getDate()).padStart(2, '0');
+        tr = tjRange === 'today' ? all.filter(x => (x.date || '') === cut) : all.filter(x => (x.date || '') >= cut);
+      }
+      if (!host.querySelector('.tj-flt')) {
+        host.innerHTML = `<div class="tj-flt" style="grid-column:1/-1">
+          <span class="tj-flt-l">📈 Performance curves</span>
+          <div class="tj-flt-b">${TJ_R.map(([k, l]) => `<button type="button" class="btn ${tjRange === k ? 'btn-primary' : 'btn-ghost'} btn-sm" data-tjr="${k}" onclick="tjSetRange('${k}')">${l}</button>`).join('')}</div>
+          <span class="tj-flt-sep"></span>
+          <div class="tj-flt-mode">
+            <button type="button" class="btn ${tjFilterMode === 'all' ? 'btn-primary' : 'btn-ghost'} btn-sm" id="tj-mode-all" onclick="setTJMode('all')">All</button>
+            <button type="button" class="btn ${tjFilterMode === 'live' ? 'btn-primary' : 'btn-ghost'} btn-sm" id="tj-mode-live" onclick="setTJMode('live')">🔴 Live</button>
+            <button type="button" class="btn ${tjFilterMode === 'paper' ? 'btn-primary' : 'btn-ghost'} btn-sm" id="tj-mode-paper" onclick="setTJMode('paper')">📝 Paper</button>
+          </div>
+          <div class="tj-flt-extra">
+            <select class="form-select" style="width:auto;padding:5px 10px;font-size:12px;" id="tj-filter-result" onchange="renderTradeJournal()">
+              <option value="all">All Results</option>
+              <option value="win">Wins</option>
+              <option value="loss">Losses</option>
+              <option value="be">Breakeven</option>
+              <option value="ongoing">Ongoing</option>
+            </select>
+            <input class="form-input" type="text" id="tj-filter-symbol" placeholder="Filter by symbol…" oninput="renderTradeJournal()" style="width:140px;padding:5px 10px;font-size:12px;">
+          </div>
+          <span class="tj-flt-n"></span>
+        </div><div id="tjCurvesBody" style="display:contents"></div>`;
+      } else {
+        host.querySelectorAll('[data-tjr]').forEach(b => { b.className = 'btn ' + (b.dataset.tjr === tjRange ? 'btn-primary' : 'btn-ghost') + ' btn-sm'; });
+        ['all', 'live', 'paper'].forEach(m => { const b = $('tj-mode-' + m); if (b) b.className = 'btn ' + (m === tjFilterMode ? 'btn-primary' : 'btn-ghost') + ' btn-sm'; });
+      }
+      const cntEl = host.querySelector('.tj-flt-n');
+      if (cntEl) cntEl.textContent = `${tr.length} closed trade${tr.length === 1 ? '' : 's'}${tjRange === 'all' ? '' : tjRange === 'today' ? ' · today' : ' · last ' + TJ_DAYS[tjRange] + ' days'}`;
+      const body = $('tjCurvesBody');
+      if (!tr.length) { body.innerHTML = '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text3);font-size:12px;">No closed trades ' + (tjRange === 'all' ? 'for the selected filters.' : 'in this period. Try a longer range or different filter.') + '</div>'; return; }
       let cum = 0, peak = 0, mdd = 0; const eq = [{ d: 'start', v: 0 }], dd = [{ d: 'start', v: 0 }];
       tr.forEach(x => { const pn = parseFloat(x.pnl); cum += pn; peak = Math.max(peak, cum); mdd = Math.max(mdd, peak - cum); const o = { d: x.date, s: x.symbol || '', p: pn }; eq.push({ ...o, v: Math.round(cum * 100) / 100 }); dd.push({ ...o, v: -Math.round((peak - cum) * 100) / 100 }); });
       const hw = host.clientWidth || 0, cols = hw >= 640 ? 2 : 1, W = hw ? Math.max(280, Math.min(1200, Math.floor((hw - (cols - 1) * 14) / cols) - 28)) : 560;
       const money = v => (v < 0 ? '-' : '') + cur + (Math.abs(v) < 100 ? Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : Math.abs(Math.round(v)).toLocaleString('en-IN'));
-      host.innerHTML = flt + `<div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-orange"></div>Cumulative P&amp;L Curve</div></div>
+      body.innerHTML = `<div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-orange"></div>Cumulative P&amp;L Curve</div></div>
         <div class="tj-chips"><span>Net <b style="color:${cum >= 0 ? 'var(--green)' : 'var(--red)'}">${money(cum)}</b></span><span>Peak <b>${money(peak)}</b></span><span>${tr.length} closed trades</span></div>${tjSvg(eq, 'eq', W)}</div>
         <div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-red"></div>Drawdown Chart</div></div>
         <div class="tj-chips"><span>Max drawdown <b style="color:var(--red)">${money(-mdd)}</b></span><span>Now <b>${money(dd[dd.length - 1].v)}</b></span></div>${tjSvg(dd, 'dd', W)}</div>`;
-      tjHover(host, eq, dd, cur);
+      tjHover(body, eq, dd, cur);
     }
     const _rtj = window.renderTradeJournal;
     window.renderTradeJournal = function () { _rtj.apply(this, arguments); try { tjCurves(); } catch (e) { console.error(e); } };
