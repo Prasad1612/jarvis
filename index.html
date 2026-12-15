@@ -4606,21 +4606,19 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     </div>
     <button class="btn btn-primary" onclick="openAddMarketPlan()">+ New Plan</button>
   </div>
-  <div id="mpScopeBar" class="ps-wrap"></div>
-
-  <!-- Today Quick View -->
-  <div id="todayMarketPlan" style="margin-bottom:16px;"></div>
-
-  <!-- Filters -->
-  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
-    <select class="form-select" style="width:auto;padding:6px 12px;" id="mp-filter" onchange="renderMarketPlans()">
+  <div class="mp-top-bar" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
+    <select class="form-select" style="width:auto;padding:7px 12px;" id="mp-filter" onchange="renderMarketPlans()">
       <option value="last7" selected>Last 7 Entries</option>
       <option value="all">All Plans</option>
       <option value="today">Today</option>
       <option value="week">This Week</option>
       <option value="month">This Month</option>
     </select>
+    <div id="mpScopeBar" class="ps-wrap" style="margin-bottom:0;"></div>
   </div>
+
+  <!-- Today Quick View -->
+  <div id="todayMarketPlan" style="margin-bottom:16px;"></div>
 
   <div id="marketPlanList"></div>
 </div>
@@ -18495,6 +18493,10 @@ window.mdEnhance=function(host,X){
   .tj-flt-b{width:100%}
   .tj-flt-b .btn{flex:1 1 0;justify-content:center;padding:5px 4px;font-size:11px}
   .tj-flt-mode .btn{padding:5px 9px;font-size:11px}
+  .mp-top-bar{flex-direction:column;align-items:stretch!important;gap:8px!important}
+  .mp-top-bar #mp-filter{width:100%!important}
+  .mp-top-bar .ps-pills{width:100%;display:flex}
+  .mp-top-bar .ps-pills button{flex:1 1 0;justify-content:center;padding:7px 4px;font-size:11.5px}
   .tj-flt-extra{display:contents}
   #tj-filter-result{flex:1 1 0;min-width:100px}
   #tj-filter-symbol{flex:1 1 100%;width:100%!important}
