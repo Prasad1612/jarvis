@@ -10827,7 +10827,7 @@ let tsView = { style: 'intraday', inst: 'all' };
 const tsOpen = new Set();
 
 function tsPrefs() { return DB.getObj('tsPrefs', {}); }
-function tsSetCond(c) { DB.set('tsPrefs', { cond: c, date: _today() }); renderStyles(); }
+function tsSetCond(c) { const cur = tsPrefs().cond || ''; DB.set('tsPrefs', { cond: cur === c ? '' : c, date: cur === c ? '' : _today() }); renderStyles(); }
 function tsWinStats(s) {
   const r = s.results || [], w = r.filter(x => x.outcome === 'win').length, l = r.filter(x => x.outcome === 'loss').length;
   return { n: r.length, wins: w, losses: l, rate: r.length ? Math.round(w / r.length * 100) : null, pnl: r.reduce((a, x) => a + (Number(x.pnl) || 0), 0) };
@@ -10840,10 +10840,10 @@ function renderStyles() {
   const cond = prefs.cond || '';
   let picks = '';
   if (cond) {
-    picks = Object.keys(TS_STYLES).map(st => {
+    picks = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:8px;">` + Object.keys(TS_STYLES).map(st => {
       const best = all.filter(s => s.style === st && (s.cond === cond || s.cond === 'any') && s.status !== 'retired').sort((a, b) => tsScore(b) - tsScore(a))[0];
-      return `<div style="font-size:12px;margin-top:4px;cursor:pointer;" onclick="tsView.style='${st}';renderStyles()"><b>${TS_STYLES[st].icon} ${TS_STYLES[st].label}:</b> ${best ? `${escHtml(best.name)} <span style="color:var(--yellow);">${'★'.repeat(best.rating || 0)}</span> <span class="lx-muted">· confidence ${best.confidence || 0}/10</span>` : '<span class="lx-muted">no strategy saved for this condition yet</span>'}</div>`;
-    }).join('');
+      return `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;" onclick="tsView.style='${st}';renderStyles()"><div style="font-size:11px;font-weight:700;color:var(--text2);margin-bottom:3px;">${TS_STYLES[st].icon} ${TS_STYLES[st].label}</div><div style="font-size:12.5px;">${best ? `<b>${escHtml(best.name)}</b> <span style="color:var(--yellow);">${'★'.repeat(best.rating || 0)}</span> <span class="lx-muted">· ${best.confidence || 0}/10</span>` : '<span class="lx-muted">No strategy saved yet</span>'}</div></div>`;
+    }).join('') + `</div>`;
   }
   document.getElementById('tsToday').innerHTML = `
     <div class="lx-label">📍 Today's market condition</div>
