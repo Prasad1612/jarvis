@@ -2162,6 +2162,16 @@ body.lp-on{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
 }
 /* Trading Styles: thin confidence bar coloured by market condition (green bullish / red bearish / yellow sideways) */
 .ts-range{-webkit-appearance:none;appearance:none;width:100%;height:16px;margin:2px 0 0;background:transparent;cursor:pointer;outline:none}
+#tsBar>div{transition:flex-grow .3s;min-width:0}#tsBar>div:hover{filter:brightness(1.2)}
+@media(max-width:600px){#tsBarLegend{font-size:9.5px!important;gap:4px!important}#tsBarLegend i{width:7px!important;height:7px!important}}
+.goal-card .g-prio{display:inline-flex;align-items:center;gap:4px}.goal-card .g-prio .star5 .st{font-size:13px;cursor:default}.goal-card .g-prio .star5 .st:hover{transform:none;opacity:.3}.goal-card .g-prio .star5 .st.on:hover{opacity:1}
+/* Trading Styles card header: title/chips take the free width, action buttons stay in ONE row (desktop + mobile) */
+.lx-card .ts-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.lx-card .ts-main{flex:1 1 0;min-width:0}
+.lx-card .ts-main > div:first-child{overflow-wrap:anywhere}
+.lx-card .ts-actions{display:flex!important;flex-wrap:nowrap!important;flex:0 0 auto!important;gap:4px!important;margin-left:auto;align-items:center}
+.lx-card .ts-actions .btn{flex:0 0 auto;min-width:30px;min-height:28px;padding:3px 8px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:480px){.lx-card .ts-actions{gap:3px!important}.lx-card .ts-actions .btn{min-width:28px!important;padding:3px 6px!important;font-size:12px}}
 .ts-range::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--c,var(--accent)) var(--p,50%),var(--border) var(--p,50%))}
 .ts-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:var(--c,var(--accent));border:0;margin-top:-4px;box-shadow:0 0 0 3px rgba(255,255,255,.06)}
 .ts-range::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(to right,var(--c,var(--accent)) var(--p,50%),var(--border) var(--p,50%))}
@@ -3624,8 +3634,10 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <button class="btn btn-primary" onclick="openAddTask()">+ Add Task</button>
     </div>
   </div>
-  <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
-    <select class="form-select" style="width:auto;padding:6px 12px;" id="taskFilterDate" onchange="renderTasks()">
+  <div id="tkBar" class="ps-wrap"></div>
+  <div class="tk-filter-row">
+    <div id="tkNav" class="tk-nav"></div>
+    <select class="form-select" style="display:none;" id="taskFilterDate" onchange="renderTasks()">
       <option value="today">Today</option>
       <option value="week">This Week</option>
       <option value="overdue">Past / Overdue</option>
@@ -3643,9 +3655,8 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <option value="learning">Learning</option>
       <option value="health">Health</option>
     </select>
+    <div id="dailyWarning" style="display:none;margin:0;"></div>
   </div>
-  <!-- Warning row for incomplete daily plans -->
-  <div id="dailyWarning" style="display:none;margin-bottom:12px;"></div>
   <!-- Bulk actions bar (shown only in Past/Overdue view) -->
   <div id="bulkTaskBar" style="display:none;margin-bottom:12px;align-items:center;gap:8px;flex-wrap:wrap;">
     <button class="btn btn-ghost btn-sm" onclick="bulkSelectAllTasks()">&#9989; Select All</button>
@@ -3683,6 +3694,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <div class="card-header">
       <div class="card-title"><div class="dot dot-green"></div>All Habits</div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <select class="form-select" style="width:auto;padding:4px 10px;font-size:12px;" id="habitFilterRange" onchange="renderHabits()"><option value="active">Active now</option><option value="upcoming">Upcoming</option><option value="ended">Ended</option><option value="all">All dates</option></select>
         <select class="form-select" style="width:auto;padding:4px 10px;font-size:12px;" id="habitFilterCat" onchange="renderHabits()"><option value="all">All Categories</option><option value="health">Health</option><option value="trading">Trading</option><option value="learning">Learning</option><option value="mindset">Mindset</option><option value="personal">Personal</option></select>
         <div id="habitScoreDisplay" style="font-family:var(--mono);font-size:13px;color:var(--green);"></div>
         <span style="font-size:11px;color:var(--text3);">↕ Drag to reorder</span>
@@ -3699,7 +3711,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <div class="section-title">Learning Journal</div>
       <div class="section-subtitle">Capture every insight</div>
     </div>
-    <button class="btn btn-primary" onclick="openAddLearning()">+ Add Entry</button>
+    <div class="lx-row"><button class="btn btn-ghost" onclick="lrnStartRecall()">🎲 Recall</button><button class="btn btn-primary" onclick="openAddLearning()">+ Add Entry</button></div>
   </div>
   <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
     <select class="form-select" style="width:auto;padding:6px 12px;" id="learningFilter" onchange="renderLearnings()">
@@ -3712,8 +3724,12 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     </select>
     <select class="form-select" style="width:auto;padding:6px 12px;" id="learningSource" onchange="renderLearnings()"><option value="all">All Sources</option></select>
     <select class="form-select" style="width:auto;padding:6px 12px;" id="learningTag" onchange="renderLearnings()"><option value="all">All Tags</option></select>
+    <select class="form-select" style="width:auto;padding:6px 12px;" id="learningPeriod" onchange="renderLearnings()"><option value="all">All periods</option><option value="daily">⭐ Daily</option><option value="weekly">⭐ Weekly</option><option value="monthly">⭐ Monthly</option><option value="yearly">⭐ Yearly</option></select>
+    <select class="form-select" style="width:auto;padding:6px 12px;" id="learningSort" onchange="renderLearnings()"><option value="new">Newest first</option><option value="stars">Most stars</option></select>
     <button class="btn btn-ghost btn-sm" id="learningClear" style="display:none;" onclick="lrnClearFilters()">✕ Clear filters</button>
   </div>
+  <div id="lrnBar" class="cat-bar-wrap"></div>
+  <div id="lrnRecall"></div>
   <div id="learningList"></div>
 </div>
 
@@ -3787,6 +3803,8 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <button class="btn btn-primary" onclick="openAddTrade()">+ Log Trade</button>
   </div>
 
+  <div id="tjCurves" class="tj-curves"></div>
+
   <!-- P&L Summary -->
   <div class="grid-4" style="margin-bottom:10px;">
     <div class="card"><div class="stat-label">Total Trades</div><div class="stat-value" id="tj-total" style="color:var(--text);">0</div></div>
@@ -3810,8 +3828,9 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     </div>
   </div>
 
+  <div id="tjTop">
   <!-- Mode filter -->
-  <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
+  <div class="tj-modebar" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center;">
     <div style="display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
       <button class="btn btn-primary btn-sm" id="tj-mode-all" onclick="setTJMode('all')" style="border-radius:0;">All</button>
       <button class="btn btn-ghost btn-sm" id="tj-mode-live" onclick="setTJMode('live')" style="border-radius:0;">🔴 Live</button>
@@ -3824,7 +3843,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
   <div id="ongoingTradesPanel" style="margin-bottom:16px;"></div>
 
   <!-- Filter -->
-  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+  <div class="tj-filterbar" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
     <select class="form-select" style="width:auto;padding:6px 12px;" id="tj-filter-result" onchange="renderTradeJournal()">
       <option value="all">All Results</option>
       <option value="win">Wins</option>
@@ -3840,8 +3859,10 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     </select>
     <input class="form-input" type="text" id="tj-filter-symbol" placeholder="Filter by symbol…" oninput="renderTradeJournal()" style="width:160px;padding:6px 12px;">
   </div>
+  </div>
 
   <div id="tradeJournalList"></div>
+
 </div>
 
 <!-- ═══ PSYCHOLOGY ═══ -->
@@ -3858,6 +3879,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <div class="card-title"><div class="dot dot-purple"></div>Daily Brain Feed</div>
       <div style="font-size:12px;color:var(--text3);">These are your rules. Never break them.</div>
     </div>
+    <div id="remBar" class="cat-bar-wrap"></div>
     <div id="reminderList"></div>
   </div>
 </div>
@@ -4311,6 +4333,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <div class="bk-row" style="display:flex;gap:10px;flex-wrap:wrap;">
       <button class="btn btn-primary" onclick="openBackupModal()">⬇️ Export Backup <small class="bk-sub">(choose sections / year)</small></button>
       <button class="btn btn-ghost" onclick="document.getElementById('importFile').click()">⬆️ Import Backup</button>
+      <button class="btn btn-ghost bk-verify" onclick="bkVerify()" title="Checks Budget, Today Notes, all tabs + Google Sheet">✅ Verify backup</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackup(event)">
       <button class="btn btn-danger" onclick="wipeLocalData()">⚠️ Wipe All Data</button>
     </div>
@@ -4405,6 +4428,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <div class="card"><div class="stat-label">Trading Rules</div><div class="stat-value" id="mot-trading-count" style="color:var(--blue,#3b82f6);">0</div></div>
     <div class="card"><div class="stat-label">Discipline</div><div class="stat-value" id="mot-discipline-count" style="color:var(--green);">0</div></div>
   </div>
+  <div id="motBar" class="cat-bar-wrap" style="margin:-4px 0 16px;"></div>
 
   <!-- Add / Edit form card -->
   <div class="card" style="margin-bottom:16px;background:linear-gradient(135deg,rgba(99,102,241,0.06),rgba(168,85,247,0.04));border:1px solid rgba(99,102,241,0.2);">
@@ -4610,6 +4634,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     </div>
     <button class="btn btn-primary" onclick="openAddMarketPlan()">+ New Plan</button>
   </div>
+  <div id="mpScopeBar" class="ps-wrap"></div>
 
   <!-- Today Quick View -->
   <div id="todayMarketPlan" style="margin-bottom:16px;"></div>
@@ -4660,6 +4685,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     </div>
     <button class="btn btn-primary" onclick="openAddWatch()">+ Add Stock</button>
   </div>
+  <div id="wlScopeBar" class="ps-wrap"></div>
   <div id="wlStats" class="grid-4" style="margin-bottom:14px;"></div>
   <div class="lx-card" style="border-left-color:var(--accent);">
     <div class="lx-label">⚡ Quick add</div>
@@ -4674,7 +4700,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <select class="form-select" id="wl-f-bias" style="width:auto;padding:6px 12px;" onchange="renderWatchlist()"><option value="all">All bias</option><option value="bull">🐂 Bullish</option><option value="bear">🐻 Bearish</option><option value="neutral">➖ Neutral</option></select>
     <select class="form-select" id="wl-f-review" style="width:auto;padding:6px 12px;" onchange="renderWatchlist()"><option value="all">All reviews</option><option value="pending">⏳ Eve review pending</option><option value="done">✅ Reviewed</option></select>
     <select class="form-select" id="wl-f-date" style="width:auto;padding:6px 12px;" onchange="renderWatchlist()"><option value="all">All time</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option></select>
-    <select class="form-select" id="wl-sort" style="width:auto;padding:6px 12px;" onchange="renderWatchlist()"><option value="new">Newest first</option><option value="bull">Most bullish</option><option value="bear">Most bearish</option><option value="sym">A → Z</option></select>
+    <select class="form-select" id="wl-sort" style="width:auto;padding:6px 12px;" onchange="renderWatchlist()"><option value="new">Newest first</option><option value="bull">Most bullish</option><option value="bear">Most bearish</option><option value="tf">🔥 Most timeframes</option><option value="sym">A → Z</option></select>
   </div>
   <div id="wlList"></div>
 </div>
@@ -4693,6 +4719,10 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
   <div class="lx-pills" id="tsTabs" style="margin-bottom:10px;"></div>
   <div class="lx-pills" id="tsInst" style="margin-bottom:14px;"></div>
   <div id="tsStats" class="grid-4" style="margin-bottom:14px;"></div>
+  <div id="tsBarWrap" style="margin:-4px 0 16px;">
+    <div id="tsBar" style="display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg3,#1c1f26);"></div>
+    <div id="tsBarLegend" style="display:flex;flex-wrap:nowrap;justify-content:space-between;gap:6px;margin-top:8px;font-size:11px;color:var(--text3);white-space:nowrap;"></div>
+  </div>
   <div id="tsBoard"></div>
 </div>
 
@@ -4781,7 +4811,11 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <input type="hidden" id="wl-edit-id">
       <div class="grid-2">
         <div class="form-group"><label class="form-label">Stock * (search F&O list or type any name)</label><input class="form-input" id="wl-symbol" list="fnoList" placeholder="e.g. RELIANCE" autocomplete="off" style="text-transform:uppercase;"></div>
-        <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="wl-date" type="date"></div>
+        <div class="form-group"><label class="form-label" id="wl-date-lbl">Date</label><input class="form-input" id="wl-date" type="date"></div>
+      </div>
+      <div class="grid-2 ps-box">
+        <div class="form-group"><label class="form-label">List type</label><select class="form-select" id="wl-scope" onchange="wlScopeChange()"><option value="daily">📅 Daily</option><option value="weekly">🗓️ Weekly</option><option value="monthly">📆 Monthly</option><option value="yearly">🎯 Yearly</option></select></div>
+        <div class="form-group" id="wl-end-wrap" style="display:none;"><label class="form-label">End date</label><input class="form-input" id="wl-end" type="date"></div>
       </div>
       <div class="form-group"><label class="form-label">Why added to watchlist? (reason)</label><textarea class="form-textarea" id="wl-reason" placeholder="Breakout above PDH, strong OI build-up, results today, sector strength…"></textarea></div>
       <div class="form-group">
@@ -4929,6 +4963,14 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
         <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="t-date" type="date"></div>
         <div class="form-group"><label class="form-label">Time</label><input class="form-input" id="t-time" type="time"></div>
       </div>
+      <div class="ps-box">
+        <div class="form-group"><label class="form-label">Plan type (daily / weekly / monthly / yearly)</label><select class="form-select" id="t-scope" onchange="tkScopeChange()"><option value="daily">📅 Daily</option><option value="weekly">🗓️ Weekly</option><option value="monthly">📆 Monthly</option><option value="yearly">🎯 Yearly</option></select></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Start date (optional)</label><input class="form-input" id="t-start" type="date"></div>
+          <div class="form-group"><label class="form-label">End date (optional)</label><input class="form-input" id="t-end" type="date"></div>
+        </div>
+        <div class="ps-hint">With dates set, the task shows only on days from Start to End.</div>
+      </div>
       <div class="form-group">
         <label class="form-label">Repeat</label>
         <select class="form-select" id="t-repeat" onchange="onRepeatChange()">
@@ -4979,6 +5021,14 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
         <div class="form-group"><label class="form-label">Target Days / Week</label><input class="form-input" id="h-target" type="number" value="7" min="1" max="7"></div>
       </div>
       <div class="form-group"><label class="form-label">Reminder Time</label><input class="form-input" id="h-time" type="time"></div>
+      <div class="ps-box">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Start date (optional)</label><input class="form-input" id="h-start" type="date"></div>
+          <div class="form-group"><label class="form-label">End date (optional)</label><input class="form-input" id="h-end" type="date"></div>
+        </div>
+        <div class="form-group"><label class="form-label">⭐ Stars</label><input type="hidden" id="h-starp" value="0"><div id="h-stars-ui"></div></div>
+        <div class="ps-hint">Habit shows only between Start and End dates (leave blank for always). Stars set its priority: 1 = low, 5 = highest. Higher-star habits are listed first.</div>
+      </div>
       <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="h-notes" placeholder="Why is this habit important?"></textarea></div>
     </div>
     <div class="modal-footer">
@@ -5004,6 +5054,12 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
         <div class="form-group"><label class="form-label">Source</label><input class="form-input" id="l-source" placeholder="Book, video, experience…"></div>
       </div>
       <div class="form-group"><label class="form-label">Tags (comma separated)</label><input class="form-input" id="l-tags" placeholder="e.g. momentum, breakout, discipline"></div>
+      <div class="ps-box">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">⭐ Stars</label><input type="hidden" id="l-stars" value="0"><div id="l-stars-ui"></div></div>
+          <div class="form-group"><label class="form-label">Star period</label><select class="form-select" id="l-starp"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
+        </div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeModal('learningModal')">Cancel</button>
@@ -5150,7 +5206,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
         <div class="form-group"><label class="form-label">Target Date</label><input class="form-input" id="g-deadline" type="date"></div>
         <div class="form-group"><label class="form-label">Target Value (optional)</label><input class="form-input" id="g-target-val" type="text" placeholder="e.g. 60%, ₹1,00,000, 10 trades…"></div>
         <div class="form-group"><label class="form-label">Current Progress (%)</label><input class="form-input" id="g-progress" type="number" min="0" max="100" placeholder="0-100"></div>
-        <div class="form-group"><label class="form-label">Priority</label><select class="form-select" id="g-priority"><option value="high">High 🔴</option><option value="medium">Medium 🟡</option><option value="low">Low 🟢</option></select></div>
+        <div class="form-group"><label class="form-label">Priority</label><input type="hidden" id="g-priority" value="high"><input type="hidden" id="g-stars" value="5"><div id="g-stars-ui" style="display:flex;align-items:center;gap:8px;min-height:36px;"></div></div>
       </div>
       <div class="form-group"><label class="form-label">Action Steps / Milestones</label><textarea class="form-textarea" id="g-steps" placeholder="Break your goal into action steps…" style="min-height:80px;"></textarea></div>
 
@@ -5305,8 +5361,14 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <div class="modal-body">
       <input type="hidden" id="mp-edit-id">
       <div class="grid-2">
-        <div class="form-group"><label class="form-label">Date *</label><input class="form-input" id="mp-date" type="date"></div>
+        <div class="form-group"><label class="form-label" id="mp-date-lbl">Date *</label><input class="form-input" id="mp-date" type="date"></div>
         <div class="form-group"><label class="form-label">Market Bias</label><select class="form-select" id="mp-bias"><option value="bullish">📈 Bullish</option><option value="bearish">📉 Bearish</option><option value="neutral">➖ Neutral / Sideways</option><option value="unknown">❓ Don't Know</option></select></div>
+      </div>
+      <div class="ps-box">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Plan type</label><select class="form-select" id="mp-scope" onchange="mpScopeChange()"><option value="daily">📅 Daily</option><option value="weekly">🗓️ Weekly</option><option value="monthly">📆 Monthly</option><option value="yearly">🎯 Yearly</option></select></div>
+          <div class="form-group" id="mp-end-wrap" style="display:none;"><label class="form-label">End date</label><input class="form-input" id="mp-end" type="date"></div>
+        </div>
       </div>
       <div class="form-group"><label class="form-label">Today Notes</label><textarea class="form-textarea" id="mp-notes" style="min-height:64px;" placeholder="e.g. Gap-up expected, avoid first 15 min, wait for confirmation…"></textarea></div>
       <div class="form-group"><label class="form-label">Key Levels (Support / Resistance / Pivots)</label><textarea class="form-textarea" id="mp-levels" placeholder="e.g. NIFTY: Support 22,500 / Resistance 22,900 / Pivot 22,700…"></textarea></div>
@@ -5326,7 +5388,9 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
         <textarea class="form-textarea" id="mp-neutral" placeholder="If market stays between 22,500-22,900 → I will WAIT. No trade. Capital protection day." style="min-height:60px;"></textarea>
       </div>
 
-      <div class="form-group"><label class="form-label">News & Events to Watch</label><textarea class="form-textarea" id="mp-events" placeholder="RBI meeting, FII data, global cues, earnings…"></textarea></div>
+      <div class="form-group"><label class="form-label">News & Events to Watch</label><textarea class="form-textarea" id="mp-events" placeholder="RBI meeting, FII data, global cues, earnings…"></textarea>
+        <div class="ps-evadd" id="mp-evadd" style="display:none;"><input class="form-input" id="mp-ev-d" type="date"><input class="form-input" id="mp-ev-t" placeholder="Event on that date, e.g. RBI policy"><button type="button" class="btn btn-ghost btn-sm" onclick="mpAddEvent()">➕ Add</button></div>
+        <div class="ps-hint">Weekly / monthly / yearly plans: a line that starts with a date (2026-12-18: RBI policy) shows automatically in that day's Daily plan.</div></div>
       <div class="form-group"><label class="form-label">Max Trades Today</label><input class="form-input" id="mp-maxtrades" type="number" placeholder="e.g. 2"></div>
 
       <div style="border-top:1px solid var(--border);margin:14px 0;padding-top:14px;">
@@ -5727,6 +5791,15 @@ function toggleTempLinkedHabit(id) {
 
 function toggleGoalMilestone(goalId, milestoneId) { msAct(goalId, 'toggle', milestoneId); }
 
+// Goal priority as 1-5 stars. g.priority (high/medium/low) is still saved so the AI assistant keeps working.
+const G_PRI_FROM_STARS = n => n >= 4 ? 'high' : n === 3 ? 'medium' : 'low';
+const G_STARS_FROM_PRI = { high: 5, medium: 3, low: 1 };
+function goalStars(g) { const n = Number(g && g.stars) || 0; return n >= 1 && n <= 5 && G_PRI_FROM_STARS(n) === (g.priority || 'high') ? n : (G_STARS_FROM_PRI[g && g.priority] || 3); }
+function gStarSet(n) {
+  n = Math.min(5, Math.max(1, Number(n) || 3));
+  document.getElementById('g-stars').value = n; document.getElementById('g-priority').value = G_PRI_FROM_STARS(n);
+  const ui = document.getElementById('g-stars-ui'); if (ui) ui.innerHTML = _stars5(n, 'gStarSet(') + `<span class="lx-muted">${['', 'Low', 'Low', 'Medium', 'High', 'Highest'][n]} · ${n}/5</span>`;
+}
 function openAddGoal() {
   ['g-title', 'g-why', 'g-deadline', 'g-target-val', 'g-progress', 'g-steps'].forEach(id => {
     const el = document.getElementById(id);
@@ -5734,7 +5807,7 @@ function openAddGoal() {
   });
   document.getElementById('g-category').value = 'trading';
   document.getElementById('g-status').value = 'active';
-  document.getElementById('g-priority').value = 'high';
+  document.getElementById('g-priority').value = 'high'; gStarSet(5);
   document.getElementById('g-edit-id').value = '';
   tempMilestones = [];
   tempLinkedHabits = [];
@@ -5757,7 +5830,7 @@ function openEditGoal(id) {
   document.getElementById('g-deadline').value = g.deadline || '';
   document.getElementById('g-target-val').value = g.targetVal || '';
   document.getElementById('g-progress').value = g.progress !== undefined ? g.progress : 0;
-  document.getElementById('g-priority').value = g.priority || 'high';
+  document.getElementById('g-priority').value = g.priority || 'high'; gStarSet(goalStars(g));
   document.getElementById('g-steps').value = g.steps || '';
   
   msInline = null;
@@ -5788,6 +5861,7 @@ function saveGoal() {
     targetVal: document.getElementById('g-target-val').value.trim(),
     progress: progress,
     priority: document.getElementById('g-priority').value,
+    stars: Number(document.getElementById('g-stars').value) || 3,
     steps: document.getElementById('g-steps').value.trim(),
     milestones: tempMilestones,
     linkedHabits: tempLinkedHabits
@@ -5945,7 +6019,7 @@ function renderGoals() {
             <div style="margin-top:6px; display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:11px; color:var(--text3);">
               <span>Category: <b>${escHtml(goalCatInfo(g.category).label)}</b></span>
               <span>Deadline: <b>${g.deadline || 'None'}</b> ${isOverdue ? '<span style="color:var(--red); font-weight:bold;">[OVERDUE]</span>' : ''}</span>
-              <span>Priority: <b style="color:${priorityColors[g.priority]}">${g.priority}</b></span>
+              <span class="g-prio" title="Priority: ${goalStars(g)}/5">Priority: ${_stars5(goalStars(g), '', true)}</span>
             </div>
           </div>
           <div class="goal-acts">
@@ -8911,7 +8985,7 @@ function renderTradeJournal() {
   document.getElementById('tj-total').textContent = statTrades.length;
   document.getElementById('tj-winrate').textContent = closedStat.length ? winRate+'%' : '—';
   document.getElementById('tj-winrate').style.color = winRate>=50?'var(--green)':'var(--red)';
-  document.getElementById('tj-pnl').textContent = statTrades.length ? `${totalPnl>=0?'+':''}${cur}${Math.abs(totalPnl).toLocaleString('en-IN',{maximumFractionDigits:0})}` : '—';
+  document.getElementById('tj-pnl').textContent = statTrades.length ? `${totalPnl>=0?'+':''}${cur}${Math.abs(totalPnl).toLocaleString('en-IN',{maximumFractionDigits:Math.abs(totalPnl)<100?2:0})}` : '—';
   document.getElementById('tj-pnl').style.color = totalPnl>=0?'var(--green)':'var(--red)';
   document.getElementById('tj-rr').textContent = rr===null ? '—' : `1:${Math.abs(rr).toFixed(2)}`;
 
@@ -10804,12 +10878,23 @@ function renderStyles() {
     stat('Avg confidence', conf.length ? (conf.reduce((a, s) => a + s.confidence, 0) / conf.length).toFixed(1) + '/10' : '—', 'var(--purple)') +
     stat('Win rate (logged)', res.n ? Math.round(res.w / res.n * 100) + '%' : '—', 'var(--green)');
 
+  { // thin split bar under the KPI cards (same look as Goals & Milestones): strategies by market condition
+    const bar = document.getElementById('tsBar'), leg = document.getElementById('tsBarLegend');
+    if (bar && leg) {
+      const segs = ['bullish', 'bearish', 'sideways', 'any'].map(c => [TS_CONDS[c].label.replace(' market', '').replace(' condition', ''), mine.filter(x => x.cond === c).length, TS_CONDS[c].color, c])
+        .filter(x => x[3] !== 'any' || x[1]);
+      const sum = segs.reduce((a, x) => a + x[1], 0), pc = x => Math.round(x[1] / sum * 100);
+      bar.innerHTML = sum ? segs.filter(x => x[1]).map(x => `<div title="${x[0]}: ${x[1]} (${pc(x)}%)" style="flex:${x[1]} 1 0;background:${x[2]};"></div>`).join('') : '';
+      leg.innerHTML = segs.map(x => `<span style="display:inline-flex;align-items:center;gap:5px;"><i style="width:8px;height:8px;border-radius:2px;background:${x[2]};display:inline-block;"></i>${x[0]}&nbsp;${x[1]}${sum ? '<span>&nbsp;(' + pc(x) + '%)</span>' : ''}</span>`).join('');
+    }
+  }
+
   const card = s => {
     const w = tsWinStats(s), open = tsOpen.has(s.id), C = TS_CONDS[s.cond] || TS_CONDS.any;
     const imps = s.improvements || [];
     return `<div class="lx-card" style="border-left-color:${C.color};margin-bottom:10px;">
-      <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;cursor:pointer;" onclick="tsToggle('${s.id}')">
-        <div style="min-width:0;"><div style="font-weight:700;font-size:14px;">${open ? '▾' : '▸'} ${escHtml(s.name)}</div>
+      <div class="ts-head" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;cursor:pointer;" onclick="tsToggle('${s.id}')">
+        <div class="ts-main" style="min-width:0;"><div style="font-weight:700;font-size:14px;">${open ? '▾' : '▸'} ${escHtml(s.name)}</div>
           <div class="lx-row" style="margin-top:4px;"><span class="lx-chip">${TS_STATUS[s.status] || ''}</span><span class="lx-chip" style="color:var(--teal);">${tsInstLabel(s)}</span>${s.tf ? `<span class="lx-chip">${escHtml(s.tf)}</span>` : ''}</div></div>
         <div class="lx-row ts-actions" onclick="event.stopPropagation()">
           <button class="btn btn-ghost btn-sm" onclick="openDuplicateStyle('${s.id}')" title="Copy">📋</button>
@@ -18317,5 +18402,679 @@ window.mdEnhance=function(host,X){
 };
 })();
 </script>
+<style id="ps-style">
+/* ===== Plan scopes · category bars · journal curves (shared) ===== */
+.ps-wrap{margin:0 0 14px}
+.ps-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ps-pills{display:flex;gap:4px;padding:4px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.ps-pills::-webkit-scrollbar{display:none}
+.ps-pills button{flex:0 0 auto;border:0;background:transparent;color:var(--text2);font:600 12.5px inherit;font-family:inherit;padding:7px 13px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.ps-pills button:hover{background:var(--bg4);color:var(--text)}
+.ps-pills button.on{background:var(--accent);color:#fff}
+.ps-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ps-nav .ps-lbl{font-weight:700;font-size:13px;min-width:0}
+.ps-nav input[type=date]{width:auto;padding:5px 8px;font-size:12px}
+.ps-chk{display:inline-flex;gap:6px;align-items:center;font-size:12px;color:var(--text2);cursor:pointer}
+.ps-chk input{accent-color:var(--accent)}
+.ps-box{border:1px dashed var(--border);border-radius:10px;padding:10px 12px;margin:4px 0 12px;background:var(--bg3)}
+.ps-hint{font-size:11px;color:var(--text3);margin-top:2px;line-height:1.4}
+.ps-evadd{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.ps-evadd input[type=date]{width:auto;flex:0 0 auto}.ps-evadd input:nth-child(2){flex:1;min-width:140px}
+.ps-sum{font-size:12px;color:var(--text3);margin:2px 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ps-sum i{display:block;height:5px;width:110px;background:var(--bg4);border-radius:3px;overflow:hidden}.ps-sum i b{display:block;height:100%;background:var(--green)}
+.tk-rng{font-size:10.5px;color:var(--text3);margin:0 0 2px 2px}
+.tk-rng b{color:var(--accent)}
+.ps-h{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text3);margin:14px 0 8px;padding:4px 0;border-bottom:1px solid var(--border)}
+.ps-ev{margin-top:10px;border-top:1px dashed var(--border);padding-top:8px;font-size:12px}
+.ps-ev b.h{color:var(--accent)}
+.ps-ev div.i{padding:3px 0;color:var(--text2);white-space:pre-wrap}
+.ps-ev .src{font-size:10px;color:var(--text3);margin-left:6px}
+.ps-tf{display:inline-flex;gap:3px;vertical-align:middle;margin-left:6px}
+.ps-tf i{font-style:normal;font-size:9.5px;font-weight:700;width:16px;height:16px;line-height:16px;text-align:center;border-radius:4px;background:var(--bg4);color:var(--text3)}
+.ps-tf i.on{background:var(--accent);color:#fff}
+.ps-tf.all i.on{background:var(--yellow);color:#000}
+.ps-from{font-size:10.5px;color:var(--purple);margin-left:6px}
+.ps-ban{font-size:12px;padding:8px 12px;border-radius:8px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);margin-top:10px;line-height:1.5}
+.hb-off{opacity:.15!important;pointer-events:none!important}
+.hb-rng{font-size:10px;color:var(--text3);margin-left:6px;font-weight:400}
+.hb-stars{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 0;font-size:11px;color:var(--text3)}
+.hb-stars .star5 .st{font-size:15px}
+.lrn-st{color:var(--yellow);letter-spacing:1px}
+.cat-bar-wrap{margin:-2px 0 14px}
+.cat-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--bg3,#1c1f26)}
+.cat-bar>div{cursor:pointer;min-width:3px;transition:opacity .15s}
+.cat-bar.has-act>div:not(.act){opacity:.35}
+.cat-leg{display:flex;gap:12px;margin-top:7px;font-size:11px;color:var(--text3);white-space:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.cat-leg::-webkit-scrollbar{display:none}
+.cat-leg span{display:inline-flex;align-items:center;gap:5px;cursor:pointer;flex:0 0 auto}
+.cat-leg span.act{color:var(--text);font-weight:700}
+.cat-leg i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.tj-curves{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:16px}
+.tj-curves .card{min-width:0}
+.tj-chips{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:11px;color:var(--text3);margin:0 0 6px}
+.tj-chips b{font-family:var(--mono);font-size:12px}
+.tj-svg{width:100%;display:block}
+.tj-svg text{fill:var(--text3);font:9.5px var(--mono,monospace)}
+@media (max-width:640px){
+  .ps-pills button{padding:7px 10px;font-size:12px}
+  .ps-nav .ps-lbl{flex:1 1 100%;order:-1}
+  .tj-curves{grid-template-columns:1fr}
+  .cat-leg{gap:10px}
+}
+
+/* ===== v55 tweaks ===== */
+.hb-pri{margin-left:8px;font-size:11px;color:var(--yellow,#f59e0b);letter-spacing:1px;white-space:nowrap}
+.tk-filter-row{display:flex;gap:8px;margin-bottom:14px;align-items:center;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.tk-filter-row::-webkit-scrollbar{display:none}
+.tk-filter-row>*{flex:0 0 auto}
+.tk-nav{display:flex;align-items:center;gap:8px;margin-right:6px}
+.tk-nav .tk-lbl{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;white-space:nowrap}
+.tk-nav .btn{flex:0 0 auto}
+@media (max-width:640px){
+  .tk-filter-row{flex-wrap:wrap;overflow:visible;row-gap:8px}
+  .tk-nav{flex:1 1 100%;justify-content:space-between;margin-right:0;gap:6px}
+  .tk-nav .tk-lbl{flex:1 1 auto;min-width:0;justify-content:center;font-size:13px;gap:6px}
+  .tk-nav .tk-today.is-now{display:none}
+  #dailyWarning{flex-wrap:wrap!important;flex:1 1 100%}
+}
+#dailyWarning{gap:6px;flex-wrap:nowrap;align-items:center}
+#dailyWarning .pill{white-space:nowrap;font-size:11px}
+.bk-row>.bk-verify{white-space:nowrap!important;flex-direction:row!important}
+@media (min-width:900px){
+  #tjTop{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px}
+  #tjTop .tj-modebar{order:1;margin-bottom:14px!important;flex-wrap:nowrap!important}
+  #tjTop .tj-filterbar{order:2;margin-bottom:14px!important;flex-wrap:nowrap!important;align-items:center}
+  #tjTop #ongoingTradesPanel{order:3;flex:1 1 100%}
+}
+.tj-flt{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.tj-flt-l{font-size:12px;font-weight:700;color:var(--text2)}
+.tj-flt-b{display:flex;gap:4px}
+.tj-flt-n{font-size:11px;color:var(--text3);margin-left:auto}
+.tj-wrap{position:relative}
+.tj-hit{cursor:crosshair;touch-action:pan-y}
+.tj-tip{position:absolute;top:0;transform:translateX(-50%);background:var(--bg2,#111827);border:1px solid var(--border);border-radius:8px;padding:6px 9px;font-size:11px;line-height:1.5;pointer-events:none;white-space:nowrap;z-index:5;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+@media (max-width:640px){
+  .tk-filter-row .form-select{padding:6px 8px!important;font-size:12px}
+  #dailyWarning .pill{font-size:10px;padding:3px 7px}
+  .tj-flt-n{margin-left:0;flex:1 1 100%}
+  .tj-flt-b .btn{padding:5px 9px;font-size:11px}
+  #page-motivation .grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Backup & Restore: all 4 buttons on ONE row (desktop + mobile) */
+#set-backup .bk-row,#page-settings #set-backup .bk-row{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important;align-items:stretch}
+#set-backup .bk-row>.btn,#page-settings #set-backup .bk-row>.btn{grid-column:auto!important;width:100%;min-width:0;padding:6px 8px;font-size:12px;line-height:1.2;white-space:normal;display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+@media (min-width:769px){
+#page-settings #set-backup .bk-row>.btn{flex-direction:column!important;height:32px!important;min-height:32px!important;padding:0 8px!important;gap:0;font-size:12px!important;line-height:1.1!important;overflow:hidden}
+#page-settings #set-backup .bk-row>.btn-primary{white-space:nowrap!important}
+#page-settings #set-backup .bk-row .bk-sub{display:block!important;margin:0!important;font-size:9.5px!important;line-height:1.05!important;opacity:.9;white-space:nowrap}
+}
+@media (max-width:768px){
+  /* mobile: 4 buttons in 2 rows (2 x 2) */
+  #set-backup .bk-row,#page-settings #set-backup .bk-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  #page-settings #set-backup .bk-row>.btn{height:auto!important;padding:8px 6px!important;font-size:13px!important;min-height:46px!important}
+  #set-backup .bk-row .bk-sub{display:block!important;font-size:11px!important;font-weight:500!important;opacity:.85!important;margin:1px 0 0!important}
+  /* 3 rows: Export (full) / Import + Verify / Wipe (full) */
+  #page-settings #set-backup .bk-row>.btn-primary,#page-settings #set-backup .bk-row>.btn-danger{grid-column:1/-1!important}
+}
+
+.tj-curves{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media (max-width:639px){.tj-curves{grid-template-columns:1fr!important}}
+</style>
+<script id="ps-main">
+/* ===== LifeOS: daily/weekly/monthly/yearly scopes, date-ranged tasks & habits, star periods, recall, category bars, journal curves, backup verify ===== */
+(function () {
+  'use strict';
+  function boot() {
+    if (!document.documentElement.classList.contains('lsx-ready') || typeof DB === 'undefined' || typeof renderWatchlist !== 'function' || typeof renderTasks !== 'function' || typeof starBar11 !== 'function') return setTimeout(boot, 60);
+    try { init(); } catch (e) { console.error('LifeOS scopes patch failed', e); }
+  }
+  boot();
+
+  function init() {
+    const $ = id => document.getElementById(id);
+    const E = s => escHtml(String(s == null ? '' : s));
+    const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+    const SCOPES = [['daily', 'Daily', '📅'], ['weekly', 'Weekly', '🗓️'], ['monthly', 'Monthly', '📆'], ['yearly', 'Yearly', '🎯']];
+    const sLabel = k => (SCOPES.find(x => x[0] === k) || SCOPES[0])[1];
+    const pad = n => String(n).padStart(2, '0');
+    const mon = d => { const x = _parseD(d), w = (x.getDay() + 6) % 7; return _addDays(d, -w); };
+    function span(sc, d) {
+      d = d || _today(); const x = _parseD(d);
+      if (sc === 'weekly') { const s = mon(d); return [s, _addDays(s, 6)]; }
+      if (sc === 'monthly') return [_ymd(new Date(x.getFullYear(), x.getMonth(), 1)), _ymd(new Date(x.getFullYear(), x.getMonth() + 1, 0))];
+      if (sc === 'yearly') return [x.getFullYear() + '-01-01', x.getFullYear() + '-12-31'];
+      return [d, d];
+    }
+    function shift(sc, d, n) {
+      const x = _parseD(d);
+      if (sc === 'daily') return _addDays(d, n); if (sc === 'weekly') return _addDays(d, 7 * n);
+      if (sc === 'monthly') return _ymd(new Date(x.getFullYear(), x.getMonth() + n, 1));
+      return _ymd(new Date(x.getFullYear() + n, 0, 1));
+    }
+    const fShort = d => _parseD(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    const fMed = d => _parseD(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    function rangeLbl(s, e) { return (!e || e === s) ? fMed(s) : fMed(s) + ' → ' + fMed(e); }
+    function periodLbl(sc, d) {
+      const [s, e] = span(sc, d);
+      if (sc === 'daily') return _fmtLong(d);
+      if (sc === 'monthly') return _parseD(s).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+      if (sc === 'yearly') return String(_parseD(s).getFullYear());
+      return fShort(s) + ' – ' + fMed(e);
+    }
+    const overlap = (s1, e1, s2, e2) => s1 <= e2 && e1 >= s2;
+    const pills = (cur, fn, items) => '<div class="ps-pills">' + items.map(x => `<button class="${cur === x[0] ? 'on' : ''}" onclick="${fn}('${x[0]}')">${x[2] ? x[2] + ' ' : ''}${x[1]}</button>`).join('') + '</div>';
+    const withDB = (key, list, fn) => { const g = DB.get; DB.get = function (k) { return k === key ? list : g.apply(DB, arguments); }; try { return fn(); } finally { DB.get = g; } };
+
+    /* ============ 1) DAILY PLANS & TASKS ============ */
+    const TK = { mode: 'daily', anchor: _today() };
+    function tkRange(t) {
+      const sc = t.scope || 'daily'; let s = t.startDate || '', e = t.endDate || '';
+      if (!s && !e) return span(sc, t.date || _today());
+      s = s || e; e = e || s; if (e < s) { const x = s; s = e; e = x; } return [s, e];
+    }
+    const tkClamped = list => { const t = _today(); return list.map(x => { if (!(x.startDate || x.endDate || (x.scope && x.scope !== 'daily'))) return x; const [s, e] = tkRange(x); return Object.assign({}, x, { date: t < s ? s : t > e ? e : t }); }); };
+    function tkBar() {
+      const box = $('tkBar'); if (!box) return;
+      const scoped = TK.mode !== 'overdue' && TK.mode !== 'all';
+      box.innerHTML = '<div class="ps-row">' + pills(TK.mode, 'tkMode', SCOPES.concat([['overdue', 'Past / Overdue', '⏰'], ['all', 'All', '🗂️']])) + '</div>';
+      const nav = $('tkNav'); if (!nav) return;
+      if (!scoped) { nav.innerHTML = ''; nav.style.display = 'none'; return; }
+      const [ns, ne] = span(TK.mode, TK.anchor), now = _today() >= ns && _today() <= ne;
+      nav.style.display = '';
+      nav.innerHTML = `<button class="btn btn-ghost btn-sm" onclick="tkNav(-1)" aria-label="Previous">◀</button>
+        <div class="tk-lbl"><span>${E(periodLbl(TK.mode, TK.anchor))}</span>${now ? '<span class="lx-chip" style="color:var(--green);">current</span>' : ''}
+          <span style="position:relative;display:inline-flex;"><button type="button" class="btn btn-ghost btn-sm" title="Pick a date" aria-label="Pick a date" style="padding:2px 7px;line-height:1;font-size:14px;" onclick="const i=document.getElementById('tkPickDate');try{i.showPicker()}catch(e){i.focus();i.click()}">📅</button>
+          <input id="tkPickDate" type="date" tabindex="-1" aria-hidden="true" value="${TK.anchor}" style="position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0;" onchange="tkPick(this.value)"></span></div>
+        <button class="btn btn-ghost btn-sm" onclick="tkNav(1)" aria-label="Next">▶</button>
+        <button class="btn btn-ghost btn-sm tk-today${now ? ' is-now' : ''}" onclick="tkToday()">Today</button>`;
+    }
+    window.tkMode = m => { TK.mode = m; renderTasks(); renderDailyWarnings(); };
+    window.tkNav = n => { TK.anchor = shift(TK.mode, TK.anchor, n); renderTasks(); };
+    window.tkToday = () => { TK.anchor = _today(); renderTasks(); };
+    window.tkPick = v => { if (v) { TK.anchor = v; renderTasks(); } };
+    const _rt = window.renderTasks;
+    function tkRender() {
+      const el = $('taskList'); if (!el) return;
+      const bb = $('bulkTaskBar'); if (bb) bb.style.display = 'none';
+      try { bulkSelectedIds.clear(); } catch (e) {}
+      const [ps, pe] = span(TK.mode, TK.anchor), st = _v('taskFilterStatus') || 'all', ty = _v('taskFilterType') || 'all';
+      let list = DB.get('tasks').filter(t => { const [s, e] = tkRange(t); return overlap(s, e, ps, pe); });
+      const all = list.length, done = list.filter(t => t.done).length;
+      if (st === 'pending') list = list.filter(t => !t.done); if (st === 'done') list = list.filter(t => t.done);
+      if (ty !== 'all') list = list.filter(t => t.type === ty);
+      const pp = { high: 0, medium: 1, low: 2 };
+      list.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : 0) || ((pp[a.priority] ?? 1) - (pp[b.priority] ?? 1)) || tkRange(a)[0].localeCompare(tkRange(b)[0]));
+      const pct = all ? Math.round(done / all * 100) : 0;
+      const sum = all ? `<div class="ps-sum"><span><b>${done}/${all}</b> done in this ${sLabel(TK.mode).toLowerCase()} view</span><i><b style="width:${pct}%"></b></i><span>${pct}%</span></div>` : '';
+      if (!list.length) { el.innerHTML = sum + '<div class="empty-state"><div class="empty-icon">📭</div><p>No tasks in this period. Use “+ Add Task” and set its type / dates.</p></div>'; return; }
+      const withRng = t => { const sc = t.scope || 'daily'; const [s, e] = tkRange(t); if (!(sc !== 'daily' || t.startDate || t.endDate)) return taskHTML(t); const cl = _today() < s ? s : _today() > e ? e : _today(); return `<div class="tk-rng">📆 ${rangeLbl(s, e)} · <b>${sLabel(sc)}</b></div>${taskHTML(Object.assign({}, t, { date: (TK.mode === 'daily' ? (TK.anchor < s ? s : TK.anchor > e ? e : TK.anchor) : cl) }))}`; };
+      if (TK.mode !== 'daily') { el.innerHTML = sum + list.map(withRng).join(''); return; }
+      const running = list.filter(t => (t.scope || 'daily') !== 'daily' || t.startDate || t.endDate), rest = list.filter(t => !running.includes(t));
+      const pers = [['morning', '🌅 Morning'], ['afternoon', '☀️ Afternoon'], ['evening', '🌆 Evening'], ['night', '🌙 Night'], ['', '📋 Anytime']];
+      const hasP = rest.some(t => t.period);
+      let h = sum;
+      if (running.length) h += `<div class="ps-h">📌 Running plans &amp; date-range tasks (${running.length})</div>` + running.map(withRng).join('');
+      if (rest.length) {
+        if (!hasP) h += (running.length ? `<div class="ps-h">📋 Today's tasks (${rest.length})</div>` : '') + rest.map(t => taskHTML(t)).join('');
+        else pers.forEach(([k, l]) => { const g = rest.filter(t => (t.period || '') === k); if (g.length) h += `<div class="ps-h">${l} (${g.length})</div>` + g.map(t => taskHTML(t)).join(''); });
+      }
+      el.innerHTML = h;
+    }
+    window.renderTasks = function () {
+      tkBar();
+      const sel = $('taskFilterDate');
+      if (TK.mode === 'overdue' || TK.mode === 'all') { if (sel) sel.value = TK.mode; return withDB('tasks', tkClamped(DB.get('tasks')), () => _rt.apply(this, arguments)); }
+      if (sel) sel.value = 'today'; tkRender();
+    };
+    window.goToDailyTab = function (f) { switchTab('daily'); TK.mode = f === 'week' ? 'weekly' : (f === 'overdue' || f === 'all') ? f : 'daily'; TK.anchor = _today(); renderTasks(); renderDailyWarnings(); };
+    window.tkScopeChange = function () {
+      const sc = _v('t-scope'), d = _v('t-date') || _today();
+      if (sc === 'daily') { _setVal('t-start', ''); _setVal('t-end', ''); } else { const [s, e] = span(sc, d); _setVal('t-start', s); _setVal('t-end', e); }
+    };
+    const _oat = window.openAddTask;
+    window.openAddTask = function () {
+      _oat.apply(this, arguments);
+      const sc = (TK.mode === 'overdue' || TK.mode === 'all') ? 'daily' : TK.mode, [s, e] = span(sc, TK.anchor);
+      _setVal('t-scope', sc); _setVal('t-date', sc === 'daily' ? ((TK.mode === 'daily') ? TK.anchor : _today()) : s);
+      _setVal('t-start', sc === 'daily' ? '' : s); _setVal('t-end', sc === 'daily' ? '' : e);
+    };
+    const _oet = window.openEditTask;
+    window.openEditTask = function (id) {
+      _oet.apply(this, arguments); const t = DB.get('tasks').find(x => x.id === id); if (!t) return;
+      _setVal('t-scope', t.scope || 'daily'); _setVal('t-start', t.startDate || ''); _setVal('t-end', t.endDate || '');
+    };
+    window.saveTask = function () {
+      const title = $('t-title').value.trim(); if (!title) { alert('Title is required'); return; }
+      const editId = $('t-edit-id').value, repeatVal = $('t-repeat').value, customDays = repeatVal === 'custom' ? ($('t-custom-days').value || '') : '';
+      const scope = _v('t-scope') || 'daily'; let startDate = _v('t-start'), endDate = _v('t-end');
+      if (startDate && endDate && endDate < startDate) { alert('End date must be on or after the start date'); return; }
+      if (scope !== 'daily' && !startDate && !endDate) { const sp = span(scope, _v('t-date') || _today()); startDate = sp[0]; endDate = sp[1]; }
+      if (endDate && !startDate) startDate = endDate;
+      const data = { title, desc: $('t-desc').value.trim(), type: $('t-type').value, priority: $('t-priority').value, date: startDate || $('t-date').value || _today(), time: $('t-time').value, repeat: repeatVal, customDays, period: $('t-period').value, scope, startDate: startDate || '', endDate: endDate || '' };
+      if (editId) {
+        const old = DB.get('tasks').find(t => t.id === editId);
+        if (old && (old.repeat !== data.repeat || old.customDays !== data.customDays)) DB.set('tasks', DB.get('tasks').filter(t => t.repeatInstanceOf !== editId));
+        DB.update('tasks', editId, data); $('t-edit-id').value = ''; $('taskModalTitle').textContent = 'Add Task / Plan'; showToast('Task updated!');
+      } else { DB.push('tasks', { id: DB.id(), done: false, createdAt: new Date().toISOString(), ...data }); showToast('Task added!'); }
+      ['t-title', 't-desc', 't-time'].forEach(i => { const e = $(i); if (e) e.value = ''; });
+      closeModal('taskModal'); syncRepeatTasks(); renderTasks(); renderDashboard(); checkAlerts(); renderDailyWarnings();
+    };
+
+    /* ============ 2) HABITS: start/end dates + star period ============ */
+    const hbIn = (h, d) => (!h.startDate || d >= h.startDate) && (!h.endDate || d <= h.endDate);
+    const hbState = h => { const t = _today(); return (h.startDate && h.startDate > t) ? 'upcoming' : (h.endDate && h.endDate < t) ? 'ended' : 'active'; };
+    const pKey = (p, d) => p === 'daily' ? d : p === 'weekly' ? 'w' + mon(d) : p === 'monthly' ? d.slice(0, 7) : d.slice(0, 4);
+    const pName = { daily: 'Today', weekly: 'This week', monthly: 'This month', yearly: 'This year' };
+    const _rh = window.renderHabits;
+    window.renderHabits = function () {
+      const real = DB.get('habits'), f = _v('habitFilterRange') || 'active', t = _today();
+      const list = (f === 'all' ? real : real.filter(h => hbState(h) === f)).slice().sort((a, b) => (b.stars || 0) - (a.stars || 0));
+      const g = DB.get; DB.get = function (k) { return k === 'habits' ? list : g.apply(DB, arguments); };
+      try { _rh.apply(this, arguments); } finally { DB.get = g; }
+      const byId = {}; real.forEach(h => byId[h.id] = h);
+      document.querySelectorAll('#habitList .habit-row[data-id]').forEach(row => {
+        const h = byId[row.dataset.id]; if (!h) return;
+        row.querySelectorAll('.habit-dot[title]').forEach(d => { if (!hbIn(h, d.getAttribute('title'))) d.classList.add('hb-off'); });
+        const nm = row.querySelector('.habit-name');
+        if (nm && (h.startDate || h.endDate)) nm.insertAdjacentHTML('beforeend', `<span class="hb-rng">📆 ${h.startDate ? fShort(h.startDate) : '…'} → ${h.endDate ? fShort(h.endDate) : '…'}${hbState(h) !== 'active' ? ' · ' + hbState(h) : ''}</span>`);
+        if (h.stars && nm) nm.insertAdjacentHTML('beforeend', `<span class="hb-pri" title="Priority ${h.stars} of 5">${'★'.repeat(h.stars)}</span>`);
+      });
+    };
+    window.hbRate = function (id, n) {
+      const h = DB.get('habits').find(x => x.id === id); if (!h) return;
+      const r = Object.assign({}, h.ratings || {}), k = pKey(h.starPeriod || 'daily', _today());
+      if (r[k] === n) delete r[k]; else r[k] = n;
+      DB.update('habits', id, { ratings: r }); renderHabits();
+    };
+    window.hbSetStars = n => { _setVal('h-starp', Number(_v('h-starp')) === n ? 0 : n); hbStarsUI(); };
+    function hbStarsUI() { const b = $('h-stars-ui'); if (b) b.innerHTML = _stars5(Number(_v('h-starp')) || 0, 'hbSetStars('); }
+    const _oah = window.openAddHabit;
+    window.openAddHabit = function () { _oah.apply(this, arguments); _setVal('h-start', ''); _setVal('h-end', ''); _setVal('h-starp', 0); hbStarsUI(); };
+    const _oeh = window.openEditHabit;
+    window.openEditHabit = function (id) { _oeh.apply(this, arguments); const h = DB.get('habits').find(x => x.id === id); if (!h) return; _setVal('h-start', h.startDate || ''); _setVal('h-end', h.endDate || ''); _setVal('h-starp', h.stars || 0); hbStarsUI(); };
+    window.saveHabit = function () {
+      const name = $('h-name').value.trim(); if (!name) { alert('Habit name required'); return; }
+      const editId = $('h-edit-id').value, startDate = _v('h-start'), endDate = _v('h-end');
+      if (startDate && endDate && endDate < startDate) { alert('End date must be on or after the start date'); return; }
+      const data = { name, category: $('h-category').value, target: parseInt($('h-target').value) || 7, time: $('h-time').value, notes: $('h-notes').value.trim(), startDate, endDate, stars: Number(_v('h-starp')) || 0, starPeriod: '' };
+      if (editId) { DB.update('habits', editId, data); $('h-edit-id').value = ''; showToast('Habit updated!'); }
+      else { DB.push('habits', { id: DB.id(), ...data, completions: {}, ratings: {}, createdAt: new Date().toISOString() }); showToast('Habit added!'); }
+      ['h-name', 'h-notes', 'h-time'].forEach(i => $(i).value = ''); closeModal('habitModal'); renderHabits(); renderDashboard();
+    };
+
+    /* ============ 3) CATEGORY TINY BAR (like Goals) ============ */
+    function catBar(hostId, segs, active, fn) {
+      const host = $(hostId); if (!host) return;
+      const tot = segs.reduce((a, x) => a + x.n, 0);
+      if (!tot) { host.innerHTML = ''; return; }
+      host.innerHTML = `<div class="cat-bar ${active && active !== 'all' ? 'has-act' : ''}">${segs.filter(x => x.n).map(x => `<div class="${active === x.k ? 'act' : ''}" title="${E(x.l)}: ${x.n} (${Math.round(x.n / tot * 100)}%)" onclick="${fn}('${x.k}')" style="flex:${x.n} 1 0;background:${x.c};"></div>`).join('')}</div>
+        <div class="cat-leg">${segs.filter(x => x.n).map(x => `<span class="${active === x.k ? 'act' : ''}" onclick="${fn}('${x.k}')"><i style="background:${x.c}"></i>${E(x.l)} <b>${x.n}</b></span>`).join('')}</div>`;
+    }
+    /* Motivation */
+    const motIcon = { psychology: '🧠', trading: '📈', mindset: '💡', risk: '🛡️', motivation: '🔥', discipline: '⚡', life: '🌱', love: '🥰' };
+    function motBar() {
+      const q = DB.get('motivationQuotes'), cnt = {};
+      q.forEach(x => { const c = x.category || 'psychology'; cnt[c] = (cnt[c] || 0) + 1; });
+      catBar('motBar', Object.keys(cnt).map(k => ({ k, n: cnt[k], l: (motIcon[k] || '✨') + ' ' + ((typeof QUOTE_CATEGORY_LABELS !== 'undefined' && QUOTE_CATEGORY_LABELS[k]) || k), c: (typeof QUOTE_CATEGORY_COLORS !== 'undefined' && QUOTE_CATEGORY_COLORS[k]) || 'var(--accent)' })).sort((a, b) => b.n - a.n), motivationCatFilter, 'motPick');
+    }
+    window.motPick = k => filterMotivation(motivationCatFilter === k ? 'all' : k);
+    const _rmp = window.renderMotivationPage; window.renderMotivationPage = function () { _rmp.apply(this, arguments); motBar(); };
+    const _fm = window.filterMotivation; window.filterMotivation = function () { _fm.apply(this, arguments); motBar(); };
+    /* Psychology rules */
+    const REM = { risk: ['⚠️ Risk', 'var(--red)'], money: ['💰 Money', 'var(--green)'], psych: ['🧠 Psychology', 'var(--purple)'], rule: ['📏 Rule', 'var(--accent)'] };
+    let remF = 'all';
+    window.remPick = k => { remF = remF === k ? 'all' : k; renderReminders(); };
+    const _rr = window.renderReminders;
+    window.renderReminders = function () {
+      _rr.apply(this, arguments);
+      const cnt = {}; DB.get('reminders').forEach(r => cnt[r.type] = (cnt[r.type] || 0) + 1);
+      catBar('remBar', Object.keys(cnt).map(k => ({ k, n: cnt[k], l: (REM[k] || [k])[0], c: (REM[k] || [0, 'var(--text3)'])[1] })), remF, 'remPick');
+      document.querySelectorAll('#reminderList .reminder-card').forEach(c => { const m = (c.className.match(/type-(\w+)/) || [])[1]; c.style.display = (remF === 'all' || m === remF) ? '' : 'none'; });
+    };
+
+    /* ============ 4) LEARNING: stars + period, category bar, recall ============ */
+    const LC = { market: ['📈 Market', 'var(--accent)'], strategy: ['🧪 Strategy', 'var(--purple)'], psychology: ['🧠 Psychology', 'var(--red)'], personal: ['🌱 Personal', 'var(--green)'], other: ['📌 Other', 'var(--text3)'] };
+    window.lrnCatPick = k => { const s = $('learningFilter'); if (s) { s.value = (s.value === k ? 'all' : k); renderLearnings(); } };
+    window.lrnSetStars = n => { _setVal('l-stars', _v('l-stars') == n ? 0 : n); lrnStarsUI(); };
+    function lrnStarsUI() { const b = $('l-stars-ui'); if (b) b.innerHTML = _stars5(Number(_v('l-stars')) || 0, 'lrnSetStars('); }
+    const _oal = window.openAddLearning; window.openAddLearning = function () { _oal.apply(this, arguments); _setVal('l-stars', 0); _setVal('l-starp', 'daily'); lrnStarsUI(); };
+    const _oel = window.openEditLearning; window.openEditLearning = function (id) { _oel.apply(this, arguments); const l = DB.get('learnings').find(x => x.id === id); if (!l) return; _setVal('l-stars', l.stars || 0); _setVal('l-starp', l.starPeriod || 'daily'); lrnStarsUI(); };
+    window.saveLearning = function () {
+      const title = $('l-title').value.trim(); if (!title) { alert('Title required'); return; }
+      const editId = $('l-edit-id').value;
+      const data = { title, body: $('l-body').value.trim(), category: $('l-category').value, source: $('l-source').value.trim(), tags: $('l-tags').value.split(',').map(t => t.trim()).filter(Boolean), stars: Number(_v('l-stars')) || 0, starPeriod: _v('l-starp') || 'daily' };
+      if (editId) { DB.update('learnings', editId, data); $('l-edit-id').value = ''; showToast('Learning entry updated!'); }
+      else { DB.push('learnings', { id: DB.id(), ...data, date: _today(), createdAt: new Date().toISOString() }); showToast('Learning entry saved!'); }
+      ['l-title', 'l-body', 'l-source', 'l-tags'].forEach(i => $(i).value = ''); closeModal('learningModal'); renderLearnings(); renderDashboard();
+    };
+    const _rl = window.renderLearnings;
+    window.renderLearnings = function () {
+      const real = DB.get('learnings'), pf = _v('learningPeriod') || 'all', so = _v('learningSort') || 'new';
+      const list = pf === 'all' ? real : real.filter(l => (l.starPeriod || 'daily') === pf && (l.stars || 0) > 0);
+      const g = DB.get; DB.get = function (k) { return k === 'learnings' ? list : g.apply(DB, arguments); };
+      try { _rl.apply(this, arguments); } finally { DB.get = g; }
+      const cnt = {}; real.forEach(l => cnt[l.category || 'other'] = (cnt[l.category || 'other'] || 0) + 1);
+      catBar('lrnBar', Object.keys(cnt).map(k => ({ k, n: cnt[k], l: (LC[k] || [k])[0], c: (LC[k] || [0, 'var(--text3)'])[1] })).sort((a, b) => b.n - a.n), _v('learningFilter') || 'all', 'lrnCatPick');
+      const clr = $('learningClear'); if (clr && (pf !== 'all' || so !== 'new')) clr.style.display = '';
+      const box = $('learningList'), byId = {}; real.forEach(l => byId[l.id] = l);
+      box.querySelectorAll('.learning-item[data-id]').forEach(it => {
+        const l = byId[it.dataset.id]; if (!l || !l.stars) return;
+        const meta = it.querySelector('.learning-title'); if (meta && meta.nextElementSibling) meta.nextElementSibling.insertAdjacentHTML('beforeend', `<span class="lrn-st" title="${sLabel(l.starPeriod || 'daily')} rating">${'★'.repeat(l.stars)}${'☆'.repeat(5 - l.stars)} <small style="color:var(--text3);letter-spacing:0;">${sLabel(l.starPeriod || 'daily')}</small></span>`);
+      });
+      if (so === 'stars') { const items = [...box.querySelectorAll('.learning-item[data-id]')].sort((a, b) => ((byId[b.dataset.id] || {}).stars || 0) - ((byId[a.dataset.id] || {}).stars || 0)); const more = box.querySelector('.more-row'); items.forEach(i => box.insertBefore(i, more || null)); }
+      lrnRecallRender();
+    };
+    const _lcf = window.lrnClearFilters;
+    window.lrnClearFilters = function () { _lcf.apply(this, arguments); _setVal('learningPeriod', 'all'); _setVal('learningSort', 'new'); renderLearnings(); };
+    let LR = null;
+    window.lrnStartRecall = function () { lrnPick(); renderLearnings(); const r = $('lrnRecall'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    function lrnPick() {
+      const all = DB.get('learnings'); if (!all.length) { LR = null; showToast('Add some learning entries first', 'error'); return; }
+      const t = _today(), due = all.filter(l => (l.nextReview || _addDays(l.date || t, 1)) <= t); let pool = due.length ? due : all;
+      if (pool.length > 1 && LR) pool = pool.filter(l => l.id !== LR.id);
+      LR = { id: pool[Math.floor(Math.random() * pool.length)].id, shown: false };
+    }
+    function lrnRecallRender() {
+      const box = $('lrnRecall'); if (!box) return;
+      const l = LR && DB.get('learnings').find(x => x.id === LR.id); if (!l) { box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="lx-card" style="border-left-color:var(--purple);background:var(--bg3);margin-bottom:14px;"><div class="lx-label">🎲 Recall — can you remember this?</div>
+        <div style="font-weight:700;font-size:16px;margin:6px 0;">${E(l.title)}</div>
+        ${LR.shown ? `<div class="learning-body">${E(l.body || '(no details written)')}</div>${l.source ? `<div style="font-size:11px;color:var(--text3);margin-top:6px;">📖 ${E(l.source)}</div>` : ''}
+          <div class="lx-row" style="margin-top:12px;"><button class="btn btn-primary btn-sm" onclick="lrnRecallAns(true)">✅ I remembered</button><button class="btn btn-ghost btn-sm" onclick="lrnRecallAns(false)">🔁 Review again tomorrow</button><button class="btn btn-ghost btn-sm" onclick="lrnRecallNext()">⏭ Skip</button><button class="btn btn-ghost btn-sm" onclick="lrnRecallClose()">Close</button></div>`
+          : `<div class="lx-row" style="margin-top:8px;"><button class="btn btn-primary btn-sm" onclick="LRshow()">👁 Show answer</button><button class="btn btn-ghost btn-sm" onclick="lrnRecallNext()">⏭ Another</button><button class="btn btn-ghost btn-sm" onclick="lrnRecallClose()">Close</button></div>`}</div>`;
+    }
+    window.LRshow = () => { if (LR) LR.shown = true; lrnRecallRender(); };
+    window.lrnRecallNext = () => { lrnPick(); lrnRecallRender(); };
+    window.lrnRecallClose = () => { LR = null; lrnRecallRender(); };
+    window.lrnRecallAns = function (ok) {
+      const l = DB.get('learnings').find(x => x.id === (LR || {}).id); if (!l) return; const t = _today();
+      if (ok) { const reviews = (l.reviews || 0) + 1; DB.update('learnings', l.id, { reviews, lastReviewed: t, nextReview: _addDays(t, MK_INTERVALS[Math.min(reviews, MK_INTERVALS.length - 1)]) }); }
+      else DB.update('learnings', l.id, { lastReviewed: t, nextReview: _addDays(t, 1) });
+      lrnPick(); lrnRecallRender();
+    };
+
+    /* ============ 5) MARKET PRE-PLAN: scopes + dated events ============ */
+    const MP = { scope: LS.get('lifeos_mp_scope', 'daily'), auto: LS.get('lifeos_mp_auto', '1') !== '0' };
+    if (!SCOPES.some(x => x[0] === MP.scope)) MP.scope = 'daily';
+    function mpBar() {
+      const b = $('mpScopeBar'); if (!b) return;
+      b.innerHTML = `<div class="ps-row">${pills(MP.scope, 'mpScope', SCOPES)}<label class="ps-chk" title="Dated lines in weekly / monthly / yearly plans appear in the matching Daily plan"><input type="checkbox" ${MP.auto ? 'checked' : ''} onchange="mpAuto(this.checked)">🔗 Auto-show dated events from weekly / monthly / yearly plans</label></div>`;
+    }
+    window.mpScope = k => { MP.scope = k; LS.set('lifeos_mp_scope', k); renderMarketPlans(); };
+    window.mpAuto = v => { MP.auto = !!v; LS.set('lifeos_mp_auto', v ? '1' : '0'); renderMarketPlans(); try { renderDashboardMarketPlan(); } catch (e) {} };
+    const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+    function parseEv(p) {
+      const out = [], ps = p.date, pe = p.endDate || p.date, y0 = +ps.slice(0, 4), y1 = +pe.slice(0, 4);
+      const mk = (y, m, d) => (m >= 1 && m <= 12 && d >= 1 && d <= 31) ? y + '-' + pad(m) + '-' + pad(d) : null;
+      const guess = (m, d, y) => { if (y) return mk(y, m, d); for (let yy = y0; yy <= y1; yy++) { const x = mk(yy, m, d); if (x && x >= ps && x <= pe) return x; } return mk(y0, m, d); };
+      String(p.events || '').split(/\r?\n/).forEach(line => {
+        line = line.trim(); if (!line) return; let m, d = null, t = line; const sep = '\\s*[:\\-–—|]*\\s*(.*)$';
+        if ((m = line.match(new RegExp('^(\\d{4})-(\\d{1,2})-(\\d{1,2})' + sep)))) { d = mk(+m[1], +m[2], +m[3]); t = m[4]; }
+        else if ((m = line.match(new RegExp('^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})' + sep)))) { d = mk(+m[3], +m[2], +m[1]); t = m[4]; }
+        else if ((m = line.match(new RegExp('^(\\d{1,2})(?:st|nd|rd|th)?\\s+([A-Za-z]{3,9})\\.?(?:,?\\s+(\\d{4}))?' + sep))) && MON[m[2].slice(0, 3).toLowerCase()]) { d = guess(MON[m[2].slice(0, 3).toLowerCase()], +m[1], m[3] ? +m[3] : 0); t = m[4]; }
+        else if ((m = line.match(new RegExp('^([A-Za-z]{3,9})\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?' + sep))) && MON[m[1].slice(0, 3).toLowerCase()]) { d = guess(MON[m[1].slice(0, 3).toLowerCase()], +m[2], m[3] ? +m[3] : 0); t = m[4]; }
+        if (d) out.push({ d, t: t || line });
+      });
+      return out;
+    }
+    function autoEv(date) {
+      const out = [];
+      DB.get('marketPlans').forEach(p => { const sc = p.scope || 'daily'; if (sc === 'daily') return; if (!(p.date <= date && (p.endDate || p.date) >= date)) return;
+        parseEv(p).forEach(e => { if (e.d === date) out.push({ t: e.t, from: sLabel(sc) }); }); });
+      return out;
+    }
+    const evBlock = (own, auto) => {
+      if (!own && !auto.length) return '';
+      return `<div class="ps-ev"><b class="h">📰 News &amp; Events to Watch</b>${own ? `<div class="i">${E(own)}</div>` : ''}${auto.map(a => `<div class="i">🔗 ${E(a.t)}<span class="src">from ${a.from} plan</span></div>`).join('')}</div>`;
+    };
+    window.mpScopeChange = function () {
+      const sc = _v('mp-scope'), d = _v('mp-date') || _today(), w = $('mp-end-wrap');
+      if (w) w.style.display = sc === 'daily' ? 'none' : ''; const ea = $('mp-evadd'); if (ea) ea.style.display = sc === 'daily' ? 'none' : '';
+      const l = $('mp-date-lbl'); if (l) l.textContent = sc === 'daily' ? 'Date *' : 'Start date *';
+      if (sc === 'daily') _setVal('mp-end', ''); else { const [s, e] = span(sc, d); _setVal('mp-date', s); _setVal('mp-end', e); }
+    };
+    window.mpAddEvent = function () {
+      const d = _v('mp-ev-d'), t = _v('mp-ev-t').trim(); if (!d || !t) { showToast('Pick a date and type the event', 'error'); return; }
+      const cur = _v('mp-events').replace(/\s+$/, ''); _setVal('mp-events', (cur ? cur + '\n' : '') + d + ': ' + t); _setVal('mp-ev-t', '');
+    };
+    const _oam = window.openAddMarketPlan;
+    window.openAddMarketPlan = function () { _oam.apply(this, arguments); _setVal('mp-scope', MP.scope); _setVal('mp-end', ''); mpScopeChange(); };
+    const _oem = window.openEditMarketPlan;
+    window.openEditMarketPlan = function (id) {
+      _oem.apply(this, arguments); const p = DB.get('marketPlans').find(x => x.id === id); if (!p) return;
+      _setVal('mp-scope', p.scope || 'daily'); const sc = p.scope || 'daily', w = $('mp-end-wrap'); if (w) w.style.display = sc === 'daily' ? 'none' : ''; const ea = $('mp-evadd'); if (ea) ea.style.display = sc === 'daily' ? 'none' : '';
+      const l = $('mp-date-lbl'); if (l) l.textContent = sc === 'daily' ? 'Date *' : 'Start date *'; _setVal('mp-end', p.endDate || '');
+    };
+    window.saveMarketPlan = function () {
+      const date = _v('mp-date'); if (!date) { alert('Date is required'); return; }
+      const scope = _v('mp-scope') || 'daily'; let endDate = scope === 'daily' ? '' : (_v('mp-end') || span(scope, date)[1]);
+      if (endDate && endDate < date) { alert('End date must be on or after the start date'); return; }
+      const editId = _v('mp-edit-id'), g = i => $(i).value;
+      const data = { date, scope, endDate, bias: g('mp-bias'), notes: g('mp-notes').trim(), levels: g('mp-levels').trim(), bull: g('mp-bull').trim(), bear: g('mp-bear').trim(), neutral: g('mp-neutral').trim(), events: g('mp-events').trim(), maxtrades: parseInt(g('mp-maxtrades')) || null, actual: g('mp-actual').trim(), followed: g('mp-followed'), lessons: g('mp-lessons').trim(), pnl: parseFloat(g('mp-pnl')) || null, emotion: g('mp-emotion') };
+      if (editId) { DB.update('marketPlans', editId, data); showToast('Market plan updated!'); }
+      else { DB.push('marketPlans', { id: DB.id(), createdAt: new Date().toISOString(), ...data }); showToast('Market plan saved!'); }
+      if (MP.scope !== scope) { MP.scope = scope; LS.set('lifeos_mp_scope', scope); }
+      closeModal('marketPlanModal'); renderMarketPlans(); renderDashboard();
+    };
+    const _rmk = window.renderMarketPlans;
+    window.renderMarketPlans = function () {
+      mpBar();
+      const real = DB.get('marketPlans'), sel = $('mp-filter'), f = sel ? sel.value : 'all', sc = MP.scope, t = _today();
+      let view = real.filter(p => (p.scope || 'daily') === sc), restore = false;
+      if (sc !== 'daily') {
+        const w = f === 'today' ? [t, t] : f === 'week' ? [_addDays(t, -6), t] : f === 'month' ? [t.slice(0, 8) + '01', t.slice(0, 7) + '-31'] : null;
+        if (w) view = view.filter(p => overlap(p.date, p.endDate || p.date, w[0], w[1]));
+        view = view.slice().sort((a, b) => b.date.localeCompare(a.date)); if (f === 'last7') view = view.slice(0, 7);
+        view = view.map(p => Object.assign({}, p, { date: p.date + (p.endDate && p.endDate !== p.date ? ' → ' + p.endDate : '') + ' (' + sLabel(sc) + ')' }));
+        if (sel) { sel.value = 'all'; restore = true; }
+      }
+      try { withDB('marketPlans', view, () => _rmk.apply(this, arguments)); } finally { if (restore && sel) sel.value = f; }
+      const box = $('marketPlanList'); if (!box) return;
+      let ord = view.slice().sort((a, b) => b.date.localeCompare(a.date));
+      if (sc === 'daily') { const wS = _addDays(t, -7), mS = t.slice(0, 8) + '01'; if (f === 'today') ord = ord.filter(p => p.date === t); if (f === 'week') ord = ord.filter(p => p.date >= wS); if (f === 'month') ord = ord.filter(p => p.date >= mS); if (f === 'last7') ord = ord.slice(0, 7); }
+      const cards = [...box.children].filter(c => c.classList.contains('card'));
+      if (cards.length === ord.length) cards.forEach((c, i) => { const p = ord[i], day = p.date;
+        c.insertAdjacentHTML('beforeend', evBlock(p.events, (sc === 'daily' && MP.auto) ? autoEv(day) : [])); });
+    };
+    const _rdm = window.renderDashboardMarketPlan;
+    window.renderDashboardMarketPlan = function () {
+      withDB('marketPlans', DB.get('marketPlans').filter(p => (p.scope || 'daily') === 'daily'), () => _rdm.apply(this, arguments));
+      const box = $('todayMarketPlan'); if (!box || !MP.auto) return; const a = autoEv(_today());
+      if (a.length) box.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:10px;">${evBlock('', a).replace('class="ps-ev"', 'class="ps-ev" style="border:0;margin:0;padding:0"')}</div>`);
+    };
+
+    /* ============ 6) WATCHLIST: scopes + multi-timeframe ============ */
+    const WL = { scope: LS.get('lifeos_wl_scope', 'daily'), inc: LS.get('lifeos_wl_inc', '1') !== '0' };
+    if (!SCOPES.some(x => x[0] === WL.scope)) WL.scope = 'daily';
+    const wlRange = w => { const sc = w.scope || 'daily'; return [w.date, w.endDate || (sc === 'daily' ? w.date : span(sc, w.date)[1])]; };
+    function tfMap(list, d) { const m = {}; list.forEach(w => { const [s, e] = wlRange(w); if (s <= d && e >= d) (m[w.symbol] = m[w.symbol] || new Set()).add(w.scope || 'daily'); }); return m; }
+    function wlBar(real) {
+      const b = $('wlScopeBar'); if (!b) return;
+      const m = tfMap(real, _today()), all4 = Object.keys(m).filter(k => m[k].size === 4), three = Object.keys(m).filter(k => m[k].size === 3);
+      b.innerHTML = `<div class="ps-row">${pills(WL.scope, 'wlScope', SCOPES)}<label class="ps-chk"><input type="checkbox" ${WL.inc ? 'checked' : ''} onchange="wlInc(this.checked)">Daily list also shows this week / month / year stocks</label></div>` +
+        (all4.length || three.length ? `<div class="ps-ban">${all4.length ? `🔥 <b>In all 4 timeframes today:</b> ${all4.map(E).join(', ')}` : ''}${all4.length && three.length ? '<br>' : ''}${three.length ? `⭐ <b>In 3 timeframes:</b> ${three.map(E).join(', ')}` : ''}</div>` : '');
+    }
+    window.wlScope = k => { WL.scope = k; LS.set('lifeos_wl_scope', k); renderWatchlist(); };
+    window.wlInc = v => { WL.inc = !!v; LS.set('lifeos_wl_inc', v ? '1' : '0'); renderWatchlist(); };
+    const winOf = fd => { const t = _today(); return fd === 'today' ? [t, t] : fd === 'week' ? [_addDays(t, -6), t] : fd === 'month' ? [t.slice(0, 8) + '01', t.slice(0, 7) + '-31'] : fd === 'year' ? [t.slice(0, 4) + '-01-01', t.slice(0, 4) + '-12-31'] : null; };
+    const _rw = window.renderWatchlist;
+    window.renderWatchlist = function () {
+      const real = DB.get('watchlist'); wlBar(real);
+      const t = _today(), fd = _v('wl-f-date') || 'all', sc = WL.scope, win = winOf(fd), tm = tfMap(real, t), sortEl = $('wl-sort'), dateEl = $('wl-f-date');
+      const so = sortEl ? sortEl.value : 'new'; let view = real.filter(w => (w.scope || 'daily') === sc).map(w => Object.assign({}, w)), swapDate = false;
+      if (sc === 'daily' && WL.inc) {
+        real.filter(w => (w.scope || 'daily') !== 'daily').forEach(w => {
+          const [s, e] = wlRange(w); if (!(win ? overlap(s, e, win[0], win[1]) : (s <= t && e >= t))) return;
+          const lo = win ? (s > win[0] ? s : win[0]) : s, hi = win ? (e < win[1] ? e : win[1]) : e, ad = t < lo ? lo : t > hi ? hi : t;
+          if (view.some(x => x.symbol === w.symbol && x.date === ad)) return;
+          view.push(Object.assign({}, w, { date: ad, _from: w.scope, _s: s, _e: e }));
+        });
+      } else if (sc !== 'daily') {
+        if (win) view = view.filter(w => { const [s, e] = wlRange(w); return overlap(s, e, win[0], win[1]); });
+        swapDate = true;
+      }
+      view.forEach(w => { w._n = (tm[w.symbol] || new Set()).size; if (so === 'tf') w.createdAt = String(w._n) + (w.createdAt || ''); });
+      let restore = null;
+      if (swapDate && dateEl) { restore = dateEl.value; dateEl.value = 'all'; }
+      if (so === 'tf' && sortEl) sortEl.value = 'new';
+      try { withDB('watchlist', view, () => _rw.apply(this, arguments)); } finally { if (restore !== null && dateEl) dateEl.value = restore; if (so === 'tf' && sortEl) sortEl.value = 'tf'; }
+      const by = {}; view.forEach(w => by[w.id] = w);
+      document.querySelectorAll('#wlList .wl-card').forEach(c => {
+        const b = c.querySelector('button[onclick*="openEditWatch("]'); const id = b && (b.getAttribute('onclick').match(/'([^']+)'/) || [])[1]; const w = by[id]; if (!w) return;
+        const ttl = c.querySelector('.wl-title'); if (!ttl) return;
+        const set = tm[w.symbol] || new Set(), n = set.size;
+        if (w.scope && w.scope !== 'daily' && !w._from) { const mu = ttl.querySelector('.lx-muted'); if (mu) mu.textContent = rangeLbl(w.date, w.endDate || wlRange(w)[1]) + ' · ' + sLabel(w.scope); }
+        let h = `<span class="ps-tf ${n === 4 ? 'all' : ''}" title="Timeframes that include this stock today">${SCOPES.map(x => `<i class="${set.has(x[0]) ? 'on' : ''}">${x[1][0]}</i>`).join('')}</span>`;
+        if (n === 4) h += '<span class="ps-from" style="color:var(--yellow);font-weight:700;">🔥 all timeframes</span>';
+        if (w._from) h += `<span class="ps-from">↳ from ${sLabel(w._from)} list (${fShort(w._s)} – ${fShort(w._e)})</span>`;
+        ttl.insertAdjacentHTML('beforeend', h);
+      });
+    };
+    window.wlScopeChange = function () {
+      const sc = _v('wl-scope'), d = _v('wl-date') || _today(), w = $('wl-end-wrap'); if (w) w.style.display = sc === 'daily' ? 'none' : '';
+      const l = $('wl-date-lbl'); if (l) l.textContent = sc === 'daily' ? 'Date' : 'Start date';
+      if (sc === 'daily') _setVal('wl-end', ''); else { const [s, e] = span(sc, d); _setVal('wl-date', s); _setVal('wl-end', e); }
+    };
+    const _wr = window._wlReset;
+    window._wlReset = function (date) { _wr.apply(this, arguments); _setVal('wl-scope', WL.scope); if (WL.scope === 'daily') { _setVal('wl-end', ''); } else { const [s, e] = span(WL.scope, date || _today()); _setVal('wl-date', s); _setVal('wl-end', e); } const w = $('wl-end-wrap'); if (w) w.style.display = WL.scope === 'daily' ? 'none' : ''; const l = $('wl-date-lbl'); if (l) l.textContent = WL.scope === 'daily' ? 'Date' : 'Start date'; };
+    const _oew = window.openEditWatch;
+    window.openEditWatch = function (id) {
+      _oew.apply(this, arguments); const w = DB.get('watchlist').find(x => x.id === id); if (!w) return; const sc = w.scope || 'daily';
+      _setVal('wl-scope', sc); _setVal('wl-end', w.endDate || ''); const e = $('wl-end-wrap'); if (e) e.style.display = sc === 'daily' ? 'none' : ''; const l = $('wl-date-lbl'); if (l) l.textContent = sc === 'daily' ? 'Date' : 'Start date';
+    };
+    window.saveWatch = function (another) {
+      const sym = _v('wl-symbol').trim().toUpperCase().replace(/\s+/g, ' '); if (!sym) { alert('Please select or type a stock name.'); return; }
+      const scope = _v('wl-scope') || 'daily', date = _v('wl-date') || _today(), editId = _v('wl-edit-id'); let endDate = scope === 'daily' ? '' : (_v('wl-end') || span(scope, date)[1]);
+      if (endDate && endDate < date) { alert('End date must be on or after the start date'); return; }
+      if (DB.get('watchlist').some(w => w.symbol === sym && w.date === date && (w.scope || 'daily') === scope && w.id !== editId)) { alert(sym + ' is already in the ' + sLabel(scope).toLowerCase() + ' watchlist for ' + date + '.'); return; }
+      const data = { symbol: sym, date, scope, endDate, reason: _v('wl-reason').trim(), bias: Number(_v('wl-bias')) || 0, eve: _v('wl-eve').trim(), outcome: _v('wl-outcome'), move: _v('wl-move') };
+      if (editId) DB.update('watchlist', editId, data); else DB.push('watchlist', { id: DB.id(), createdAt: new Date().toISOString(), ...data });
+      if (WL.scope !== scope) { WL.scope = scope; LS.set('lifeos_wl_scope', scope); }
+      showToast(sym + (editId ? ' updated' : ' added to ' + sLabel(scope).toLowerCase() + ' watchlist'));
+      if (another && !editId) { _wlReset(date); clearDraft('wlModal'); const s = $('wl-symbol'); if (s) s.focus(); renderWatchlist(); return; }
+      closeModal('wlModal'); renderWatchlist();
+    };
+    window.wlQuickAdd = function () {
+      const sym = _v('wl-q-symbol').trim().toUpperCase().replace(/\s+/g, ' '); if (!sym) { showToast('Type or choose a stock first', 'error'); return; }
+      const sc = WL.scope, [date, endDate] = sc === 'daily' ? [_today(), ''] : span(sc, _today());
+      if (DB.get('watchlist').some(w => w.symbol === sym && w.date === date && (w.scope || 'daily') === sc)) { showToast(sym + ' is already on this ' + sLabel(sc).toLowerCase() + ' watchlist', 'error'); return; }
+      DB.push('watchlist', { id: DB.id(), createdAt: new Date().toISOString(), symbol: sym, date, scope: sc, endDate, reason: _v('wl-q-reason').trim(), bias: 0, eve: '', outcome: '', move: '' });
+      _setVal('wl-q-symbol', ''); _setVal('wl-q-reason', ''); showToast(sym + ' added — set its stars below'); renderWatchlist();
+    };
+
+    /* ============ 7) TRADE JOURNAL: Cumulative P&L + Drawdown at top ============ */
+    const TJ = { pl: 46, pr: 10, pt: 10, pb: 20, H: 150 };
+    function tjSvg(pts, kind, W) {
+      const { pl, pr, pt, pb, H } = TJ, cw = W - pl - pr, ch = H - pt - pb, ys = pts.map(p => p.v);
+      let mx = Math.max(0, ...ys), mn = Math.min(0, ...ys); if (mx === mn) { mx += 1; mn -= 1; }
+      const X = i => pl + (pts.length < 2 ? cw / 2 : i * cw / (pts.length - 1)), Y = v => pt + ch * (1 - (v - mn) / (mx - mn)), z = Y(0);
+      const fmt = v => { const a = Math.abs(v); return (v < 0 ? '-' : '') + (a >= 1e7 ? (a / 1e7).toFixed(1) + 'Cr' : a >= 1e5 ? (a / 1e5).toFixed(1) + 'L' : a >= 1e3 ? (a / 1e3).toFixed(1) + 'k' : a < 100 ? +a.toFixed(2) : Math.round(a)); };
+      const last = ys[ys.length - 1], col = kind === 'dd' ? 'var(--red)' : (last >= 0 ? 'var(--green)' : 'var(--red)');
+      const line = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(p.v).toFixed(1)).join(' ');
+      const area = line + ` L${X(pts.length - 1).toFixed(1)} ${z.toFixed(1)} L${X(0).toFixed(1)} ${z.toFixed(1)}Z`;
+      const dots = pts.length <= 60 ? pts.map((p, i) => `<circle cx="${X(i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="2.2" fill="${col}"/>`).join('') : '';
+      return `<div class="tj-wrap"><svg class="tj-svg" data-k="${kind}" data-mx="${mx}" data-mn="${mn}" data-w="${W}" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img">
+        ${[mx, 0, mn].filter((v, i, a) => a.indexOf(v) === i).map(v => `<line x1="${pl}" x2="${W - pr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="var(--border)" stroke-dasharray="${v === 0 ? '0' : '3 3'}"/><text x="${pl - 5}" y="${(Y(v) + 3).toFixed(1)}" text-anchor="end">${fmt(v)}</text>`).join('')}
+        <path d="${area}" fill="${col}" opacity=".13"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>${dots}
+        <text x="${pl}" y="${H - 5}">${pts[0].d}</text><text x="${W - pr}" y="${H - 5}" text-anchor="end">${pts[pts.length - 1].d}</text>
+        <line class="tj-vl" y1="${pt}" y2="${pt + ch}" stroke="var(--text3)" stroke-dasharray="3 3" style="display:none"/><circle class="tj-hd" r="4.5" fill="${col}" stroke="var(--bg2,#111)" stroke-width="2" style="display:none"/>
+        <rect class="tj-hit" x="${pl}" y="${pt}" width="${cw}" height="${ch}" fill="transparent"/></svg><div class="tj-tip" style="display:none"></div></div>`;
+    }
+    let tjRange = 'all';
+    const TJ_R = [['week', 'Weekly'], ['month', 'Monthly'], ['year', 'Yearly'], ['all', 'All']], TJ_DAYS = { week: 7, month: 30, year: 365 };
+    window.tjSetRange = r => { tjRange = r; tjCurves(); };
+    function tjHover(host, eq, dd, cur) {
+      const money = v => (v < 0 ? '-' : '') + cur + (Math.abs(v) < 100 ? Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : Math.abs(Math.round(v)).toLocaleString('en-IN'));
+      host.querySelectorAll('.tj-wrap').forEach(w => {
+        const svg = w.querySelector('svg'), tip = w.querySelector('.tj-tip'), vl = svg.querySelector('.tj-vl'), hd = svg.querySelector('.tj-hd');
+        const dd_ = svg.dataset.k === 'dd', pts = dd_ ? dd : eq, W = +svg.dataset.w, mx = +svg.dataset.mx, mn = +svg.dataset.mn;
+        const { pl, pr, pt, pb, H } = TJ, cw = W - pl - pr, ch = H - pt - pb;
+        const hide = () => { tip.style.display = vl.style.display = hd.style.display = 'none'; };
+        const move = ev => {
+          const r = svg.getBoundingClientRect(), k = W / r.width, x = (ev.clientX - r.left) * k;
+          let i = pts.length < 2 ? 0 : Math.round((x - pl) / cw * (pts.length - 1)); i = Math.max(0, Math.min(pts.length - 1, i));
+          const p = pts[i], px = pl + (pts.length < 2 ? cw / 2 : i * cw / (pts.length - 1)), py = pt + ch * (1 - (p.v - mn) / (mx - mn));
+          vl.setAttribute('x1', px); vl.setAttribute('x2', px); hd.setAttribute('cx', px); hd.setAttribute('cy', py);
+          vl.style.display = hd.style.display = '';
+          tip.innerHTML = `<div>📅 <b>${p.d}</b></div><div style="color:${dd_ ? 'var(--red)' : (p.v >= 0 ? 'var(--green)' : 'var(--red)')}">${dd_ ? 'Drawdown' : 'Cumulative'}: <b>${p.v > 0 && !dd_ ? '+' : ''}${money(p.v)}</b></div>${p.s ? `<div style="color:var(--text3)">${String(p.s).replace(/[<>&]/g, '')} · ${p.p >= 0 ? '+' : ''}${money(p.p)}</div>` : ''}`;
+          tip.style.display = 'block';
+          const wpx = r.width, left = Math.max(70, Math.min(wpx - 70, px / k)); tip.style.left = left + 'px';
+        };
+        const hit = svg.querySelector('.tj-hit');
+        hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move); hit.addEventListener('pointerleave', hide); hit.addEventListener('pointerup', ev => { if (ev.pointerType !== 'mouse') setTimeout(hide, 1800); });
+      });
+    }
+    function tjCurves() {
+      const host = $('tjCurves'); if (!host) return;
+      const cur = (typeof getProfile === 'function' && getProfile().currency) || '₹';
+      const all = getModeTrades(tjFilterMode).filter(x => x.result !== 'ongoing' && isFinite(parseFloat(x.pnl))).sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
+      let tr = all;
+      if (tjRange !== 'all') { const c = new Date(Date.now() - TJ_DAYS[tjRange] * 864e5); const cut = c.getFullYear() + '-' + String(c.getMonth() + 1).padStart(2, '0') + '-' + String(c.getDate()).padStart(2, '0'); tr = all.filter(x => (x.date || '') >= cut); }
+      const flt = `<div class="tj-flt" style="grid-column:1/-1"><span class="tj-flt-l">📈 Performance curves</span><div class="tj-flt-b">${TJ_R.map(([k, l]) => `<button class="btn ${tjRange === k ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="tjSetRange('${k}')">${l}</button>`).join('')}</div><span class="tj-flt-n">${tr.length} closed trade${tr.length === 1 ? '' : 's'}${tjRange === 'all' ? '' : ' · last ' + TJ_DAYS[tjRange] + ' days'}</span></div>`;
+      if (!tr.length) { host.innerHTML = flt + '<div class="card" style="grid-column:1/-1;text-align:center;color:var(--text3);font-size:12px;">No closed trades ' + (tjRange === 'all' ? 'yet. Cumulative P&amp;L and Drawdown appear once you log closed trades.' : 'in this period. Try a longer range.') + '</div>'; return; }
+      let cum = 0, peak = 0, mdd = 0; const eq = [{ d: 'start', v: 0 }], dd = [{ d: 'start', v: 0 }];
+      tr.forEach(x => { const pn = parseFloat(x.pnl); cum += pn; peak = Math.max(peak, cum); mdd = Math.max(mdd, peak - cum); const o = { d: x.date, s: x.symbol || '', p: pn }; eq.push({ ...o, v: Math.round(cum * 100) / 100 }); dd.push({ ...o, v: -Math.round((peak - cum) * 100) / 100 }); });
+      const hw = host.clientWidth || 0, cols = hw >= 640 ? 2 : 1, W = hw ? Math.max(280, Math.min(1200, Math.floor((hw - (cols - 1) * 14) / cols) - 28)) : 560;
+      const money = v => (v < 0 ? '-' : '') + cur + (Math.abs(v) < 100 ? Math.abs(v).toLocaleString('en-IN', { maximumFractionDigits: 2 }) : Math.abs(Math.round(v)).toLocaleString('en-IN'));
+      host.innerHTML = flt + `<div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-orange"></div>Cumulative P&amp;L Curve</div></div>
+        <div class="tj-chips"><span>Net <b style="color:${cum >= 0 ? 'var(--green)' : 'var(--red)'}">${money(cum)}</b></span><span>Peak <b>${money(peak)}</b></span><span>${tr.length} closed trades</span></div>${tjSvg(eq, 'eq', W)}</div>
+        <div class="card"><div class="card-header"><div class="card-title"><div class="dot dot-red"></div>Drawdown Chart</div></div>
+        <div class="tj-chips"><span>Max drawdown <b style="color:var(--red)">${money(-mdd)}</b></span><span>Now <b>${money(dd[dd.length - 1].v)}</b></span></div>${tjSvg(dd, 'dd', W)}</div>`;
+      tjHover(host, eq, dd, cur);
+    }
+    const _rtj = window.renderTradeJournal;
+    window.renderTradeJournal = function () { _rtj.apply(this, arguments); try { tjCurves(); } catch (e) { console.error(e); } };
+    let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const p = $('page-journal'); if (p && p.classList.contains('active')) try { tjCurves(); } catch (e) {} }, 200); });
+
+    /* ============ 8) BACKUP CHECK (Budget vs Actual, Today Notes, every tab, Google Sheet) ============ */
+    window.bkVerify = async function () {
+      const L = [], bad = [], ok = (m) => L.push('✅ ' + m), no = (m) => { bad.push(m); L.push('❌ ' + m); };
+      let d; try { d = syncCollect(); JSON.parse(JSON.stringify(d)); ok('Local data packs into valid JSON'); } catch (e) { no('Local data could not be packed: ' + e.message); show(); return; }
+      const nBud = Object.keys(d.moneyBudgets || {}).length, nPlan = Object.keys(d.moneyBudgetPlans || {}).length;
+      const plansNotes = (d.marketPlans || []).filter(p => (p.notes || '').trim()).length, evPlans = (d.marketPlans || []).filter(p => (p.scope || 'daily') !== 'daily').length;
+      L.push(`💸 Budget vs actual: ${nBud} budget entries, ${nPlan} budget plans, ${(d.money || []).length} transactions`);
+      L.push(`📝 Today Notes: ${plansNotes} of ${(d.marketPlans || []).length} market plans have notes (${evPlans} weekly/monthly/yearly plans)`);
+      L.push(`📋 Tasks ${d.tasks.length} (${d.tasks.filter(t => t.startDate || t.endDate).length} with dates) · 🔥 Habits ${d.habits.length} (${d.habits.filter(h => h.stars).length} with priority stars) · 🧠 Learning ${d.learnings.length} · ⭐ Watchlist ${d.watchlist.length} · 📓 Trades ${d.trades.length} · ✨ Quotes ${d.motivationQuotes.length} · 🧘 Rules ${d.reminders.length}`);
+      let remote = null;
+      if (typeof SYNC !== 'undefined' && SYNC.on()) {
+        try {
+          L.push('☁️ Uploading to Google Sheet…'); await syncPush();
+          const j = await syncCall('GET', { since: 0 }); remote = j.data;
+          if (!remote || remote._wiped) no('Sheet is empty after upload — check the Web App URL / deployment version');
+          else {
+            const lc = syncCollect(); let diff = 0;
+            SYNC_ARR.filter(k => k !== 'actlog').forEach(k => { const a = (lc[k] || []).length, b = Array.isArray(remote[k]) ? remote[k].length : -1; if (a !== b) { diff++; no(`Sheet has ${b < 0 ? 'no' : b} ${k}, this device has ${a}`); } });
+            ['moneyBudgets', 'moneyBudgetPlans'].forEach(k => { if (JSON.stringify(lc[k] || {}) !== JSON.stringify(remote[k] || {})) { diff++; no(k + ' (Budget vs actual) differs in the Sheet'); } });
+            const rn = (remote.marketPlans || []).filter(p => (p.notes || '').trim()).length; if (rn !== plansNotes) { diff++; no(`Today Notes: Sheet ${rn} vs device ${plansNotes}`); }
+            const rf = (k, f) => (remote[k] || []).filter(f).length;
+            if (rf('tasks', t => t.startDate || t.endDate) !== lc.tasks.filter(t => t.startDate || t.endDate).length || rf('habits', h => h.stars) !== lc.habits.filter(h => h.stars).length || rf('watchlist', w => w.scope && w.scope !== 'daily') !== lc.watchlist.filter(w => w.scope && w.scope !== 'daily').length) { diff++; no('New fields (task dates, habit priority, watchlist scopes) differ in the Sheet'); }
+            if (!diff) ok('Google Sheet matches this device: every tab, Budget vs actual and Today Notes' + (ENC.on() ? ' (end-to-end encrypted)' : ''));
+          }
+        } catch (e) { no('Sheet check failed: ' + e.message); }
+      } else L.push('☁️ Google Sheet sync is not linked on this device (Settings → Google Sheet). Use ⬇️ Export Backup for a JSON copy.');
+      show();
+      function show() {
+        let m = $('bkVerifyModal');
+        if (!m) { m = document.createElement('div'); m.className = 'modal-overlay'; m.id = 'bkVerifyModal'; m.innerHTML = '<div class="modal"><div class="modal-header"><div class="modal-title">✅ Backup check</div><button class="modal-close" onclick="closeModal(\'bkVerifyModal\')">✕</button></div><div class="modal-body"><div id="bkVerifyBody" style="font-size:13px;line-height:1.7;white-space:pre-wrap;"></div></div><div class="modal-footer"><button class="btn btn-ghost" onclick="openBackupModal();closeModal(\'bkVerifyModal\')">⬇️ Export JSON</button><button class="btn btn-primary" onclick="closeModal(\'bkVerifyModal\')">Close</button></div></div>'; document.body.appendChild(m); }
+        $('bkVerifyBody').textContent = (bad.length ? '⚠️ ' + bad.length + ' problem(s) found\n\n' : '🎉 All checks passed\n\n') + L.join('\n');
+        openModal('bkVerifyModal');
+      }
+    };
+
+    /* alerts, warnings and the dashboard ignore habits outside their dates and treat running plans as on time */
+    ['checkAlerts', 'renderHabitWarnings', 'renderDailyWarnings', 'renderDashboard'].forEach(name => {
+      const f = window[name]; if (typeof f !== 'function') return;
+      window[name] = function () {
+        const g = DB.get; DB.get = function (k) { const a = g.apply(DB, arguments); return k === 'habits' ? a.filter(x => hbState(x) === 'active') : k === 'tasks' ? tkClamped(a) : a; };
+        try { return f.apply(this, arguments); } finally { DB.get = g; }
+      };
+    });
+    /* first paint for pages already open */
+    try { motBar(); } catch (e) {}
+    ['page-daily', 'page-habits', 'page-learning', 'page-marketplan', 'page-watchlist', 'page-journal', 'page-motivation', 'page-psychology'].forEach(id => { const p = $(id); if (p && p.classList.contains('active')) { try { switchTab(id.slice(5)); } catch (e) {} } });
+  }
+})();
+</script>
+
 </body>
 </html>
