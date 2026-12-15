@@ -998,7 +998,7 @@
   .bv-lg i.a{background:var(--accent)}
   .bv-lg i.b{background:var(--text3);opacity:.5}
   .bv-lg i.s{background:var(--green)}
-  .bv-mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:14px}
+  .bv-mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:14px;width:100%}
   .bv-mc{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:7px 9px;cursor:pointer;text-align:left;font-family:inherit;color:var(--text);min-width:0}
   .bv-mc b{display:flex;justify-content:space-between;gap:4px;font-size:12px}
   .bv-mc small{display:block;font-size:10.5px;color:var(--text3);font-family:var(--mono);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4544,6 +4544,16 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <div id="moneyBudgetsList" class="bv-body"></div>
   </div>
 
+  <!-- Period Comparison -->
+  <div class="card bv-card" id="moneyCompareCard" style="margin-bottom:16px;">
+    <div class="bv-head" onclick="toggleCompareCard()" role="button" tabindex="0" onkeydown="if(event.key==='Enter')toggleCompareCard()">
+      <div class="card-title"><div class="dot dot-teal"></div>Period Comparison <span style="font-size:11px;font-weight:400;color:var(--text3);margin-left:6px;">(Current vs Previous)</span></div>
+      <div class="bv-head-r"><span class="bv-chev">▾</span></div>
+    </div>
+    <div id="moneyCompareSummary" style="font-size:12px;color:var(--text2);"></div>
+    <div id="moneyCompareBody" class="bv-body"></div>
+  </div>
+
   <!-- Category bar chart -->
   <div class="card" style="margin-bottom:16px;">
     <div class="card-header"><div class="card-title"><div class="dot dot-orange"></div>Spending by Category</div>
@@ -6206,6 +6216,40 @@ function budgetTrendData(c) {
 
 // ── SVG charts ──
 function bvPath(vals, X, Y) { let d = '', pen = false, last = null; vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1) + ' '; pen = true; last = i; }); return { d, last }; }
+function bvTipEl() {
+  let el = document.getElementById('bvTooltip');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'bvTooltip';
+    el.style.cssText = 'position:fixed;display:none;pointer-events:none;z-index:10001;background:var(--bg2,#111827);color:var(--text,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:11.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.4);white-space:nowrap;';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function bvTipShow(ev, html) {
+  const el = bvTipEl();
+  el.innerHTML = html;
+  el.style.display = 'block';
+  const r = el.getBoundingClientRect(), vw = window.innerWidth;
+  let x = ev.clientX + 12, y = ev.clientY - r.height - 10;
+  if (x + r.width > vw - 10) x = Math.max(10, ev.clientX - r.width - 12);
+  if (y < 10) y = ev.clientY + 14;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+}
+function bvTipHide() { const el = document.getElementById('bvTooltip'); if (el) el.style.display = 'none'; }
+function bvTrendMove(ev, svg) {
+  const pts = JSON.parse(svg.dataset.pts || '[]');
+  if (!pts.length) return;
+  const r = svg.getBoundingClientRect(), W = 340, L = 38, R = 10, cw = W - L - R;
+  const x = (ev.clientX - r.left) * (W / r.width);
+  let i = pts.length < 2 ? 0 : Math.round((x - L) / cw * (pts.length - 1));
+  i = Math.max(0, Math.min(pts.length - 1, i));
+  const p = pts[i], px = L + (pts.length < 2 ? cw / 2 : cw * i / (pts.length - 1));
+  const vl = svg.querySelector('.bv-vl');
+  if (vl) { vl.setAttribute('x1', px); vl.setAttribute('x2', px); vl.style.display = ''; }
+  bvTipShow(ev, `<b>${escHtml(p.l)}</b><br><span style="color:var(--accent)">Actual:</span> <b>${bvF(p.a)}</b><br><span style="color:var(--text3)">Budget:</span> <b>${bvF(p.b)}</b>`);
+}
 function bvLineSVG(o) {
   const W = 340, H = 170, L = 38, R = 10, T = 12, B = 24, cw = W - L - R, ch = H - T - B, ymax = o.ymax || 1;
   const X = i => L + (o.n <= 1 ? cw / 2 : cw * i / (o.n - 1)), Y = v => T + ch - ch * Math.min(v, ymax) / ymax;
@@ -6214,7 +6258,8 @@ function bvLineSVG(o) {
   const step = Math.ceil(o.n / 7);
   for (let i = 0; i < o.n; i++) if (i % step === 0) xl += `<text class="bvt" x="${X(i)}" y="${H - 8}" text-anchor="middle">${escHtml(o.lab[i] || '')}</text>`;
   const paths = o.series.map(s => { const p = bvPath(s.v, X, Y); return `<path class="bvl ${s.cls}" d="${p.d}"/>` + (s.dot && p.last != null ? `<circle class="ad" cx="${X(p.last)}" cy="${Y(s.v[p.last])}" r="3"/>` : ''); }).join('');
-  return `<svg class="bv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending trend">${g}${xl}${paths}</svg>`;
+  const pts = Array.from({ length: o.n }, (_, i) => ({ l: o.lab[i] || String(i + 1), b: o.series[0]?.v[i] ?? 0, a: o.series[1]?.v[i] ?? 0 }));
+  return `<svg class="bv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spending trend" data-pts='${escHtml(JSON.stringify(pts))}' onmousemove="bvTrendMove(event,this)" onmouseleave="this.querySelector('.bv-vl').style.display='none';bvTipHide()">${g}${xl}${paths}<line class="bv-vl" y1="${T}" y2="${T + ch}" stroke="var(--text3)" stroke-dasharray="3 3" style="display:none"/><rect x="${L}" y="${T}" width="${cw}" height="${ch}" fill="transparent" style="cursor:crosshair"/></svg>`;
 }
 function bvSparkSVG(td) {
   if (td.n < 2) return '';
@@ -6228,10 +6273,13 @@ function bvBars12SVG(m) {
   let g = '';
   for (let k = 0; k <= 3; k++) { const v = ymax * k / 3, y = Y(v); g += `<line class="bvg" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="bvt" x="${L - 4}" y="${y + 3}" text-anchor="end">${bvFmtC(v)}</text>`; }
   const bars = m.map(x => {
-    const x0 = L + slot * x.i + slot * .1, pc = x.tb ? x.ts / x.tb * 100 : 0, col = x.tb ? bvCol(pc) : 'var(--accent)';
-    return (x.tb ? `<rect class="bvbb" x="${x0}" y="${Y(x.tb)}" width="${bw}" height="${T + ch - Y(x.tb)}" rx="2"/>` : '') +
+    const x0 = L + slot * x.i + slot * .14, pc = x.tb ? Math.round(x.ts / x.tb * 100) : 0, col = x.tb ? bvCol(pc) : 'var(--accent)';
+    const tip = `<b>${BV_MON[x.i]}</b><br>Spent: <b>${bvF(x.ts)}</b><br>Budget: <b>${bvF(x.tb)}</b>${x.tb ? `<br>Used: <b>${pc}%</b>` : ''}`;
+    return `<g style="cursor:pointer" onmousemove="bvTipShow(event,'${escHtml(tip)}')" onmouseleave="bvTipHide()">` +
+      (x.tb ? `<rect class="bvbb" x="${x0}" y="${Y(x.tb)}" width="${bw}" height="${T + ch - Y(x.tb)}" rx="2"/>` : '') +
       (x.ts ? `<rect x="${x0 + bw + 1}" y="${Y(x.ts)}" width="${bw}" height="${T + ch - Y(x.ts)}" rx="2" style="fill:${col}"/>` : '') +
-      `<text class="bvt" x="${x0 + bw}" y="${H - 8}" text-anchor="middle">${'JFMAMJJASOND'[x.i]}</text>`;
+      `<rect x="${L + slot * x.i}" y="${T}" width="${slot}" height="${ch + 16}" fill="transparent"/>` +
+      `<text class="bvt" x="${L + slot * x.i + slot / 2}" y="${H - 8}" text-anchor="middle">${'JFMAMJJASOND'[x.i]}</text></g>`;
   }).join('');
   return `<svg class="bv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="12 month budget vs spent">${g}${bars}</svg>`;
 }
@@ -6240,10 +6288,13 @@ function bvBarsCatSVG(c) {
   const mx = Math.max(1, ...c.rows.map(r => Math.max(r.limit, r.spent))), sc = (W - L - R) / mx;
   const body = c.rows.map((r, i) => {
     const y = i * rh + 4, lab = budgetLabel(r.key), sh = lab.length > 11 ? lab.slice(0, 10) + '…' : lab;
-    return `<text class="bvt" style="font-size:10px" x="${L - 6}" y="${y + 16}" text-anchor="end">${escHtml(sh)}</text>` +
+    const tip = `<b>${escHtml(lab)}</b><br>Spent: <b>${bvF(r.spent)}</b><br>Budget: <b>${bvF(r.limit)}</b><br>Used: <b>${r.pct}%</b>`;
+    return `<g style="cursor:pointer" onmousemove="bvTipShow(event,'${escHtml(tip)}')" onmouseleave="bvTipHide()">` +
+      `<text class="bvt" style="font-size:10px" x="${L - 6}" y="${y + 16}" text-anchor="end">${escHtml(sh)}</text>` +
       `<rect class="bvbb" x="${L}" y="${y + 3}" width="${Math.max(1, r.limit * sc)}" height="8" rx="2"/>` +
       `<rect x="${L}" y="${y + 14}" width="${Math.max(r.spent > 0 ? 2 : 0, r.spent * sc)}" height="8" rx="2" style="fill:${bvCol(r.pct)}"/>` +
-      `<text class="bvt" x="${L + Math.max(r.limit, r.spent) * sc + 5}" y="${y + 21}">${r.pct}%</text>`;
+      `<text class="bvt" x="${L + Math.max(r.limit, r.spent) * sc + 5}" y="${y + 21}">${r.pct}%</text>` +
+      `<rect x="0" y="${y}" width="${W}" height="${rh}" fill="transparent"/></g>`;
   }).join('');
   return `<svg class="bv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Budget vs spent by category">${body}</svg>`;
 }
@@ -6612,6 +6663,101 @@ function renderMoney() {
   
   renderCategoryBudgets();
   renderMoneyCategoryBreakdown();
+  if (typeof renderMoneyCompare === 'function') renderMoneyCompare();
+}
+
+let mcPeriod = 'month', mcType = 'expense';
+function setMCPeriod(p) { mcPeriod = p; renderMoneyCompare(); }
+function setMCType(t) { mcType = t; renderMoneyCompare(); }
+function toggleCompareCard() {
+  const c = document.getElementById('moneyCompareCard');
+  if (c) c.classList.toggle('open');
+}
+function renderMoneyCompare() {
+  const sumEl = document.getElementById('moneyCompareSummary'), bodyEl = document.getElementById('moneyCompareBody');
+  if (!sumEl || !bodyEl) return;
+  const tx = DB.get('money') || [], cur = (typeof getProfile === 'function' && getProfile().currency) || '₹';
+  const fmt = v => cur + Math.abs(Math.round(v)).toLocaleString('en-IN');
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const now = new Date(), td = iso(now);
+  const ydD = new Date(now); ydD.setDate(now.getDate() - 1); const yd = iso(ydD);
+  const wCurS = new Date(now); wCurS.setDate(now.getDate() - 6);
+  const wPrvS = new Date(now); wPrvS.setDate(now.getDate() - 13);
+  const wPrvE = new Date(now); wPrvE.setDate(now.getDate() - 7);
+  const mCur = td.slice(0, 7);
+  const mPrvD = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const mPrv = mPrvD.getFullYear() + '-' + String(mPrvD.getMonth() + 1).padStart(2, '0');
+  const yCur = String(now.getFullYear()), yPrv = String(now.getFullYear() - 1);
+
+  const sumRange = (fn) => {
+    let sp = 0, inc = 0, cats = {}, incCats = {};
+    tx.forEach(t => {
+      if (fn(t.date || '')) {
+        const amt = Number(t.amount) || 0, k = t.category || 'Other';
+        if (t.type === 'expense') { sp += amt; cats[k] = (cats[k] || 0) + amt; }
+        else if (t.type === 'income') { inc += amt; incCats[k] = (incCats[k] || 0) + amt; }
+      }
+    });
+    return { sp, inc, cats, incCats };
+  };
+  const periods = [
+    { id: 'day', lbl: '📅 Day', sub: 'Today vs Yesterday', cur: sumRange(d => d === td), prv: sumRange(d => d === yd) },
+    { id: 'week', lbl: '📆 Week', sub: 'Last 7d vs Prev 7d', cur: sumRange(d => d >= iso(wCurS) && d <= td), prv: sumRange(d => d >= iso(wPrvS) && d <= iso(wPrvE)) },
+    { id: 'month', lbl: '🗓 Month', sub: 'This Month vs Last Month', cur: sumRange(d => d.slice(0, 7) === mCur), prv: sumRange(d => d.slice(0, 7) === mPrv) },
+    { id: 'year', lbl: '📊 Year', sub: `${yCur} vs ${yPrv}`, cur: sumRange(d => d.slice(0, 4) === yCur), prv: sumRange(d => d.slice(0, 4) === yPrv) }
+  ];
+  const diffBadge = (c, p, upGood = false) => {
+    if (!p && !c) return '<span style="color:var(--text3);">—</span>';
+    if (!p) return `<span style="color:${upGood ? 'var(--green)' : 'var(--red)'};">New</span>`;
+    const pct = Math.round((c - p) / p * 100);
+    const col = upGood ? (pct >= 0 ? 'var(--green)' : 'var(--red)') : (pct <= 0 ? 'var(--green)' : 'var(--red)');
+    return `<span style="color:${col};font-weight:700;">${pct > 0 ? '+' : ''}${pct}%</span>`;
+  };
+  sumEl.innerHTML = periods.map(p => `<span style="margin-right:12px;"><b>${p.lbl.split(' ')[1]}:</b> ${fmt(p.cur.sp)} vs ${fmt(p.prv.sp)} (${diffBadge(p.cur.sp, p.prv.sp)})</span>`).join('');
+  const active = periods.find(p => p.id === mcPeriod) || periods[2];
+  const curMap = mcType === 'income' ? active.cur.incCats : active.cur.cats;
+  const prvMap = mcType === 'income' ? active.prv.incCats : active.prv.cats;
+  const allCats = [...new Set([...Object.keys(curMap), ...Object.keys(prvMap)])]
+    .map(k => ({ k, c: curMap[k] || 0, p: prvMap[k] || 0 }))
+    .sort((a, b) => Math.max(b.c, b.p) - Math.max(a.c, a.p));
+  const maxCat = Math.max(1, ...allCats.map(x => Math.max(x.c, x.p)));
+
+  const mcCatSVG = () => {
+    if (!allCats.length) return '<div style="font-size:12px;color:var(--text3);text-align:center;padding:10px;">No expenses in this period.</div>';
+    const W = 340, L = 78, R = 52, rh = 32, H = allCats.length * rh + 6, sc = (W - L - R) / maxCat;
+    const body = allCats.map((x, i) => {
+      const y = i * rh + 4, sh = x.k.length > 11 ? x.k.slice(0, 10) + '…' : x.k;
+      const pctTxt = !x.p ? (x.c ? 'New' : '0%') : ((x.c >= x.p ? '+' : '') + Math.round((x.c - x.p) / x.p * 100) + '%');
+      const col = !x.p ? 'var(--accent)' : (mcType === 'income' ? (x.c >= x.p ? 'var(--green)' : 'var(--red)') : (x.c <= x.p ? 'var(--green)' : 'var(--red)'));
+      const tip = `<b>${escHtml(x.k)}</b><br>Current: <b>${fmt(x.c)}</b><br>Previous: <b>${fmt(x.p)}</b><br>Change: <b>${pctTxt}</b>`;
+      return `<g style="cursor:pointer" onmousemove="bvTipShow(event,'${escHtml(tip)}')" onmouseleave="bvTipHide()">` +
+        `<text class="bvt" style="font-size:10px" x="${L - 6}" y="${y + 16}" text-anchor="end">${escHtml(sh)}</text>` +
+        `<rect class="bvbb" x="${L}" y="${y + 3}" width="${Math.max(x.p > 0 ? 2 : 0, x.p * sc)}" height="8" rx="2"/>` +
+        `<rect x="${L}" y="${y + 14}" width="${Math.max(x.c > 0 ? 2 : 0, x.c * sc)}" height="8" rx="2" style="fill:${col}"/>` +
+        `<text class="bvt" x="${L + Math.max(x.p, x.c) * sc + 5}" y="${y + 21}">${pctTxt}</text>` +
+        `<rect x="0" y="${y}" width="${W}" height="${rh}" fill="transparent"/></g>`;
+    }).join('');
+    return `<div class="bv-chart"><svg class="bv-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Category comparison">${body}</svg></div><div class="bv-lg"><span><i class="b"></i>Previous</span><span><i class="s"></i>Current (${mcType === 'income' ? 'green = higher, red = lower' : 'green = lower, red = higher'})</span></div>`;
+  };
+
+  bodyEl.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-top:10px;">` +
+    periods.map(p => `<div onclick="setMCPeriod('${p.id}')" style="cursor:pointer;background:var(--bg3);border:1px solid ${p.id === mcPeriod ? 'var(--accent)' : 'var(--border)'};border-radius:10px;padding:10px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><b>${p.lbl}</b>${diffBadge(p.cur.sp, p.prv.sp)}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">${p.sub}</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span style="color:var(--text2);">Current</span><b style="font-family:var(--mono);">${fmt(p.cur.sp)}</b></div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span style="color:var(--text3);">Previous</span><span style="font-family:var(--mono);">${fmt(p.prv.sp)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;border-top:1px solid var(--border);padding-top:4px;margin-top:4px;"><span style="color:var(--text3);">Income (Cur/Prev)</span><span style="font-family:var(--mono);color:var(--green);">${fmt(p.cur.inc)} / ${fmt(p.prv.inc)} ${diffBadge(p.cur.inc, p.prv.inc, true)}</span></div>
+    </div>`).join('') + `</div>
+    <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+        <span style="font-size:12.5px;font-weight:700;">Category-wise Comparison · ${active.sub}</span>
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="btn ${mcType === 'expense' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setMCType('expense')">💸 Expenses</button>
+          <button type="button" class="btn ${mcType === 'income' ? 'btn-primary' : 'btn-ghost'} btn-sm" onclick="setMCType('income')">💰 Income</button>
+        </div>
+      </div>
+      ${mcCatSVG()}
+    </div>`;
 }
 
 function renderMoneyCategoryBreakdown() {
