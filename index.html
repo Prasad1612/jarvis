@@ -5306,8 +5306,9 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
       <input type="hidden" id="mp-edit-id">
       <div class="grid-2">
         <div class="form-group"><label class="form-label">Date *</label><input class="form-input" id="mp-date" type="date"></div>
-        <div class="form-group"><label class="form-label">Market Bias</label><select class="form-select" id="mp-bias"><option value="bullish">📈 Bullish</option><option value="bearish">📉 Bearish</option><option value="neutral">➖ Neutral / Sideways</option></select></div>
+        <div class="form-group"><label class="form-label">Market Bias</label><select class="form-select" id="mp-bias"><option value="bullish">📈 Bullish</option><option value="bearish">📉 Bearish</option><option value="neutral">➖ Neutral / Sideways</option><option value="unknown">❓ Don't Know</option></select></div>
       </div>
+      <div class="form-group"><label class="form-label">Today Notes</label><textarea class="form-textarea" id="mp-notes" style="min-height:64px;" placeholder="e.g. Gap-up expected, avoid first 15 min, wait for confirmation…"></textarea></div>
       <div class="form-group"><label class="form-label">Key Levels (Support / Resistance / Pivots)</label><textarea class="form-textarea" id="mp-levels" placeholder="e.g. NIFTY: Support 22,500 / Resistance 22,900 / Pivot 22,700…"></textarea></div>
 
       <div style="font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.8px;margin:12px 0 8px;">IF-THEN Scenario Planning</div>
@@ -6761,7 +6762,7 @@ function loadTrendRules() {
   if (document.getElementById('trend-rules-sideways')) document.getElementById('trend-rules-sideways').value = rules.sideways || '';
 }
 function openAddMarketPlan() {
-  ['mp-levels', 'mp-bull', 'mp-bear', 'mp-neutral', 'mp-events', 'mp-maxtrades', 'mp-actual', 'mp-lessons', 'mp-pnl'].forEach(id => {
+  ['mp-notes', 'mp-levels', 'mp-bull', 'mp-bear', 'mp-neutral', 'mp-events', 'mp-maxtrades', 'mp-actual', 'mp-lessons', 'mp-pnl'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -6780,6 +6781,7 @@ function openEditMarketPlan(id) {
   document.getElementById('mp-edit-id').value = id;
   document.getElementById('mp-date').value = p.date || '';
   document.getElementById('mp-bias').value = p.bias || 'bullish';
+  document.getElementById('mp-notes').value = p.notes || '';
   document.getElementById('mp-levels').value = p.levels || '';
   document.getElementById('mp-bull').value = p.bull || '';
   document.getElementById('mp-bear').value = p.bear || '';
@@ -6801,6 +6803,7 @@ function saveMarketPlan() {
   const data = {
     date,
     bias: document.getElementById('mp-bias').value,
+    notes: document.getElementById('mp-notes').value.trim(),
     levels: document.getElementById('mp-levels').value.trim(),
     bull: document.getElementById('mp-bull').value.trim(),
     bear: document.getElementById('mp-bear').value.trim(),
@@ -6849,13 +6852,14 @@ function renderMarketPlans() {
     container.innerHTML = '<div class="empty-state"><div class="empty-icon">🗺️</div><p>No market plans logged yet.</p></div>';
     return;
   }
-  const biasLabels = { bullish: '📈 Bullish', bearish: '📉 Bearish', neutral: '➖ Neutral / Sideways' };
+  const biasLabels = { bullish: '📈 Bullish', bearish: '📉 Bearish', neutral: '➖ Neutral / Sideways', unknown: '❓ Don\'t Know' };
   const followedLabels = { yes: '✅ Yes', partial: '⚠️ Partially', no: '❌ No' };
   container.innerHTML = filtered.map(p => `
-    <div class="card" style="margin-bottom:12px; border-left: 4px solid ${p.bias === 'bullish' ? 'var(--green)' : p.bias === 'bearish' ? 'var(--red)' : 'var(--yellow)'};">
+    <div class="card" style="margin-bottom:12px; border-left: 4px solid ${p.bias === 'bullish' ? 'var(--green)' : p.bias === 'bearish' ? 'var(--red)' : p.bias === 'unknown' ? 'var(--text3)' : 'var(--yellow)'};">
       <div class="mp-head" style="display:flex; justify-content:space-between; align-items:flex-start;">
         <div class="mp-title">
           <div style="font-weight:700; font-size:15px; color:var(--text);">${p.date} — ${biasLabels[p.bias]}</div>
+          ${p.notes ? `<div style="font-size:12px; color:var(--text2); margin-top:6px; white-space:pre-wrap;"><b>📝 Today Notes:</b> ${escHtml(p.notes)}</div>` : ''}
           ${p.levels ? `<div style="font-size:12px; color:var(--text2); margin-top:6px;"><b>Levels:</b> ${escHtml(p.levels)}</div>` : ''}
         </div>
         <div class="mp-acts" style="display:flex; gap:6px;">
@@ -6900,15 +6904,16 @@ function renderDashboardMarketPlan() {
     `;
     return;
   }
-  const biasColors = { bullish: 'var(--green)', bearish: 'var(--red)', neutral: 'var(--yellow)' };
-  const biasLabels = { bullish: 'Bullish Bias 📈', bearish: 'Bearish Bias 📉', neutral: 'Sideways Bias ➖' };
-  const relevantRules = p.bias === 'bullish' ? trendRules.bullish : p.bias === 'bearish' ? trendRules.bearish : trendRules.sideways;
+  const biasColors = { bullish: 'var(--green)', bearish: 'var(--red)', neutral: 'var(--yellow)', unknown: 'var(--text3)' };
+  const biasLabels = { bullish: 'Bullish Bias 📈', bearish: 'Bearish Bias 📉', neutral: 'Sideways Bias ➖', unknown: 'Bias: Don\'t Know ❓' };
+  const relevantRules = p.bias === 'bullish' ? trendRules.bullish : p.bias === 'bearish' ? trendRules.bearish : p.bias === 'unknown' ? '' : trendRules.sideways;
   container.innerHTML = `
     <div class="card" style="border-left: 4px solid ${biasColors[p.bias]};">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <span style="font-weight:700; font-size:14px; color:${biasColors[p.bias]};">🗺️ Today's Market Plan: ${biasLabels[p.bias]}</span>
         <button class="btn btn-ghost btn-sm" onclick="switchTab('marketplan'); openEditMarketPlan('${p.id}');">✏️ Edit</button>
       </div>
+      ${p.notes ? `<div style="font-size:12px; color:var(--text2); margin-bottom:8px; white-space:pre-wrap;"><b>📝 Today Notes:</b> ${escHtml(p.notes)}</div>` : ''}
       <div style="font-size:12px; color:var(--text2); margin-bottom:10px;">
         <b>Key Levels:</b> ${escHtml(p.levels || 'No levels defined')}
       </div>
