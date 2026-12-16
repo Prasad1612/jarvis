@@ -2527,6 +2527,8 @@ body:not(.ll-plain) #llAi .st.k-mcp{box-shadow:inset 3px 0 0 #14b8a6}body:not(.l
 body:not(.ll-plain) #llAi .st.k-ai{box-shadow:inset 3px 0 0 #a78bfa}body:not(.ll-plain) #llAi .st.k-ai .sh b{color:#c4b5fd}body:not(.ll-plain) #llAi .st.k-ai .sh b::before{content:'🤖 AI CHAT';background:#a78bfa}
 body:not(.ll-plain) #llAi .st.k-sample{box-shadow:inset 3px 0 0 #f59e0b}body:not(.ll-plain) #llAi .st.k-sample .sh b{color:#fbbf24}body:not(.ll-plain) #llAi .st.k-sample .sh b::before{content:'📄 SAMPLE JSON';background:#f59e0b}
 body:not(.ll-plain) #llAi .st.k-sys{box-shadow:inset 3px 0 0 #38bdf8}body:not(.ll-plain) #llAi .st.k-sys .sh b{color:#7dd3fc}body:not(.ll-plain) #llAi .st.k-sys .sh b::before{content:'⚙️ SYSTEM';background:#38bdf8}
+body:not(.ll-plain) #llAi .st.k-agent{box-shadow:inset 3px 0 0 #fb7185}body:not(.ll-plain) #llAi .st.k-agent .sh b{color:#fda4af}body:not(.ll-plain) #llAi .st.k-agent .sh b::before{content:'🕸 AGENT MSG';background:#fb7185}
+body:not(.ll-plain) #llAi .st.k-chk{box-shadow:inset 3px 0 0 #facc15}body:not(.ll-plain) #llAi .st.k-chk .sh b{color:#fde047}body:not(.ll-plain) #llAi .st.k-chk .sh b::before{content:'🔁 CHECK';background:#facc15}
 body:not(.ll-plain) #llAi .llai-plan .r.s-you em{color:#4ade80;font-weight:600}
 body:not(.ll-plain) #llAi .llai-plan .r.s-ai em{color:#c4b5fd;font-weight:600}
 body:not(.ll-plain) #llAi .llai-plan .r.s-sys em{color:#38bdf8;font-weight:600}
@@ -2978,6 +2980,58 @@ html body #set-notify .nt-grid .nt-duo{border-top:0}
 @media (max-width:640px){.mc-sum-grid{grid-template-columns:repeat(2,minmax(0,1fr));font-size:11px}}
 </style>
 
+<style id="llx-style">
+/* skills: one row of buttons, icon-only on phones */
+.llai-sk .row .bt{display:flex;flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.llai-sk .row .bt::-webkit-scrollbar{display:none}
+.llai-sk .row .bt button{flex:0 0 auto;white-space:nowrap;padding:3px 8px;font-size:10.5px;display:inline-flex;align-items:center;gap:3px}
+.llai-sk .row .bt button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+@media (max-width:520px){.llai-sk .row .bt button .l{display:none}.llai-sk .row .bt button{padding:5px 11px;font-size:14px}}
+.llai-skused{font-size:10.5px;color:var(--text3);margin-top:4px}
+/* 👍 / 👎 always visible */
+.llai-fb{display:flex!important;align-items:center;gap:6px;margin-top:6px}.llai-fb small{font-size:10.5px;color:var(--text3)}
+.llai-fb button{padding:2px 10px!important;font-size:14px!important}.llai-fb button.chosen{border-color:var(--accent);background:var(--bg2);opacity:1!important}
+body.ll-talk #llAiMcpBtn{opacity:.4}
+/* MCP servers panel */
+.llai-mcp .mtabs2 button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.llai-mcp .msrv.open{border-color:var(--accent)}
+.llai-mcp .msf{display:flex;flex-direction:column;gap:5px;border:1px dashed var(--border);border-radius:10px;padding:8px;margin:6px 0}
+.llai-mcp .msf input,.llai-mcp .msf textarea,.llai-mcp .msf select{width:100%;box-sizing:border-box;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:12px}
+.llai-mcp .msf button,.llai-mcp .msadd,.llai-mcp .mbt button{font-size:11px;padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer}
+.llai-mcp .msl{display:flex;flex-direction:column;gap:2px}.llai-mcp .msl small,.llai-mcp .msf small{color:var(--text3)}
+/* Market / Sector / Stock details */
+.mdx-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.mdx-q{flex:1 1 160px;min-width:0;padding:7px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font:inherit;font-size:13px}
+.mdx-bar select{max-width:100%;padding:6px 8px;border-radius:10px;border:1px solid var(--border);background:var(--bg2);color:var(--text);font-size:12px}
+.mdx-chips{display:flex;gap:4px;flex-wrap:wrap}
+.mdx-chips button,.mdx-mini{padding:5px 10px;border-radius:999px;border:1px solid var(--border);background:var(--bg3);color:var(--text2);font-size:12px;cursor:pointer}
+.mdx-chips button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.mdx-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.mdx-cols{grid-template-columns:1fr}}
+.mdx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.mdx-ch{font-weight:700;font-size:13px;margin:10px 0 6px}.mdx-ch.pos{color:var(--green)}.mdx-ch.neg{color:var(--red)}.mdx-ch.neu{color:var(--text2)}
+.mdx-card{background:var(--bg2);border:1px solid var(--border);border-left:4px solid var(--text3);border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.mdx-card.pos{border-left-color:var(--green)}.mdx-card.neg{border-left-color:var(--red)}
+.mdx-ct{display:flex;justify-content:space-between;gap:8px;cursor:pointer;font-size:13.5px}.mdx-star{color:var(--yellow);font-size:10px;white-space:nowrap}
+.mdx-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--text3);margin-top:3px}.mdx-meta a{color:var(--accent)}
+.mdx-det{display:none;margin-top:7px;border-top:1px dashed var(--border);padding-top:7px}.mdx-card.open .mdx-det{display:block}
+.mdx-r{font-size:12.5px;margin:4px 0;line-height:1.4}.mdx-r b{display:block;font-size:11px;color:var(--text3);font-weight:600}
+.mdx-bt{display:flex;gap:6px;margin-top:6px}.mdx-bt button{padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:var(--bg3);color:var(--text);font-size:11px;cursor:pointer}
+.mdx-none,.mdx-empty{color:var(--text3);font-size:12.5px;padding:10px;text-align:center}.mdx-empty{padding:30px 10px;line-height:1.7}
+.mdx-grp{border:1px solid var(--border);border-radius:12px;padding:8px 10px;margin-bottom:10px;background:var(--bg)}.mdx-grp>summary{cursor:pointer;font-weight:700;font-size:14px}.mdx-grp>summary small{color:var(--text3);font-weight:400;margin-left:6px}
+.mdx-cat{font-size:12px;font-weight:700;color:var(--teal);margin:10px 0 5px;text-transform:uppercase;letter-spacing:.4px}
+.mdx-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10050;display:flex;align-items:center;justify-content:center;padding:12px}
+.mdx-pn{background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:14px;width:min(560px,100%);max-height:90vh;display:flex;flex-direction:column}
+.mdx-mh,.mdx-mf{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px}.mdx-mh{border-bottom:1px solid var(--border)}.mdx-mf{border-top:1px solid var(--border);justify-content:flex-end}
+.mdx-mh button{background:none;border:0;color:var(--text);font-size:16px;cursor:pointer}
+.mdx-mb{padding:10px 14px;overflow-y:auto}.mdx-l{display:block;font-size:11px;color:var(--text3);margin:8px 0 3px}
+.mdx-mb input,.mdx-mb textarea,.mdx-mb select{width:100%;box-sizing:border-box;padding:7px 9px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font:inherit;font-size:13px}
+.mdx-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mdx-note{display:block;color:var(--text3);margin-bottom:6px}
+.mdx-st{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--border)}.mdx-st small{display:block;color:var(--text3);font-size:11px}
+.mdx-q2{font-size:16px;font-weight:700;margin-bottom:8px}
+.llai-sk .agtabs{display:flex;flex-wrap:wrap;gap:3px 10px;max-height:110px;overflow-y:auto;margin:3px 0;font-size:11.5px}.llai-sk .agtabs label{white-space:nowrap}.llai-sk .agtabs input{width:auto;margin:0 3px 0 0}.llai-sk .row.sel{border-color:var(--accent)}
+body.ll-mchat-min .llai-mchat{display:none!important}
+</style>
 </head>
 <body>
 
@@ -4776,6 +4830,18 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
   <div class="lx-row" id="mkTags" style="margin-bottom:6px;"></div>
   <div id="mkList"></div>
 </div>
+<div class="page" id="page-mktdetails">
+  <div class="mkt-subnav"></div>
+  <div id="md-mktdetails"></div>
+</div>
+<div class="page" id="page-sectordetails">
+  <div class="mkt-subnav"></div>
+  <div id="md-sectordetails"></div>
+</div>
+<div class="page" id="page-stockdetails">
+  <div class="mkt-subnav"></div>
+  <div id="md-stockdetails"></div>
+</div>
 
 </div><!-- end .main -->
 
@@ -5435,7 +5501,7 @@ const DB = {
   get(key) { try { return JSON.parse(localStorage.getItem('lifeos2_' + key)) || []; } catch { return []; } },
   getObj(key, def={}) { try { return JSON.parse(localStorage.getItem('lifeos2_' + key)) || def; } catch { return def; } },
   set(key, val) { if (DB.META.has(key) && Array.isArray(val)) { try { DB.stamp(key, val); } catch (e) { console.error('meta', e); } } localStorage.setItem('lifeos2_' + key, JSON.stringify(val)); },
-  META: new Set(['checklists', 'marketPlans', 'watchlist', 'tradeStyles', 'strategies', 'trades', 'mktKnowledge']),
+  META: new Set(['checklists', 'marketPlans', 'watchlist', 'tradeStyles', 'strategies', 'trades', 'mktKnowledge', 'mktDetails']),
   // created / last-modified / edit-count details for the Market sub-tabs (stored as item._m = {c, u, n, h})
   born(o) { if (o.createdAt) { const t = Date.parse(o.createdAt); if (t) return new Date(t).toISOString(); } const t = parseInt(String(o.id || '').slice(0, 8), 36); return t > 1.4e12 && t < 4e12 ? new Date(t).toISOString() : null; },
   stamp(key, val) {
@@ -7867,7 +7933,7 @@ function updateStorageInfo() {
 
 // ══════ BACKUP/RESTORE ══════
 // ══════ BACKUP / RESTORE (selectable modules + year-based) ══════
-const BK_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','reviews','actlog'];
+const BK_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','mktDetails','diary','reviews','actlog'];
 const BK_OBJ = ['profile','riskSettings','moneyBudgets','moneyBudgetPlans','trendRules','tsPrefs','diaryPrefs','anLayout','customCats'];
 const BK_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_theme'];
 // modules shown in the backup popup: key, label, storage keys, whether it is date-based (year filter applies)
@@ -7883,6 +7949,7 @@ const BK_MODULES = [
   { id:'watch',   label:'⭐ Stock Watchlist',     arr:['watchlist'], dated:true },
   { id:'styles',  label:'🧭 Trading Styles',      arr:['tradeStyles'], obj:['tsPrefs'], dated:false },
   { id:'knowledge', label:'🎓 Market Knowledge',  arr:['mktKnowledge'], dated:true },
+  { id:'mktdetails', label:'🧾 Market · Sector · Stock Details', arr:['mktDetails'], dated:true },
   { id:'goals',   label:'🎯 Goals',               arr:['goals'], dated:false },
   { id:'strats',  label:'📈 Trading Strategies & Risk', arr:['strategies'], obj:['riskSettings','trendRules'], dated:false },
   { id:'psych',   label:'🧘 Psychology & Motivation', arr:['reminders','motivationQuotes'], dated:false },
@@ -8071,6 +8138,7 @@ function switchTab(name) {
   if (name === 'styles') renderStyles();
   if (name === 'knowledge') renderKnowledge();
   if (name === 'mktdash') renderMarketDash();
+  if (name === 'mktdetails' || name === 'sectordetails' || name === 'stockdetails') { try { MD.render(name); } catch (e) { console.error(e); } }
 }
 
 // Navigate to Daily Plans and set the date filter
@@ -10582,7 +10650,7 @@ function _stars5(r, prefix, readonly) {
 }
 
 // ───────────────────────── MARKET HUB (sub tabs) ─────────────────────────
-const MARKET_SUBS = { mktdash: '📊 Dashboard', checklists: '✅ Checklists', marketplan: '🗺️ Market Plan', watchlist: '⭐ Watchlist', styles: '🧭 Trading Styles', trading: '📈 Trading', journal: '📓 Trade Journal', knowledge: '🎓 Market Knowledge' };
+const MARKET_SUBS = { mktdash: '📊 Dashboard', checklists: '✅ Checklists', marketplan: '🗺️ Market Plan', watchlist: '⭐ Watchlist', styles: '🧭 Trading Styles', trading: '📈 Trading', journal: '📓 Trade Journal', knowledge: '🎓 Market Knowledge', mktdetails: '🌐 Market Details', sectordetails: '🏭 Sector Details', stockdetails: '🔬 Stock Details' };
 function marketLastSub() { let v = ''; try { v = localStorage.getItem('lifeos_market_sub'); } catch (e) {} return MARKET_SUBS[v] ? v : 'mktdash'; }
 function renderMarketSubnav(active) {
   document.querySelectorAll('.mkt-subnav').forEach(el => {
@@ -10590,6 +10658,157 @@ function renderMarketSubnav(active) {
     const a = el.querySelector('.active'); if (a) setTimeout(() => { try { el.scrollLeft = Math.max(0, a.offsetLeft - (el.clientWidth - a.offsetWidth) / 2); } catch (e) {} }, 30);
   });
 }
+
+/* ═══════════════ MARKET · SECTOR · STOCK DETAILS ═══════════════
+   Write which data is positive / negative, when it comes, who gives it, where to see it, why it matters, how to read it. Recall it later. */
+(function () {
+  const KEY = 'mktDetails';
+  const KINDS = {
+    mktdetails: { kind: 'market', title: '🌐 Market Details', sub: 'Which data makes the whole market positive or negative: when it comes, who gives it, why it matters, how to read it.', subj: 'Market / region', ph: 'India, US, Global…', cats: ['Economy', 'Central bank / policy', 'Global cues', 'Flows (FII / DII)', 'Commodity / currency', 'Earnings', 'Sentiment / volatility', 'Events / news', 'Other'] },
+    sectordetails: { kind: 'sector', title: '🏭 Sector Details', sub: 'Which data is positive or negative for each sector, who publishes it, and how to read it.', subj: 'Sector', ph: 'Banking, IT, Auto…', cats: ['Demand data', 'Prices / commodity', 'Policy / regulation', 'Results / earnings', 'Global link', 'Flows / ownership', 'Seasonal', 'Other'] },
+    stockdetails: { kind: 'stock', title: '🔬 Stock Details', sub: 'Fundamental, technical, ratio, sector, promoter and business analysis for each stock: what is positive, what is negative.', subj: 'Stock / company', ph: 'e.g. HDFCBANK', cats: ['Fundamental', 'Technical', 'Ratio', 'Sector', 'Promoter / ownership', 'Business', 'News / management', 'Other'] }
+  };
+  /* editable starter drafts: [name, category, source, when, why, positive when, negative when] (sector rows start with the sector name) */
+  const START = {
+    market: [
+      ['India CPI inflation', 'Economy', 'MoSPI (mospi.gov.in)', 'Monthly, around the 12th', 'Rate decisions follow inflation; it moves bond yields and rate-sensitive sectors.', 'Cools and stays inside the RBI comfort band (2–6%)', 'Rises above 6%, so rate cuts get delayed'],
+      ['RBI policy / repo rate', 'Central bank / policy', 'RBI (rbi.org.in)', 'Every 2 months (MPC meeting)', 'Cost of money for banks, real estate, auto and the whole market.', 'Rate cut or a friendly stance', 'Rate hike or a hawkish stance'],
+      ['FII / DII net flows', 'Flows (FII / DII)', 'NSE / BSE (nseindia.com)', 'Daily, after market close', 'Shows where big money is going.', 'FII net buying for several days', 'FII net selling for several days that DII cannot absorb'],
+      ['India VIX', 'Sentiment / volatility', 'NSE (nseindia.com)', 'Live in market hours', 'The fear gauge: how big a move the market expects.', 'Falling VIX: calm, trend continues', 'Sharp rise: fear, gaps, stop-loss hunts'],
+      ['US Fed rate decision', 'Global cues', 'US Federal Reserve (federalreserve.gov)', '8 meetings a year', 'Global liquidity. Higher US rates pull money out of emerging markets.', 'Cut, or pause with soft words', 'Hike or hawkish surprise'],
+      ['Crude oil price', 'Commodity / currency', 'ICE Brent / MCX', 'Live', 'India imports most of its oil: it hits inflation, rupee and trade deficit.', 'Steady or falling crude', 'Sharp spike in crude'],
+      ['USD / INR', 'Commodity / currency', 'RBI reference rate', 'Daily', 'A weak rupee hurts importers and FII returns, helps exporters.', 'Rupee stable or stronger', 'Rupee falling fast'],
+      ['GDP growth', 'Economy', 'MoSPI (mospi.gov.in)', 'Quarterly, end of the 2nd month after the quarter', 'Big picture of the economy.', 'Growth beats expectations', 'Growth slows or misses'],
+      ['PMI (manufacturing / services)', 'Economy', 'HSBC / S&P Global', 'Monthly, first working days', 'Early signal of business activity.', 'Above 50 and rising', 'Below 50 and falling'],
+      ['GST collections', 'Economy', 'Ministry of Finance (pib.gov.in)', 'Monthly, 1st of the month', 'Shows consumption and formal economy strength.', 'Record or rising collections', 'Collections fall year on year'],
+      ['Quarterly results season', 'Earnings', 'Company filings (NSE / BSE)', 'Jan, Apr, Jul, Oct onwards', 'Earnings decide index direction in the medium term.', 'Most large companies beat estimates', 'Broad misses and weak guidance'],
+      ['US jobs report (NFP)', 'Global cues', 'US Bureau of Labor Statistics', 'First Friday of the month', 'Moves Fed expectations and global risk mood.', 'Solid but not overheated', 'Very hot (rate fear) or very weak (recession fear)']
+    ],
+    sector: [
+      ['Banking', 'Credit and deposit growth', 'Demand data', 'RBI (rbi.org.in)', 'Every 2 weeks', 'Shows loan demand and funding strength.', 'Credit growth above deposit growth, steady', 'Credit slowing or deposits drying up'],
+      ['Banking', 'Gross NPA / slippages', 'Results / earnings', 'Bank quarterly results', 'Quarterly', 'Asset quality decides profit.', 'NPA falling, slippages low', 'NPA rising'],
+      ['IT', 'USD / INR and US tech spending', 'Global link', 'RBI, client commentary', 'Daily / quarterly', 'IT earns in dollars from US and Europe clients.', 'Weak rupee, clients raising budgets', 'Client budget cuts, strong rupee'],
+      ['IT', 'Large deal wins', 'Results / earnings', 'Company results', 'Quarterly', 'Future revenue visibility.', 'Deal wins and order book growing', 'Deal wins falling'],
+      ['Auto', 'Monthly vehicle sales', 'Demand data', 'Company releases, SIAM, FADA', '1st–7th of each month', 'Direct demand signal.', 'Sales up year on year', 'Sales down, rising inventory'],
+      ['FMCG', 'Rural demand and monsoon', 'Seasonal', 'IMD (imd.gov.in), company commentary', 'June–Sept, quarterly', 'Rural spending drives volumes.', 'Good monsoon, volume growth', 'Poor monsoon, volumes falling'],
+      ['Pharma', 'USFDA inspection results', 'Policy / regulation', 'USFDA, company announcements', 'As they come', 'A bad inspection can block US sales.', 'Clean inspection, new approvals', 'Warning letter or import alert'],
+      ['Metals', 'China demand and metal prices', 'Prices / commodity', 'LME, China data', 'Daily / monthly', 'Metal prices set margins.', 'Prices rising, China demand up', 'Prices falling, China slowing'],
+      ['Realty', 'Home loan rates and sales bookings', 'Demand data', 'RBI, company updates', 'Quarterly', 'Cheap loans lift housing demand.', 'Rates falling, bookings rising', 'Rates rising, unsold stock rising'],
+      ['Oil & Gas', 'Crude and gas prices', 'Prices / commodity', 'Brent, gas benchmarks', 'Live', 'Sets margins for producers and refiners.', 'Price helps your type of company', 'Price moves against your type of company']
+    ],
+    stock: [
+      ['Revenue and profit growth (YoY)', 'Fundamental', 'Quarterly results', 'Quarterly', 'Shows if the business is really growing.', 'Sales and profit both up, margins steady', 'Falling sales or profit, or growth only from one-off gains'],
+      ['Free cash flow', 'Fundamental', 'Cash flow statement', 'Yearly', 'The real cash the business makes.', 'Positive and growing', 'Negative for years'],
+      ['ROE / ROCE', 'Ratio', 'Annual report', 'Yearly', 'How well capital is turned into profit.', 'High and steady (rule of thumb: ROCE above 15%)', 'Low or falling'],
+      ['Debt to equity', 'Ratio', 'Balance sheet', 'Quarterly', 'Safety of the balance sheet.', 'Low and falling debt', 'Debt rising faster than profit'],
+      ['P/E vs sector P/E', 'Ratio', 'Exchange / screener data', 'Daily', 'Is it cheap or costly against peers?', 'Below sector P/E with good growth', 'Far above sector P/E without growth'],
+      ['Trend vs 200-day average', 'Technical', 'Chart', 'Daily', 'Shows the main trend.', 'Price above a rising 200-DMA', 'Price below a falling 200-DMA'],
+      ['Volume at breakout', 'Technical', 'Chart', 'Daily', 'Volume confirms a move.', 'Breaks resistance on high volume', 'Breaks support on high volume, or breakout on low volume'],
+      ['RSI momentum', 'Technical', 'Chart', 'Daily', 'Shows momentum and exhaustion.', 'Rising from 40–50 in an uptrend', 'Falling under 40 in a downtrend, or bearish divergence'],
+      ['Sector tailwind', 'Sector', 'Sector data', 'Monthly', 'A rising sector lifts its stocks.', 'Sector data improving, stock gaining share', 'Sector demand slowing'],
+      ['Promoter holding %', 'Promoter / ownership', 'NSE / BSE shareholding pattern', 'Quarterly', 'Shows the owner\'s confidence.', 'Stable or rising', 'Falling steadily'],
+      ['Promoter pledge %', 'Promoter / ownership', 'NSE / BSE shareholding pattern', 'Quarterly', 'Lenders can sell pledged shares in a fall.', 'Zero or falling', 'High or rising'],
+      ['FII / DII / mutual fund holding trend', 'Promoter / ownership', 'Shareholding pattern', 'Quarterly', 'Smart money direction.', 'Institutions increasing stake', 'Institutions exiting'],
+      ['What the company makes', 'Business', 'Annual report / investor presentation', 'Yearly', 'Understand the products and revenue split.', 'Simple products with repeat demand', 'Revenue from one product only'],
+      ['Who buys the product', 'Business', 'Annual report / investor presentation', 'Yearly', 'Know the customers: people, businesses or government.', 'Many customers, repeat buying', 'One big customer, or customers in trouble'],
+      ['Competitive moat', 'Business', 'My own research', 'Yearly', 'Why rivals cannot copy it.', 'Brand, cost edge, licence, network', 'No edge, price wars'],
+      ['Management and news', 'News / management', 'Exchange announcements', 'As they come', 'Governance and events move the price.', 'Clean record, order wins, buybacks', 'Auditor exit, delays, fraud news']
+    ]
+  };
+  const ST = {}, today = () => new Date().toISOString().slice(0, 10);
+  const e = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const all = () => DB.get(KEY), items = page => all().filter(x => x.kind === KINDS[page].kind);
+  const IMPS = { positive: ['pos', '🟢 Positive'], negative: ['neg', '🔴 Negative'], neutral: ['neu', '⚪ Neutral / watch'] };
+  const S = page => ST[page] || (ST[page] = { q: '', imp: 'all', cat: '', subj: '', view: 'cols' });
+  const hay = x => [x.name, x.subject, x.category, x.source, x.when, x.why, x.how, x.pos, x.neg, x.notes].join(' ').toLowerCase();
+  const row = (l, v) => v ? `<div class="mdx-r"><b>${l}</b><span>${e(v).replace(/\n/g, '<br>')}</span></div>` : '';
+  const safeLink = u => /^https?:\/\//i.test(u || '') ? u : '';
+  function card(x) {
+    const c = (IMPS[x.impact] || IMPS.neutral)[0], lk = safeLink(x.link);
+    return `<div class="mdx-card ${c}" id="mdc-${x.id}"><div class="mdx-ct" onclick="MD.tog('${x.id}')"><b>${e(x.name)}</b><span class="mdx-star">${'★'.repeat(Math.max(1, Math.min(5, x.importance || 3)))}</span></div>` +
+      `<div class="mdx-meta">${x.category ? `<span>${e(x.category)}</span>` : ''}${x.when ? `<span>🕒 ${e(x.when)}</span>` : ''}${x.source ? `<span>👤 ${e(x.source)}</span>` : ''}${lk ? `<a href="${e(lk)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">🔗 open</a>` : ''}</div>` +
+      `<div class="mdx-det">${row('❓ Why important', x.why)}${row('📖 How to read', x.how)}${row('🟢 Positive when', x.pos)}${row('🔴 Negative when', x.neg)}${row('📝 Notes', x.notes)}<div class="mdx-bt"><button onclick="MD.edit('${x._p}','${x.id}')">✏️ Edit</button><button onclick="MD.dup('${x._p}','${x.id}')">📋 Copy</button><button onclick="MD.del('${x._p}','${x.id}')">🗑</button></div></div></div>`;
+  }
+  const cards = (l, p) => l.map(x => card({ ...x, _p: p })).join('');
+  function cols(l, p) {
+    const g = i => l.filter(x => x.impact === i).sort((a, b) => (b.importance || 3) - (a.importance || 3));
+    const pos = g('positive'), neg = g('negative'), neu = l.filter(x => x.impact !== 'positive' && x.impact !== 'negative');
+    return `<div class="mdx-cols"><div><div class="mdx-ch pos">🟢 Positive (${pos.length})</div>${cards(pos, p) || '<div class="mdx-none">nothing yet</div>'}</div><div><div class="mdx-ch neg">🔴 Negative (${neg.length})</div>${cards(neg, p) || '<div class="mdx-none">nothing yet</div>'}</div></div>` +
+      (neu.length ? `<div class="mdx-ch neu">⚪ Neutral / watch (${neu.length})</div><div class="mdx-grid">${cards(neu, p)}</div>` : '');
+  }
+  function groupHead(name, l) { const pn = l.filter(x => x.impact === 'positive').length, ng = l.filter(x => x.impact === 'negative').length; return `${e(name || '(no name)')} <small>${l.length} · ${pn}🟢 ${ng}🔴</small>`; }
+  function renderList(page) {
+    const K = KINDS[page], s = S(page), box = document.getElementById('md-res-' + page); if (!box) return;
+    const l = items(page).filter(x => (s.imp === 'all' || x.impact === s.imp) && (!s.cat || x.category === s.cat) && (!s.subj || x.subject === s.subj) && (!s.q || hay(x).includes(s.q.toLowerCase())));
+    if (!l.length) { box.innerHTML = `<div class="mdx-empty">${items(page).length ? 'Nothing matches these filters.' : 'Nothing saved yet.'}<br>Tap <b>+ Add</b> to write your own, or <b>💡 Starters</b> for ready drafts you can edit.</div>`; return; }
+    if (s.view === 'list') { box.innerHTML = `<div class="mdx-grid">${cards(l.sort((a, b) => (b.importance || 3) - (a.importance || 3)), page)}</div>`; return; }
+    if (K.kind === 'market') { box.innerHTML = cols(l, page); return; }
+    const groups = {}; l.forEach(x => (groups[x.subject || ''] = groups[x.subject || ''] || []).push(x));
+    box.innerHTML = Object.keys(groups).sort((a, b) => a.localeCompare(b)).map((k, i, arr) => {
+      const g = groups[k]; let inner;
+      if (K.kind === 'stock') inner = K.cats.concat(['']).map(c => { const cl = g.filter(x => (x.category || '') === c || (c === '' && !K.cats.includes(x.category))); return cl.length ? `<div class="mdx-cat">${e(c || 'Other')} · ${cl.length}</div><div class="mdx-grid">${cards(cl, page)}</div>` : ''; }).join('');
+      else inner = cols(g, page);
+      return `<details class="mdx-grp" ${arr.length <= 3 || s.subj ? 'open' : ''}><summary>${groupHead(k, g)}</summary>${inner}</details>`;
+    }).join('');
+  }
+  function render(page) {
+    const K = KINDS[page], root = document.getElementById('md-' + page); if (!root) return;
+    const s = S(page), l0 = items(page), subs = [...new Set(l0.map(x => x.subject).filter(Boolean))].sort((a, b) => a.localeCompare(b)), n = i => l0.filter(x => x.impact === i).length;
+    const chip = (v, t) => `<button class="${s.imp === v ? 'on' : ''}" onclick="MD.set('${page}','imp','${v}')">${t}</button>`;
+    root.innerHTML = `<div class="section-header"><div><div class="section-title">${K.title}</div><div class="section-subtitle">${e(K.sub)}</div></div><div class="lx-row"><button class="btn btn-ghost" onclick="MD.recall('${page}')">🎲 Recall</button><button class="btn btn-ghost" onclick="MD.starters('${page}')">💡 Starters</button><button class="btn btn-primary" onclick="MD.edit('${page}')">+ Add</button></div></div>` +
+      `<div class="mdx-bar"><input class="mdx-q" placeholder="🔎 Search…" value="${e(s.q)}" oninput="MD.search('${page}',this.value)"><div class="mdx-chips">${chip('all', 'All ' + l0.length)}${chip('positive', '🟢 ' + n('positive'))}${chip('negative', '🔴 ' + n('negative'))}${chip('neutral', '⚪ ' + n('neutral'))}</div></div>` +
+      `<div class="mdx-bar"><select onchange="MD.set('${page}','cat',this.value)"><option value="">All categories</option>${K.cats.map(c => `<option ${s.cat === c ? 'selected' : ''}>${e(c)}</option>`).join('')}</select>` +
+      (K.kind !== 'market' || subs.length ? `<select onchange="MD.set('${page}','subj',this.value)"><option value="">All ${K.kind === 'stock' ? 'stocks' : K.kind === 'sector' ? 'sectors' : 'regions'}</option>${subs.map(c => `<option ${s.subj === c ? 'selected' : ''}>${e(c)}</option>`).join('')}</select>` : '') +
+      `<button class="mdx-mini" onclick="MD.set('${page}','view','${s.view === 'cols' ? 'list' : 'cols'}')">${s.view === 'cols' ? '☰ List' : '⇄ Columns'}</button><button class="mdx-mini" onclick="MD.exp('${page}')">⬇️ Export</button><button class="mdx-mini" onclick="MD.imp('${page}')">⬆️ Import</button></div><div id="md-res-${page}"></div>`;
+    renderList(page);
+  }
+  function modal(inner) { const o = document.createElement('div'); o.className = 'mdx-ov'; o.innerHTML = `<div class="mdx-pn">${inner}</div>`; o.addEventListener('click', ev => { if (ev.target === o) o.remove(); }); document.body.appendChild(o); return o; }
+  function edit(page, id) {
+    const K = KINDS[page], x = id ? all().find(z => z.id === id) : null, v = x || {};
+    const f = (k, l, ph, ta) => `<label class="mdx-l">${l}</label>` + (ta ? `<textarea id="mdf-${k}" rows="2" placeholder="${e(ph || '')}">${e(v[k] || '')}</textarea>` : `<input id="mdf-${k}" placeholder="${e(ph || '')}" value="${e(v[k] || '')}">`);
+    const sel = (k, l, opts, def) => `<label class="mdx-l">${l}</label><select id="mdf-${k}">${opts.map(o => `<option value="${e(o[0])}" ${String(v[k] != null && v[k] !== '' ? v[k] : def) === String(o[0]) ? 'selected' : ''}>${e(o[1])}</option>`).join('')}</select>`;
+    const o = modal(`<div class="mdx-mh"><b>${x ? '✏️ Edit' : '➕ New'} · ${K.title}</b><button onclick="this.closest('.mdx-ov').remove()">✕</button></div><div class="mdx-mb">` + f('name', 'Data / topic *', 'e.g. India CPI inflation') + f('subject', K.subj, K.ph) +
+      sel('category', 'Category', [['', '—']].concat(K.cats.map(c => [c, c])), '') + `<div class="mdx-two"><div>${sel('impact', 'Effect', [['positive', '🟢 Positive'], ['negative', '🔴 Negative'], ['neutral', '⚪ Neutral / watch']], 'positive')}</div><div>${sel('importance', 'Importance', [[5, '★★★★★ critical'], [4, '★★★★ high'], [3, '★★★ normal'], [2, '★★ low'], [1, '★ minor']], 3)}</div></div>` +
+      f('when', '🕒 When it comes', 'monthly 12th, 4 pm · every 2 months…') + f('source', '👤 Who gives it', 'RBI, MoSPI, NSE, the company…') + f('link', '🔗 Link: where to see it', 'https://…') + f('why', '❓ Why important', '', 1) + f('how', '📖 How to read and understand it', '', 1) + f('pos', '🟢 Positive when', '', 1) + f('neg', '🔴 Negative when', '', 1) + f('notes', '📝 My notes (latest reading, lessons)', '', 1) +
+      `</div><div class="mdx-mf"><button class="btn btn-ghost" onclick="this.closest('.mdx-ov').remove()">Cancel</button><button class="btn btn-primary" id="mdSave">Save</button></div>`);
+    o.querySelector('#mdSave').onclick = () => {
+      const g = k => (o.querySelector('#mdf-' + k).value || '').trim(); if (!g('name')) { showToast('A name is needed', 'info'); return; }
+      let link = g('link'); if (link && !/^[a-z]+:\/\//i.test(link)) link = 'https://' + link;
+      const rec = { name: g('name'), subject: g('subject'), category: g('category'), impact: g('impact'), importance: +g('importance') || 3, when: g('when'), source: g('source'), link, why: g('why'), how: g('how'), pos: g('pos'), neg: g('neg'), notes: g('notes') };
+      if (x) DB.update(KEY, id, rec); else DB.push(KEY, { id: DB.id(), createdAt: new Date().toISOString(), date: today(), kind: K.kind, ...rec });
+      o.remove(); render(page); showToast('Saved');
+    };
+    setTimeout(() => { try { o.querySelector('#mdf-name').focus(); } catch (er) {} }, 50);
+  }
+  function starters(page) {
+    const K = KINDS[page], list = START[K.kind], have = new Set(items(page).map(x => (x.subject || '') + '|' + x.name));
+    const rows = list.map((r, i) => { const sec = K.kind === 'sector', subj = sec ? r[0] : '', d = sec ? r.slice(1) : r; return `<div class="mdx-st"><div><b>${e((subj ? subj + ' · ' : '') + d[0])}</b><small>${e(d[1])} · ${e(d[3])}</small></div><button class="mdx-mini" id="mdst-${i}" ${have.has(subj + '|' + d[0]) ? 'disabled' : ''}>${have.has(subj + '|' + d[0]) ? 'added' : '➕ Add'}</button></div>`; }).join('');
+    const o = modal(`<div class="mdx-mh"><b>💡 Starters · ${K.title}</b><button onclick="this.closest('.mdx-ov').remove()">✕</button></div><div class="mdx-mb"><small class="mdx-note">Editable drafts. Check the timing at the source site and make them yours.</small>` + (K.kind === 'stock' ? `<label class="mdx-l">Add to stock (symbol)</label><input id="mdst-sym" placeholder="e.g. HDFCBANK">` : '') + rows + `</div>`);
+    list.forEach((r, i) => { const b = o.querySelector('#mdst-' + i); if (!b || b.disabled) return; b.onclick = () => {
+      const sec = K.kind === 'sector', d = sec ? r.slice(1) : r, subj = sec ? r[0] : (K.kind === 'stock' ? (o.querySelector('#mdst-sym').value || '').trim().toUpperCase() : 'India');
+      if (K.kind === 'stock' && !subj) { showToast('Type the stock symbol first', 'info'); return; }
+      DB.push(KEY, { id: DB.id(), createdAt: new Date().toISOString(), date: today(), kind: K.kind, name: d[0], subject: subj, category: d[1], source: d[2], when: d[3], why: d[4], pos: d[5], neg: d[6], impact: 'neutral', importance: 3, link: '', how: '', notes: '' });
+      b.disabled = true; b.textContent = 'added'; render(page); }; });
+  }
+  function recall(page) {
+    const l = items(page); if (!l.length) { showToast('Add something first', 'info'); return; }
+    const o = modal(''); const show = () => { const x = l[Math.floor(Math.random() * l.length)];
+      o.querySelector('.mdx-pn').innerHTML = `<div class="mdx-mh"><b>🎲 Recall</b><button onclick="this.closest('.mdx-ov').remove()">✕</button></div><div class="mdx-mb"><div class="mdx-q2">${e(x.subject ? x.subject + ' · ' : '')}${e(x.name)}</div><small class="mdx-note">Say it in your head: is it positive or negative, why does it matter, when does it come, how do you read it?</small><div id="mdAns" style="display:none">${row('Effect', (IMPS[x.impact] || IMPS.neutral)[1])}${row('🕒 When', x.when)}${row('👤 Who gives it', x.source)}${row('❓ Why important', x.why)}${row('📖 How to read', x.how)}${row('🟢 Positive when', x.pos)}${row('🔴 Negative when', x.neg)}${row('📝 Notes', x.notes)}</div></div><div class="mdx-mf"><button class="btn btn-ghost" id="mdShow">Show answer</button><button class="btn btn-primary" id="mdNext">Next 🎲</button></div>`;
+      o.querySelector('#mdShow').onclick = () => { o.querySelector('#mdAns').style.display = 'block'; }; o.querySelector('#mdNext').onclick = show; }; show();
+  }
+  function dl(name, data) { const b = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+  window.MD = {
+    render, tog: id => { const c = document.getElementById('mdc-' + id); if (c) c.classList.toggle('open'); },
+    set: (p, k, v) => { S(p)[k] = v; (k === 'imp' || k === 'view' || k === 'cat' || k === 'subj') ? render(p) : renderList(p); },
+    search: (p, v) => { S(p).q = v; renderList(p); }, edit, starters, recall,
+    dup: (p, id) => { const x = all().find(z => z.id === id); if (!x) return; const c = { ...x, id: DB.id(), name: x.name + ' (copy)', createdAt: new Date().toISOString(), date: today() }; delete c._m; DB.push(KEY, c); render(p); },
+    del: (p, id) => { const x = all().find(z => z.id === id); if (!x || !confirm('Delete "' + x.name + '"?')) return; DB.remove(KEY, id); render(p); },
+    exp: p => { const l = items(p); if (!l.length) { showToast('Nothing to export', 'info'); return; } dl('life-ledger-' + KINDS[p].kind + '-details-' + today() + '.json', { type: 'life-ledger-market-details', v: 1, items: l.map(x => { const c = { ...x }; delete c._m; return c; }) }); },
+    imp: p => { const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json'; f.multiple = true; f.onchange = async () => { let add = 0, skip = 0; const cur = all();
+      for (const file of f.files) { try { const j = JSON.parse(await file.text()), arr = Array.isArray(j) ? j : Array.isArray(j.items) ? j.items : []; arr.forEach(o => { if (!o || !o.name) { skip++; return; } const kind = ['market', 'sector', 'stock'].includes(o.kind) ? o.kind : KINDS[p].kind; if (cur.some(c => c.kind === kind && c.name === o.name && (c.subject || '') === (o.subject || ''))) { skip++; return; } const r = { ...o, id: DB.id(), kind, createdAt: new Date().toISOString() }; delete r._m; DB.push(KEY, r); cur.push(r); add++; }); } catch (er) { skip++; } }
+      showToast('Imported ' + add + (skip ? ', skipped ' + skip : '')); render(p); }; f.click(); }
+  };
+})();
 
 // ───────────────────────── CHECKLISTS ─────────────────────────
 const CL_KINDS = {
@@ -12692,7 +12911,7 @@ function netUI() {
       : '📴 Offline mode: changes are saved on this device only (Google Sheet sync is not linked).';
   }
 }
-const SYNC_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','diary','reviews','actlog'];
+const SYNC_ARR = ['tasks','habits','learnings','strategies','reminders','trades','goals','money','marketPlans','motivationQuotes','strengths','checklists','watchlist','tradeStyles','mktKnowledge','mktDetails','diary','reviews','actlog'];
 const SYNC_OBJ = ['profile','riskSettings','moneyBudgets','moneyBudgetPlans','trendRules','tsPrefs','diaryPrefs','customCats','anLayout'];
 const SYNC_GLB = ['lifeos_global_trading_mode','lifeos_loss_threshold','lifeos_theme'];
 
@@ -13373,7 +13592,7 @@ const cfg = { on: LS('on') === '1', smart: LS('smart') === '1', speak: LS('speak
   vis: LS('vis') !== '0', aud: LS('aud') !== '0', mtp: LS('mtp') !== '0', vframes: [4, 6, 8].includes(+LS('vframes')) ? +LS('vframes') : 6, view: ['float', 'side', 'full'].includes(LS('view')) ? LS('view') : 'float' };
 cfg.smart = cfg.route !== 'rules'; cfg.aionly = cfg.route === 'ai';
 cfg.steps = LS('steps') !== '0'; cfg.agentview = LS('agentview') !== '0'; cfg.useskills = LS('useskills') !== '0'; cfg.instr = LS('instr') !== '0'; cfg.mem = (() => { try { const o = localStorage.getItem('ll_ai_mem'); if (o === '0' || o === '1') { if (LS('memon') == null) SS('memon', o); localStorage.removeItem('ll_ai_mem'); } else if (o && o.charAt(0) === '{') { if (!LS('ctxmem')) SS('ctxmem', o); localStorage.removeItem('ll_ai_mem'); } } catch (e) {} return LS('memon') !== '0'; })();
-cfg.sysoff = LS('sysoff') === '1' && cfg.route === 'ai'; cfg.bat = LS('bat') !== '0'; cfg.batsec = LS('batsec') || '30'; cfg.batlow = LS('batlow') !== '0';   // steps ON = current behaviour
+cfg.sysoff = LS('sysoff') === '1' && cfg.route === 'ai'; cfg.talk = LS('talk') === '1'; cfg.persona = LS('persona') || 'auto'; cfg.multi = LS('multi') === '1'; cfg.mchat = LS('mchat') !== '0'; cfg.bat = LS('bat') !== '0'; cfg.batsec = LS('batsec') || '30'; cfg.batlow = LS('batlow') !== '0';   // steps ON = current behaviour
 const $ = id => document.getElementById(id);
 /* PRIVACY: the assistant/model never reads these. Sync secret token + Web App URL + HF token stay in Settings only.
    Everything that goes into a prompt is passed through redact(), and secret questions are refused by rule. */
@@ -14363,7 +14582,7 @@ function splitThinkTags(full) {
 }
 const joinTh = (a, b) => !b || (a && a.includes(b.slice(0, 60))) ? a : (a ? a + '\n\n' : '') + b;  // no duplicate thinking
 async function streamAI(build, o = {}) {         // wrapper: same as before, then the finished answer is shown as rich text (bold, lists, headings)
-  const r = await streamAI0(build, o); if (r && r.d && r.out && !o.hide && !r.error) rich(r.d.body, r.d.body.textContent); return r;
+  const r = await streamAI0(build, o); if (r && r.d && r.out && !o.hide && !r.error) { rich(r.d.body, r.d.body.textContent); if (r.out.length > 3 && !r.d.querySelector('.llai-fb')) { try { fbRow(r.d, r.out); } catch (e) {} } } return r;
 }
 async function streamAI0(build, o = {}) {         // live AI bubble with timer; returns { d, out, error }
   if (busy) { say('Still answering. Tap ⏹ to stop it first.', 'sys'); return null; }
@@ -14431,7 +14650,7 @@ const bubble = (t, who, src) => {
     d.appendChild(tm); }
   const near = b.scrollHeight - b.scrollTop - b.clientHeight < 160; b.appendChild(d); while (b.childElementCount > 300) b.firstElementChild.remove(); if (who === 'me' || near) b.scrollTop = b.scrollHeight; if (who === 'me') updCtx(); return d;
 };
-const fbRow = (d, t) => { const r = document.createElement('div'); r.className = 'llai-fb'; [['👍', true], ['👎', false]].forEach(([l, g]) => { const b = document.createElement('button'); b.textContent = l; b.title = g ? 'Good answer: remember this style' : 'Bad answer: avoid this style'; b.onclick = e => { e.stopPropagation(); memAns(g, curQ || lastReq || lastQ, t); r.querySelectorAll('button').forEach(x => x.disabled = true); }; r.appendChild(b); }); d.appendChild(r); };
+const fbRow = (d, t) => { const r = document.createElement('div'); r.className = 'llai-fb'; r.appendChild(Object.assign(document.createElement('small'), { textContent: 'Helpful?' })); [['👍', true], ['👎', false]].forEach(([l, g]) => { const b = document.createElement('button'); b.textContent = l; b.title = g ? 'Good answer: remember this style' : 'Bad answer: avoid this style'; b.onclick = e => { e.stopPropagation(); memAns(g, curQ || lastReq || lastQ, t); r.querySelectorAll('button').forEach(x => x.disabled = true); b.classList.add('chosen'); }; r.appendChild(b); }); d.appendChild(r); };
 const say = (t, src = 'rule', meta) => { const d = bubble(t, 'ai', src); if (src !== 'sys') rich(d.body, t); if (meta && String(t).length > 250) attachActions(d, t, { src, ...meta }); else if (src !== 'sys' && String(t).length > 3) fbRow(d, t); speak(t); return d; };
 
 /* ---------- keep long analyses: save in the app, download as .md, copy ---------- */
@@ -14454,8 +14673,7 @@ function attachActions(d, text, meta) {
   mk('💾 Save', () => { const a = libGet(); if (!a.some(x => x.id === it.id)) a.unshift(it); say(libSet(a) ? `Saved. Open it later with 📚 Saved (${a.length} stored on this device).` : 'Could not save: storage is full. Use Download instead.', 'sys'); });
   mk('⬇️ Download', () => say(saveFile(`life-ledger-analysis-${stamp()}.md`, toMd(it)) ? 'Downloaded as a .md file (opens in any text app).' : 'Download is blocked here. Use Copy instead.', 'sys'));
   mk('📋 Copy', () => { navigator.clipboard?.writeText(text).then(() => say('Copied.', 'sys'), () => say('Copy blocked by the browser.', 'sys')); });
-  mk('👍', () => memAns(true, curQ || lastReq || lastQ, text)); mk('👎', () => memAns(false, curQ || lastReq || lastQ, text));
-  d.appendChild(row);
+  d.appendChild(row); { const f = d.querySelector('.llai-fb'); if (f) d.appendChild(f); else fbRow(d, text); }
 }
 function showSaved() {
   const a = libGet(); if (!a.length) return say('Nothing saved yet. Long answers show 💾 Save / ⬇️ Download buttons under them.', 'sys');
@@ -14577,7 +14795,8 @@ async function runAI(q, mode = cfg.mode, noGuide) {
   const M = MODES[mode] || MODES.normal, tab = findTabIn(q) || activeTab(), cq = redact(q).slice(0, 500);
   const gd = GUIDE_Q.test(q) || findTabIn(q) ? guideFor(q) : [], howto = gd.length && GUIDE_Q.test(q) && !conceptAsk(q) && !/\bhow (many|much)\b|\b(pending|overdue|spent|summar\w*|analy\w*|progress|streak|score|total)\b/i.test(q), plan = mode === 'deep' || (!howto && isPlanner(q));
   // MCP-lite gate: actions go to the checked plan flow; general questions get NO app context; data questions get tool results
-  { const K = mcpClassify(q);
+  { let K = mcpClassify(q); { const ra = roleApply(K, q); K = ra.K; q = ra.q; }
+    if (cfg.multi && !cfg.talk && K.data && K.kind !== 'action' && !howto) { if (await multiRun(q, mode, K)) return; }
     if (cfg.route !== 'rules' && cfg.agent2 !== false && (cfg.sysoff || K.kind === 'action' || (!howto && (mode !== 'deep' || K.kind === 'general')))) { if ((await MCP.agent(q, mode, K)) !== false) return; }
     else if (K.kind === 'action') { if (await MCP.act(q, K)) return; }
     else if (!howto && (mode !== 'deep' || K.kind === 'general')) return MCP.ask(q, mode, K); }
@@ -15700,7 +15919,7 @@ function agentCard(title) {
   const was = near(); b.appendChild(d); if (was) b.scrollTop = b.scrollHeight;
   all.onclick = e => { e.preventDefault(); e.stopPropagation(); const rows = Array.from(d.querySelectorAll('.st.has')), open = rows.some(r => !r.classList.contains('open')); rows.forEach(r => r.classList.toggle('open', open)); all.textContent = open ? 'Collapse all' : 'Expand all'; };
   return {
-    title: t => { ttl.textContent = t; },
+    el: d, title: t => { ttl.textContent = t; },
     finish: t => { dot.className = 'dot ok'; dot.textContent = '✓'; if (t) ttl.textContent = t; d.open = false; },
     step: label => { const r = document.createElement('div'), ic = document.createElement('span'), w = document.createElement('div'), hd = document.createElement('div'), bb = document.createElement('b'), pv = document.createElement('span'), ch = document.createElement('span'), pre = document.createElement('pre');
       r.className = 'st run k-' + stepKind(label); ic.className = 'ic'; ic.textContent = '⏳'; hd.className = 'sh'; bb.textContent = label; pv.className = 'pv'; ch.className = 'chev'; ch.textContent = '▸'; hd.append(bb, pv, ch); w.className = 'sw'; w.append(hd, pre); r.append(ic, w); d.appendChild(r); stick();
@@ -15791,7 +16010,7 @@ const MCP = (() => {
     return `LAST 7 DAYS (${f1} to ${d1}) vs PREVIOUS 7\nFINDINGS:\n` + F.map(x => '- ' + x).join('\n') + '\nNUMBERS:\n' + L.join('\n');
   }
   const run = (n, a) => { const t = T[n]; if (!t) return `Unknown tool "${n}". Tools: ${Object.keys(T).filter(k => T[k].g !== 'act').join(', ')}`; if (!toolOn(n)) return `TOOL OFF: "${n}" is turned off in 🔧 MCP settings.`;
-    try { return String(t.run(a || {})); } catch (e) { const m = String(e.message || e); return m.startsWith('BLOCKED') ? m : 'Tool error: ' + m; } };
+    try { const v = t.run(a || {}); return v && typeof v.then === 'function' ? v.then(x => String(x), er => 'Tool error: ' + String(er && er.message || er)) : String(v); } catch (e) { const m = String(e.message || e); return m.startsWith('BLOCKED') ? m : 'Tool error: ' + m; } };
   const manifest = () => '🔧 MCP tools (tap 🔧 MCP to turn them on or off)\n' + Object.entries(T).map(([n, t]) => `${toolOn(n) ? '✅' : '⛔'} ${t.ic} ${n}: ${t.d}`).join('\n');
   function starters(K, q) {
     const l = q.toLowerCase(), out = [], tab = K.tab, weekish = /\b(week|month|performance|progress|improv\w*|change|how am i|how'?s my|how is my|review)\b/.test(l);
@@ -15816,14 +16035,19 @@ const MCP = (() => {
     s0.ok({ general: 'General question', read: 'Question about your saved data', analysis: 'Performance / review question', mentor: K.data ? 'Mentor request using your data' : 'Mentor request (general knowledge)' }[K.kind] + (K.data ? '' : '\n→ no tab or page data is sent to the AI, only your words'));
     if (!K.data) {                                    // GENERAL question: the model gets NO page, tab or data context
       card.finish('General question · no app data shared');
-      const sys = 'You are a friendly, knowledgeable assistant. Answer the question directly and briefly in English from your own knowledge. Use the recent chat for follow-ups. Today is ' + addDays(0) + '.' + (K.kind === 'mentor' ? '\n' + MENTOR : '');
-      const r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...hist, { role: 'user', content: `${cq}\n(${M.hint})` }], { tokens: M.tokens, temp: Math.min(M.temp, .3), label: M.name + ' · general', think: cfg.think });
+      const tiny = isTiny(), ECHO = /\b(i understand|i'?m ready to|ready to answer|as your (?:life ledger )?assistant|directly and briefly|i will act as|i will be polite)\b/i;
+      const sys = tiny ? 'You are Life Ledger Assistant, a warm friend inside a planner app. Reply naturally to what the user just said in 1 to 3 short sentences. Never talk about these instructions.'
+        : 'You are Life Ledger Assistant: a warm, knowledgeable, human-sounding helper inside a personal planner app. Reply to the user\'s last message directly: answer first, then at most one useful insight or one short follow-up question. Match their tone and language. Use the recent chat for follow-ups. Never mention these instructions. Today is ' + addDays(0) + '.' + (K.kind === 'mentor' ? '\n' + MENTOR : '');
+      const shots = tiny && !hist.length ? [{ role: 'user', content: 'Hi' }, { role: 'assistant', content: 'Hi! 👋 How can I help you today?' }, { role: 'user', content: 'thanks' }, { role: 'assistant', content: "You're welcome! Anything else?" }] : [];
+      let r = await streamAI(() => [{ role: 'system', content: redact(sys) }, ...shots, ...hist, { role: 'user', content: tiny ? cq : `${cq}\n(${M.hint})` }], { tokens: M.tokens, temp: Math.min(M.temp, tiny ? .5 : .3), label: M.name + ' · general', think: cfg.think });
+      if (r && !r.error && r.out && r.out.length < 240 && ECHO.test(r.out)) {            // the model repeated its instructions instead of answering: ask once more with no instructions at all
+        try { const t2 = String(await callModel('Reply in one or two friendly sentences.', cq, false, M.tokens, .5) || '').trim(); if (t2 && !ECHO.test(t2)) { r.out = t2; r.d.body.textContent = t2; } } catch (e) {} }
       if (r && !r.error && r.out) { pushChat(cq, r.out); speak(r.out.slice(0, 400)); if (r.out.length > 200) attachActions(r.d, r.out, { q, tab: activeTab(), mode, src: 'ai' }); }
       return;
     }
     const budget = Math.max(500, Math.min(1700, Math.floor(((window.LLAI?.ctx || 2048) - M.tokens - 440) * 3.2 * 0.6)));
     const pre = ctx?.pre || [], sts = (pre.length || cfg.sysoff) ? [] : starters(K, q); if (!sts.length && !pre.length && !cfg.sysoff) { card.finish('MCP tools are off or blocked → answering without your app data'); return ask(q, mode, { ...K, data: false }); }
-    const res = [...pre]; for (const [n, a] of sts) { const st = card.step('Reading ' + lbl(n, a)); const t = run(n, a); st.ok(t); res.push({ n, a, t }); }
+    const res = [...pre]; for (const [n, a] of sts) { const st = card.step('Reading ' + lbl(n, a)); const t = await run(n, a); st.ok(t); res.push({ n, a, t }); }
     card.title('Asking the AI model…');
     const advice = K.kind === 'mentor' || K.kind === 'analysis' || /\b(change|improve|fix|focus|should)\b/i.test(q), role = (K.kind === 'mentor' ? '\n' + MENTOR : '') + (advice ? FORMAT : '');
     const sysFor = last => `${BRAIN.capLine()} Answer using ONLY the TOOL RESULTS (the user's real data).${cfg.sysoff ? ' AI only mode: if you need any detail, call a tool; for chit-chat or general knowledge that needs no app data, answer directly.' : ''} Never invent data. Be short, concrete, friendly. If something you need is unclear or missing, reply with exactly one line: ASK <one short question>.${role}\n` +
@@ -15840,7 +16064,7 @@ const MCP = (() => {
       const m = round < RMAX - 1 && /^\s*CALL\s+(\w+)\s*(\{[\s\S]*?\})?/i.exec(r.out);
       if (m) {
         const a = parseJSONLoose(m[2] || '') || {}, nm = m[1].toLowerCase(), st = card.step('AI asked for ' + lbl(nm, a)); r.d.remove();
-        const t = run(nm, a); st.ok(t); res.push({ n: nm, a, t });
+        const t = await run(nm, a); st.ok(t); res.push({ n: nm, a, t });
         extra.push({ role: 'assistant', content: `CALL ${nm} ${m[2] || '{}'}` }, { role: 'user', content: `RESULT of ${nm}:\n${t.slice(0, budget)}\nNow answer: ${cq}` }); continue;
       }
       out = r.out; card.finish(`Used ${res.length} tool${res.length > 1 ? 's' : ''} · ${Math.round((Date.now() - t0) / 1000)}s`);
@@ -16124,8 +16348,10 @@ const MCP = (() => {
     let need = needs.has('both') ? 'both' : needs.has('task') && needs.has('analysis') ? (isQ && !isDo ? 'analysis' : isDo && !isQ ? 'task' : 'both') : needs.has('task') ? 'task' : 'analysis';
     return { scope: 'page', need, tab, entity, tools: M.tools, ask: M.ask, why: `they differ → ${need} on your ${tab ? tabLabel(tab) : 'saved'} data` };
   }
+  const CHIT = /^(hi+|hai+|hello+|hey+|heya|yo|good\s*(morning|afternoon|evening|night)|thanks?(\s*you)?|thank\s*you|ok(ay)?|cool|nice|great|bye|how are you\??|who are you\??|what can you do\??)[\s.!?…]*$/i;
   async function agent(q, mode, K0) {
     const card = agentCard('Agent · understanding your message'), K = K0 || mcpClassify(q), S = sysGuess(K), t0 = Date.now();
+    if (CHIT.test(String(q).trim()) && !K0) return ask(q, mode, { kind: 'general', data: false, ek: null, tab: null }, { card });      // small talk: no router call (saves a whole model run)
     if (cfg.sysoff) card.step('AI only mode').ok('Rule-based system is OFF: the AI model decides what to read, create, edit, delete or explain. You only give the final approval.'); else card.step('System guess (rules + keywords)').ok(fmtG(S));
     let Dm = null;                                                                          // Decision Maker (EmbeddingGemma, single forward pass, calibrated)
     if (BRAIN.dmReady() && !cfg.sysoff) { const sd = card.step('Decision Maker (EmbeddingGemma · no decoding)'); try { Dm = await BRAIN.dmGuess(q); sd.ok(fmtG(Dm) + `\nconfidence ${Math.round(Dm.conf * 100)}%`); } catch (e) { sd.fail(String(e.message || e).slice(0, 160)); } }
@@ -16229,12 +16455,14 @@ function setMode(m) { cfg.mode = m; SS('mode', m); updCtx(); document.querySelec
 async function handle(text, opt) {
   text = text.trim(); if (!text) return; $('llAiSug') && ($('llAiSug').style.display = 'none');
   if (!cfg.on) { cfg.on = true; SS('on', '1'); $('llAiOn').checked = true; paint(); }
-  if (!opt?.again) bubble(text, 'me'); { const fx = cfg.sysoff ? text : fuzzyFix(text); if (fx !== text) { bubble('✏️ Read as: ' + fx, 'ai', 'sys'); text = fx; } } const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
+  if (!opt?.again) bubble(text, 'me'); { const fx = (cfg.sysoff || cfg.talk) ? text : fuzzyFix(text); if (fx !== text) { bubble('✏️ Read as: ' + fx, 'ai', 'sys'); text = fx; } } const l = text.toLowerCase().replace(/[.!?]+$/, ''); lastQ = text;
   if (/^(stop|quiet|stop listening)$/.test(l)) { expire(); stopVoice(); if (busy) stopAI(); return void bubble('Stopped.', 'ai', 'sys'); }
+  if (cfg.talk && !/^\/talk\b/i.test(text)) return talkChat(text);
   if (pending) { if (YES.test(l)) return pending.settle(0); if (NO.test(l)) return pending.settle(pending.n - 1); expire(); }
   if (form && !/^\//.test(text) && agent(text)) return;                                   // a typed answer to a follow-up question (so yes / ok never re-runs the last request)
   if (!opt?.again && YES.test(l) && lastReq) return handle(lastReq, { again: true });          // "do it" with nothing waiting: run my last request
   if (!opt?.again && !YES.test(l) && !NO.test(l) && !/^\//.test(text)) lastReq = text;
+  if (roleBlocks(text, l)) return;
   { const cm = l.match(/^(?:self ?-?check|check(?: all)?(?: tabs?)?|audit|what do you know(?: about (.+))?)$/) || l.match(/^(?:self ?-?check|check|audit)\s+(?:tab\s+)?([a-z ]{3,24})$/); if (cm) return MCP.selfTest(cm[1] || ''); }
   if (/^\/?(health|gaps?|data ?health|fill gaps|missing( data| fields)?)$/.test(l) || /\b(missing|empty|not (?:filled|updated)|incomplete|gaps?)\b.*\b(fields?|columns?|data|cards?)\b/.test(l)) return void openHealth();
   { const cm2 = l.match(/^\/?(?:colou?rs?|colou?r mode)(?:\s+(on|off))?$/); if (cm2) { const on = cm2[1] ? cm2[1] === 'on' : !llColorsOn(); setLlColors(on); return say(on ? '🎨 Colour look is ON: coloured step headings (MCP tool · AI chat · sample JSON · system) and coloured field values (you · AI · system).' : '🎨 Colour look is OFF: the old plain look.', 'sys'); } }
@@ -16604,6 +16832,7 @@ function buildMcp(p) {
   const meta = MCP.meta(), c = mcpCount(); p.textContent = '';
   const h = el('div', 'mh'), hb = el('b', '', '🔧 MCP · tools & access'), hx = el('button', 'mx', '✕'); hx.onclick = closeMcp; h.append(hb, hx); p.appendChild(h);
   const body = el('div', 'mb'); p.appendChild(body);
+  { const tb = el('div', 'mpre mtabs2'); [['app', '🔧 App tools'], ['srv', '🔌 Servers · ' + msGet().length]].forEach(([k, l]) => { const b = el('button', MS.view === k ? 'on' : '', l); b.onclick = () => { MS.view = k; buildMcp(p); }; tb.appendChild(b); }); body.appendChild(tb); if (MS.view === 'srv') { buildMcpServers(body, () => buildMcp(p)); return; } }
   body.appendChild(el('div', 'mlead', 'MCP is how the AI talks to this app: it asks a tool, the app answers with real data, and every change comes back to you as a plan card to approve. Choose what it may use.'));
   if (cfg.sysoff) body.appendChild(el('div', 'mlead aionly', MCP.master() ? '🧠 AI only is ON: the model picks the tools itself (it sees every tool name, what it reads and its inputs), fetches the details, then asks you for one final approval before any change.' : '⚠️ AI only is ON but tools are off: the model cannot read your data. Switch "Let the AI use app tools" on.'));
   const ms = el('div', 'mrow master'), mt = el('div', 'mi'); mt.append(el('b', '', 'Let the AI use app tools'), el('small', '', MCP.master() ? `${c.on} of ${c.all} tools are on` : 'Off: the AI only sees the words you type'));
@@ -16617,7 +16846,7 @@ function buildMcp(p) {
       info.append(el('b', '', m.ic + ' ' + m.n), el('small', '', m.d)); info.onclick = () => row.classList.toggle('open');
       top.append(info, sw((P_tools(m.n)), v => set(x => { x.tools = x.tools || {}; x.tools[m.n] = v; }))); 
       det.append(el('div', 'mk', 'Reads: ' + m.rd), el('div', 'mk', m.g === 'act' ? 'Always shows a plan card first. Rule commands you type ("add task …") work even when this is off.' : 'Needs: ' + (m.a || '{}')));
-      const bt = el('div', 'mbt'); if (m.g === 'read') { const tb = el('button', '', '▶ Try'), out = el('pre', 'mout'); tb.onclick = () => { out.textContent = MCP.run(m.n, m.def || {}).slice(0, 700); out.style.display = 'block'; }; bt.appendChild(tb); det.append(bt, out); }
+      const bt = el('div', 'mbt'); if (m.g === 'read') { const tb = el('button', '', '▶ Try'), out = el('pre', 'mout'); tb.onclick = () => { Promise.resolve(MCP.run(m.n, m.def || {})).then(s => { out.textContent = String(s).slice(0, 700); out.style.display = 'block'; }); }; bt.appendChild(tb); det.append(bt, out); }
       const us = el('button', '', '💬 Use in chat'); us.onclick = () => { closeMcp(); const x = $('llAiTxt'); x.value = m.ex; x.focus(); sugUpdate(); }; bt.appendChild(us); if (m.g !== 'read') det.appendChild(bt);
       row.append(top, det); body.appendChild(row);
     });
@@ -16637,7 +16866,7 @@ function ui() {
   <div id="llAiSt" class="llai-st"></div><div id="llAiBar" class="llai-bar"><div id="llAiBarF"></div></div>
   <div id="llAiCtx" class="llai-ctx" title="Context"><div class="cb"><div></div></div><span class="ct">0/0</span></div>
     <div class="llai-modes" id="llAiModes"><button data-m="quick" title="Short answer, fastest start"><span class="mi">⚡ </span>Quick</button><button data-m="normal" title="Balanced"><span class="mi">⚖️ </span>Normal</button><button data-m="deep" title="Detailed analysis, slower"><span class="mi">🔬 </span>Deep</button></div>
-  <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button><button id="llAiStepBtn"></button><button id="llAiViewBtn"></button><button id="llAiSkBtn">🧩 Skills</button><button id="llAiHistBtn">📜 History</button><button id="llAiMemBtn">🧠 Memory</button><button id="llAiSysBtn"></button></div>
+  <div class="llai-q"><button id="llAiSumBtn">📄 Summarize Tab</button><button id="llAiAnaBtn">✨ Gemma Summary</button><button id="llAiSavedBtn">📚 Saved</button><button id="llAiStepBtn"></button><button id="llAiViewBtn"></button><button id="llAiSkBtn">🧩 Skills</button><button id="llAiHistBtn">📜 History</button><button id="llAiMemBtn">🧠 Memory</button><button id="llAiRoleBtn"></button><button id="llAiMultiBtn"></button><button id="llAiMChatBtn"></button><button id="llAiTalkBtn"></button><button id="llAiSysBtn"></button></div>
   <div id="llAiLog" class="llai-log"></div>
   <div id="llAiSug" class="llai-sug"></div>
   <div class="llai-chips" id="llAiChips"><button data-q="tell me about this page">ℹ️ This page</button><button data-q="what is pending today?">📋 Today</button><button data-q="/deep how am I doing overall?">🔬 Overall</button><button data-q="/gemma give me one productivity tip">💡 Tip</button></div>
@@ -16738,7 +16967,8 @@ function ui() {
   const ta = $('llAiTxt'), grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(96, ta.scrollHeight) + 'px'; };
   ta.addEventListener('input', grow); ta.addEventListener('focus', () => setTimeout(() => ta.scrollIntoView({ block: 'nearest' }), 250));
   $('llAiX').onclick = () => { stopVoice(); box.classList.remove('open'); syncDock(); };
-  $('llAiGo').onclick = () => { if (busy) return stopAI(); const e = $('llAiTxt'); const v = e.value; e.value = ''; e.style.height = 'auto'; sugUpdate(); if (att.length) sendMedia(v); else handle(v); };
+  $('llAiGo').addEventListener('mousedown', ev => ev.preventDefault());   // tapping Send must not steal focus from the text box → mobile keyboard stays open
+  $('llAiGo').onclick = () => { if (busy) return stopAI(); const e = $('llAiTxt'); const v = e.value; e.value = ''; e.style.height = 'auto'; sugUpdate(); const keep = () => { try { e.focus({ preventScroll: true }); } catch (x) {} }; keep(); if (att.length) sendMedia(v); else handle(v); keep(); setTimeout(keep, 80); };
   $('llAiTxt').oninput = sugUpdate;
   $('llAiTxt').onkeydown = e => { if (e.key === 'Tab' && slashComplete()) { e.preventDefault(); sugUpdate(); return; }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (slashComplete()) { sugUpdate(); return; } $('llAiGo').click(); } };
@@ -16747,7 +16977,7 @@ function ui() {
   $('llAiSavedBtn').onclick = showSaved;
   $('llAiSumBtn').onclick = () => handle('summarize this tab', { rule: true });
   $('llAiAnaBtn').onclick = () => handle('ai summary');
-  $('llAiClrBtn').onclick = () => { if (busy) stopAI(); chatHist = []; pending = null; $('llAiLog').innerHTML = ''; welcome(); updCtx(); };
+  $('llAiClrBtn').onclick = () => { if (busy) stopAI(); chatHist = []; talkHist = []; pending = null; $('llAiLog').innerHTML = ''; welcome(); updCtx(); };
   $('llAiPick').onclick = pickModel;
   $('llAiFile').onchange = async e => { const f = e.target.files?.[0]; if (f) await importPicked(f); e.target.value = ''; };
   $('llAiSelf').onclick = async () => { useModel(); loadOK = true; say('Running self-test (downloads the model first if needed)…', 'sys');
@@ -16760,7 +16990,7 @@ function ui() {
     const mb = document.createElement('button'); mb.id = 'llAiMcpBtn'; mb.title = 'MCP tools: choose what the AI may use'; mb.onclick = openMcp; mr.appendChild(mb); { const hb = document.createElement('button'); hb.id = 'llAiHealthBtn'; hb.textContent = '🩺'; hb.title = 'See every field of every card, find empty ones, fill them'; hb.onclick = openHealth; mr.appendChild(hb); const cb = document.createElement('button'); cb.id = 'llAiColorBtn'; cb.onclick = () => setLlColors(!llColorsOn()); mr.appendChild(cb); setLlColors(llColorsOn()); try { const fit = () => { box.classList.toggle('ll-narrow', box.clientWidth < 470); try { fitRow(); } catch (e) {} }; fit(); new ResizeObserver(fit).observe(box); setTimeout(fit, 300); } catch (e) {} }
     const dock = document.createElement('div'); dock.className = 'llai-dock llai-tools'; const ch = $('llAiChips'), q = box.querySelector('.llai-q'), tl = box.querySelector('.llai-tools'), dv = () => { const x = document.createElement('i'); x.className = 'dv'; return x; };
     const qb = Array.from(q.children), byId = id => qb.find(x => x.id === id);
-    box.insertBefore(dock, ch); dock.append(...tl.children, dv(), byId('llAiAnaBtn'), byId('llAiSumBtn'), dv(), ...ch.children, dv(), byId('llAiSavedBtn'), dv(), byId('llAiSysBtn'), byId('llAiStepBtn'), byId('llAiViewBtn'), dv(), byId('llAiSkBtn'), byId('llAiHistBtn'), byId('llAiMemBtn')); ch.remove(); q.remove(); tl.remove(); updMcpBadge();
+    box.insertBefore(dock, ch); dock.append(...tl.children, dv(), byId('llAiAnaBtn'), byId('llAiSumBtn'), dv(), ...ch.children, dv(), byId('llAiSavedBtn'), dv(), byId('llAiRoleBtn'), byId('llAiMultiBtn'), byId('llAiMChatBtn'), byId('llAiTalkBtn'), byId('llAiSysBtn'), byId('llAiStepBtn'), byId('llAiViewBtn'), dv(), byId('llAiSkBtn'), byId('llAiHistBtn'), byId('llAiMemBtn')); ch.remove(); q.remove(); tl.remove(); updMcpBadge();
     const lg = $('llAiLog'), dn = document.createElement('button'); dn.id = 'llAiDown'; dn.title = 'Jump to the latest message'; dn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>'; dn.onclick = () => lg.scrollTo({ top: lg.scrollHeight, behavior: 'smooth' }); box.appendChild(dn);
     const place = () => { dn.style.display = lg.scrollHeight - lg.scrollTop - lg.clientHeight > 220 ? 'grid' : 'none'; dn.style.bottom = (box.clientHeight - (lg.offsetTop + lg.offsetHeight) + 10) + 'px'; };
     lg.addEventListener('scroll', place, { passive: true }); new MutationObserver(place).observe(lg, { childList: true, subtree: true }); }
@@ -16773,7 +17003,7 @@ function paint() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
 /* ===================== v2 ADD-ONS: autopilot toggle · agent view · batch tasks · /skills · notifications ===================== */
 (function () { const s = document.createElement('style'); s.textContent =
-'body.ll-agent-min #llAi .llai-agent .st:not(.bad){display:none!important}body.ll-agent-min #llAi .llai-agent .ac-all{display:none!important}' +
+'body.ll-agent-min #llAi .llai-agent,body.ll-agent-min #llAi .llai-prompt,body.ll-agent-min #llAi .llai-json{display:none!important}' +
 '.llai-q button.llq-on{border-color:var(--accent);color:var(--accent);font-weight:700}' +
 '.llai-sk{display:flex;flex-direction:column;gap:6px;white-space:normal}.llai-sk .row{border:1px solid var(--border);border-radius:10px;padding:7px 9px;background:var(--bg2)}.llai-sk .row.off{opacity:.5}.llai-sk .row small{display:block;color:var(--text3);margin-top:2px}.llai-sk .bt{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}' +
 '.llai-sk button{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--bg3);color:var(--text);cursor:pointer}' +
@@ -16796,7 +17026,7 @@ function paintQ() {
   document.body.classList.toggle('ll-agent-min', !cfg.agentview); try { paintX(); } catch (e) {}
 }
 function setSteps(v, quiet) { cfg.steps = !!v; SS('steps', v ? '1' : '0'); paintQ(); if (!quiet) say(v ? '💬 Step-by-step is ON (as before): I ask for missing details one by one, then ask before saving.' : '🤖 Autopilot is ON: I fill everything myself (your usual values + sensible defaults) and ask ONE final approval before anything is saved. A detail I truly cannot guess (like a title) is still asked.', 'sys'); }
-function setAgentView(v, quiet) { cfg.agentview = !!v; SS('agentview', v ? '1' : '0'); paintQ(); if (!quiet) say(v ? '👁 Agent details are SHOWN: every step (system guess, tools, checks) is listed.' : '🙈 Agent details are HIDDEN: you only see a short status line, the AI thinking and the answer. Errors still show.', 'sys'); }
+function setAgentView(v, quiet) { cfg.agentview = !!v; SS('agentview', v ? '1' : '0'); paintQ(); if (!quiet) say(v ? '👁 Agent details are SHOWN: every step (system guess, tools, checks) is listed.' : '🙈 Agent details are HIDDEN: plain chat only. No tool steps, no "what the AI saw". The 🧠 thinking box still shows when Think is on.', 'sys'); }
 (function wire() { let n = 0; const iv = setInterval(() => { if ($('llAiStepBtn') || ++n > 60) { clearInterval(iv); if ($('llAiStepBtn')) { $('llAiStepBtn').onclick = () => setSteps(!cfg.steps); $('llAiViewBtn').onclick = () => setAgentView(!cfg.agentview); $('llAiSkBtn').onclick = () => showSkills(); $('llAiHistBtn').onclick = () => showHistory(); $('llAiMemBtn').onclick = () => showMemory(); } paintQ(); } }, 300); })();
 
 /* ---------- 3) multiple tasks: add / edit / delete / complete / reopen in ONE request, ONE final approval, ONE undo ---------- */
@@ -16863,32 +17093,61 @@ const SKP = 'll_ai_skills', SK_DEF = [
 let skForce = '';
 const skGet = () => { try { const a = JSON.parse(localStorage.getItem(SKP) || 'null'); if (Array.isArray(a)) return a; } catch (e) {} return SK_DEF.map(x => ({ ...x })); };
 const skSet = a => { try { localStorage.setItem(SKP, JSON.stringify(a)); } catch (e) {} };
-function skillsBlock(q) {
-  if (!cfg.useskills) return ''; const ql = String(q || '').toLowerCase(), pick3 = [];
-  skGet().filter(x => x.on && x.text).forEach(x => { const forced = skForce && x.name.toLowerCase() === skForce.toLowerCase(), hit = forced || x.always || (x.trig && x.trig.split(',').some(t => { t = t.trim().toLowerCase(); return t && ql.includes(t); })); if (hit) pick3[forced ? 'unshift' : 'push'](x); });
-  const use = pick3.slice(0, 3); return use.length ? '\nSKILLS (follow these when they apply):\n' + use.map(x => '• ' + x.name + ': ' + String(x.text).slice(0, 400)).join('\n') : '';
+function skClean(o) {
+  if (!o || typeof o !== 'object') return null;
+  const nm = String(o.name || '').trim().toLowerCase().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40), tx = String(o.text || o.instructions || '').trim().slice(0, 600);
+  if (!nm || !tx) return null;
+  return { id: nm, name: nm, on: o.on !== false, always: !!o.always, trig: String(Array.isArray(o.trig) ? o.trig.join(',') : (o.trig || o.triggers || '')).trim().slice(0, 200), text: tx };
 }
+function skImport(raw) {                                  // one skill object, an array, or {skills:[…]}; same name = updated
+  let j; try { j = JSON.parse(String(raw || '').trim()); } catch (e) { return null; }
+  const arr = Array.isArray(j) ? j : Array.isArray(j && j.skills) ? j.skills : (j && typeof j === 'object') ? [j] : [];
+  const cur = skGet(); let add = 0, upd = 0, bad = 0;
+  arr.forEach(o => { const x = skClean(o); if (!x) { bad++; return; } const i = cur.findIndex(z => z.name === x.name); if (i >= 0) { cur[i] = x; upd++; } else { cur.push(x); add++; } });
+  skSet(cur); return { add, upd, bad };
+}
+const skExport = (list, fname) => saveFile(fname, JSON.stringify({ type: 'life-ledger-skills', v: 1, skills: list }, null, 1));
+function skPickFile(cb) { const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json,.txt'; f.multiple = true; f.onchange = async () => { for (const file of Array.from(f.files || [])) cb(await file.text(), file.name); }; f.click(); }
 function showSkills() {
   const d = bubble('', 'ai', 'sys'); d.classList.add('llai-plan'); const root = document.createElement('div'); root.className = 'llai-sk'; d.body.appendChild(root);
   const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+  let editing = null, pasteOpen = false, note = '';
   const render = () => { root.innerHTML = ''; const a = skGet();
-    root.appendChild(el('div', '', '<b>🧩 Skills</b> <small>' + (cfg.useskills ? 'ON' : 'OFF') + ' · only matching skills (max 3) are sent to the model. Use one directly: <b>/skill name your question</b></small>'));
+    root.appendChild(el('div', '', '<b>🧩 Skills</b> <small>' + (cfg.useskills ? 'ON' : 'OFF') + ' · ' + a.length + ' saved · only matching skills (max 3) are sent to the model. Use one directly: <b>/skill name your question</b></small>'));
+    if (note) root.appendChild(el('div', 'row', '<small>' + esc(note) + '</small>'));
     a.forEach((x, i) => { const r = el('div', 'row' + (x.on ? '' : ' off'), '<b>' + esc(x.name) + '</b> ' + (x.always ? '<small>always on</small>' : '<small>triggers: ' + esc(x.trig || '(use with /skill)') + '</small>') + '<small>' + esc(String(x.text).slice(0, 140)) + '</small>'), bt = el('div', 'bt');
-      const mk = (t, fn) => { const b = el('button', '', t); b.type = 'button'; b.onclick = fn; bt.appendChild(b); };
+      const mk = (t, fn) => { const m = /^(\S+)\s*([\s\S]*)$/.exec(t), b = el('button', ''); b.innerHTML = '<span>' + esc(m[1]) + '</span><span class="l">' + esc(m[2]) + '</span>'; b.title = t; b.type = 'button'; b.onclick = fn; bt.appendChild(b); return b; };
       mk('▶ Use', () => { const t = $('llAiTxt'); t.value = '/skill ' + x.name + ' '; t.focus(); });
+      mk('✏️ Edit', () => { editing = x.name; render(); root.querySelector('.sk-form')?.scrollIntoView({ block: 'nearest' }); });
       mk(x.on ? '⏸ Off' : '▶ On', () => { a[i].on = !a[i].on; skSet(a); render(); });
-      mk(x.always ? '📌 Always: on' : '📌 Always: off', () => { a[i].always = !a[i].always; skSet(a); render(); });
-      mk('🗑', () => { a.splice(i, 1); skSet(a); render(); });
+      mk('📌 Always', () => { a[i].always = !a[i].always; skSet(a); render(); }).classList.toggle('on', !!x.always);
+      mk('⬆️ Export', () => { skExport([x], 'skill-' + x.name + '.json'); note = 'Exported skill "' + x.name + '".'; render(); });
+      mk('🗑', () => { if (!confirm('Delete skill "' + x.name + '"?')) return; a.splice(i, 1); skSet(a); render(); });
       r.appendChild(bt); root.appendChild(r); });
-    const f = el('div', 'row', '<b>➕ New skill</b>'); const n = el('input'), t = el('input'), x = el('textarea'), b = el('button', '', 'Save skill'); n.placeholder = 'name (e.g. diary-helper)'; t.placeholder = 'trigger words, comma separated (optional)'; x.placeholder = 'Instructions the AI must follow (short is faster)'; x.rows = 3; b.type = 'button';
-    b.onclick = () => { const nm = n.value.trim().toLowerCase().replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, ''), tx = x.value.trim(); if (!nm || !tx) return; const a2 = skGet().filter(z => z.name !== nm); a2.push({ id: nm, name: nm, on: true, always: false, trig: t.value.trim(), text: tx.slice(0, 600) }); skSet(a2); render(); };
-    f.append(n, t, x, b); root.appendChild(f); const rb = el('button', '', '↺ Reset to defaults'); rb.type = 'button'; rb.onclick = () => { skSet(SK_DEF.map(z => ({ ...z }))); render(); }; root.appendChild(rb); };
+    const cur = editing ? a.find(z => z.name === editing) : null;
+    const f = el('div', 'row sk-form', '<b>' + (cur ? '✏️ Edit skill: ' + esc(cur.name) : '➕ New skill') + '</b>'); const n = el('input'), t = el('input'), x = el('textarea'), cnt = el('small'), ab = el('label', '', '<input type="checkbox"> 📌 Always send this skill'), b = el('button', '', cur ? 'Save changes' : 'Save skill');
+    n.placeholder = 'name (e.g. diary-helper)'; t.placeholder = 'trigger words, comma separated (optional)'; x.placeholder = 'Instructions the AI must follow (short is faster, max 600 characters)'; x.rows = 4; b.type = 'button';
+    if (cur) { n.value = cur.name; t.value = cur.trig || ''; x.value = cur.text; ab.firstChild.checked = !!cur.always; }
+    const upd = () => { cnt.textContent = x.value.length + '/600 characters'; }; x.oninput = upd; upd();
+    b.onclick = () => { const o = skClean({ name: n.value, trig: t.value, text: x.value, always: ab.firstChild.checked, on: cur ? cur.on : true }); if (!o) { note = 'A skill needs a name and instructions.'; render(); return; }
+      const a2 = skGet().filter(z => z.name !== o.name && z.name !== editing); a2.push(o); skSet(a2); note = (cur ? 'Updated' : 'Saved') + ' skill "' + o.name + '".'; editing = null; render(); };
+    f.append(n, t, x, cnt, ab, b); if (cur) { const cb = el('button', '', 'Cancel'); cb.type = 'button'; cb.onclick = () => { editing = null; render(); }; f.appendChild(cb); } root.appendChild(f);
+    const bar = el('div', 'bt'); const mb = (t2, fn) => { const bb = el('button', '', t2); bb.type = 'button'; bb.onclick = fn; bar.appendChild(bb); };
+    mb('⬇️ Export all', () => { skExport(skGet(), 'life-ledger-skills-' + stamp() + '.json'); note = 'Exported ' + skGet().length + ' skills.'; render(); });
+    mb('⬆️ Import file(s)', () => skPickFile(txt => { const r = skImport(txt); note = r ? 'Imported: ' + r.add + ' new, ' + r.upd + ' updated' + (r.bad ? ', ' + r.bad + ' skipped (missing name or text)' : '') + '.' : 'That file is not valid skills JSON.'; render(); }));
+    mb('📋 Paste import', () => { pasteOpen = !pasteOpen; render(); });
+    mb('↺ Reset to defaults', () => { if (!confirm('Replace all skills with the 3 defaults?')) return; skSet(SK_DEF.map(z => ({ ...z }))); note = 'Reset to defaults.'; render(); });
+    root.appendChild(bar);
+    if (pasteOpen) { const pr = el('div', 'row', '<b>📋 Paste skills JSON</b> <small>one skill {"name":…,"text":…,"trig":…} or a list</small>'), ta = el('textarea'), go = el('button', '', 'Import'); ta.rows = 5; go.type = 'button'; go.onclick = () => { const r = skImport(ta.value); note = r ? 'Imported: ' + r.add + ' new, ' + r.upd + ' updated' + (r.bad ? ', ' + r.bad + ' skipped' : '') + '.' : 'That is not valid JSON.'; if (r) pasteOpen = false; render(); }; pr.append(ta, go); root.appendChild(pr); }
+  };
   render();
 }
 function skillCmd(r) {
   const lw = r.toLowerCase(); if (!r || lw === 'list') { showSkills(); return true; }
   if (/^(on|off)$/.test(lw)) { cfg.useskills = lw === 'on'; SS('useskills', cfg.useskills ? '1' : '0'); paintQ(); say('🧩 Skills are ' + (cfg.useskills ? 'ON' : 'OFF') + '.', 'sys'); return true; }
   if (lw === 'reset') { skSet(SK_DEF.map(z => ({ ...z }))); say('Skills reset to the 3 defaults.', 'sys'); return true; }
+  if (lw === 'export') { skExport(skGet(), 'life-ledger-skills-' + stamp() + '.json'); say('⬇️ Exported ' + skGet().length + ' skills.', 'sys'); return true; }
+  if (lw === 'import') { skPickFile(txt => { const o = skImport(txt); say(o ? '🧩 Imported: ' + o.add + ' new, ' + o.upd + ' updated.' : 'That file is not valid skills JSON.', 'sys'); }); return true; }
   let m = r.match(/^add\s+([^|]+)\|([^|]*)\|([\s\S]+)$/i) || r.match(/^add\s+([^|]+)\|([\s\S]+)$/i);
   if (m) { const nm = m[1].trim().toLowerCase().replace(/[^\w-]+/g, '-'), two = m.length === 3, trig = two ? nm.replace(/-/g, ',') : m[2].trim(), tx = (two ? m[2] : m[3]).trim(); const a = skGet().filter(z => z.name !== nm); a.push({ id: nm, name: nm, on: true, always: false, trig, text: tx.slice(0, 600) }); skSet(a); say('🧩 Skill "' + nm + '" saved. Triggers: ' + (trig || 'none') + '.', 'sys'); return true; }
   if ((m = r.match(/^(?:del|delete|remove)\s+(\S+)$/i))) { const a = skGet(), b = a.filter(z => z.name !== m[1].toLowerCase()); skSet(b); say(a.length === b.length ? 'No skill called ' + m[1] + '.' : '🗑 Skill removed.', 'sys'); return true; }
@@ -16898,16 +17157,428 @@ function skillCmd(r) {
   return (async () => { skForce = sk.name; try { await handle(rest, {}); } finally { skForce = ''; } })();
 }
 
+/* ═══════════════ ADD-ONS v3: skills auto-pick · Just talk · memory notes · MCP servers (Resources / Tools / Prompts) ═══════════════ */
+
+/* ---------- Skills: the AI picks the skills it needs by itself (trigger words, skill name, meaning overlap) ---------- */
+let skLast = [];
+const SK_STOP = new Set('the and for with from that this what how why can you does please give show tell about have has are was were will would could should into your mine our any all new use using make made need want let get got its not but yes out one two'.split(' '));
+const skWords = s => (String(s || '').toLowerCase().match(/[a-z0-9]{3,}/g) || []).filter(w => !SK_STOP.has(w));
+function skPick(q) {
+  const ql = String(q || '').toLowerCase(), qw = new Set(skWords(q)), out = [];
+  skGet().filter(x => x.on && x.text).forEach(x => {
+    const forced = skForce && x.name.toLowerCase() === skForce.toLowerCase(); let s = 0;
+    if (forced) s = 100; else if (x.always) s = 50; else {
+      String(x.trig || '').split(',').forEach(t => { t = t.trim().toLowerCase(); if (t && ql.includes(t)) s += 3; });
+      const nm = x.name.toLowerCase().replace(/[-_]+/g, ' '); if (nm && ql.includes(nm)) s += 3;
+      const dw = new Set(skWords(x.name.replace(/[-_]+/g, ' ') + ' ' + String(x.trig || '').replace(/,/g, ' ') + ' ' + x.text)); let hit = 0; qw.forEach(w => { if (dw.has(w)) hit++; }); if (hit >= 2) s += hit;   // meaning overlap
+    }
+    if (s >= 2) out.push({ x, s });
+  });
+  return out.sort((a, b) => b.s - a.s).slice(0, 3).map(o => o.x);
+}
+function skillsBlock(q) {
+  skLast = []; if (!cfg.useskills || cfg.talk) return '';
+  const use = skPick(q); skLast = use.map(x => x.name);
+  return use.length ? '\nSKILLS (follow these when they apply):\n' + use.map(x => '• ' + x.name + ': ' + String(x.text).slice(0, 400)).join('\n') : '';
+}
+function markSkills() {                       // small chip under the answer: which skills the AI read and applied
+  if (!skLast.length) return; const lg = $('llAiLog'); if (!lg) return;
+  const a = Array.from(lg.querySelectorAll('.llai-m.ai')).filter(n => !n.classList.contains('llai-plan')), n = a[a.length - 1];
+  if (!n || n.querySelector('.llai-skused')) return; const s = document.createElement('div'); s.className = 'llai-skused'; s.textContent = '🧩 skills used: ' + skLast.join(', ');
+  n.insertBefore(s, n.querySelector('.llai-time') || null);
+}
+
+/* ---------- 🗣 Just talk: you and the model only (no agents, no system rules, no router, no tools, no skills, no app data) ---------- */
+let talkHist = [];
+function setTalk(v, quiet) {
+  cfg.talk = !!v; SS('talk', v ? '1' : '0'); if (v) { try { expire(); } catch (e) {} try { form = null; } catch (e) {} } paintQ();
+  if (!quiet) say(v ? '🗣 Just talk is ON: only you and the model. No agents, no system rules, no router, no tools, no skills, no app data. Your words go straight to the model. Type /talk off to go back.' : '⚙️ Just talk is OFF: the normal agent is back.', 'sys');
+}
+async function talkChat(text) {
+  curQ = text; lastReq = text;
+  if (!useGem() && !window.NativeLLM && !(window.LLAI && window.LLAI.loaded)) return askLoad(() => talkChat(text), 'Just talk needs the AI model.');
+  const M = MODES[cfg.mode] || MODES.normal;
+  const r = await streamAI(() => [...talkHist.slice(-16), { role: 'user', content: text }], { tokens: Math.max(M.tokens || 160, 400), temp: .7, label: 'Just talk', think: cfg.think });
+  if (r && !r.error && r.out) { talkHist.push({ role: 'user', content: text }, { role: 'assistant', content: r.out }); if (talkHist.length > 40) talkHist = talkHist.slice(-40); }
+}
+
+/* ---------- 🧠 Agent memory notes: facts you teach the AI about this app / code (shown to the model when the question matches) ---------- */
+function memAddNote(txt) {
+  txt = String(txt != null ? txt : (prompt('Teach the AI one fact about your app or code. It is shown to the model when a question matches:') || '')).trim(); if (!txt) return false;
+  const a = memGet(); a.unshift({ k: 'note|' + txt.toLowerCase().slice(0, 60), q: txt.slice(0, 200), type: 'note', act: 'note', ex: txt.slice(0, 300), ok: 3, cancel: 0, fail: 0, t: Date.now(), first: Date.now() }); memSet(a); return true;
+}
+
+/* ---------- 🔌 MCP servers: Resources (data to read) · Tools (functions to call) · Prompts (templates) ----------
+   Add by hand, import / export JSON, or connect a remote MCP server over HTTP (JSON-RPC). Tools you switch on become tools the AI can call. */
+const MSK = 'll_mcp_srv', MS = { view: 'app', sel: null, sec: 'tools', form: null, out: {} };
+const msGet = () => { try { const a = JSON.parse(localStorage.getItem(MSK) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const msSet = a => { try { localStorage.setItem(MSK, JSON.stringify(a)); } catch (e) { try { showToast('Storage is full: export your MCP servers and delete some.', 'info'); } catch (e2) {} } try { msRegister(); updMcpBadge(); } catch (e) {} };
+const msSlug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 28);
+const msId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const msTpl = (tx, a) => String(tx || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => a && a[k] != null ? String(a[k]) : '');
+const msRes = r => ({ uri: String(r.uri || ('note://' + msSlug(r.name))).slice(0, 200), name: String(r.name || r.uri || 'resource').slice(0, 60), desc: String(r.description || r.desc || '').slice(0, 300), mime: String(r.mimeType || r.mime || 'text/plain').slice(0, 60), text: String(r.text != null ? r.text : (r.content || '')).slice(0, 30000), remote: !!r.remote, on: r.on !== false });
+const msTool = (t, remote) => { const sc = t.inputSchema || t.schema || {}; return { name: String(t.name || 'tool').trim().slice(0, 60), desc: String(t.description || t.desc || '').slice(0, 400), schema: typeof sc === 'string' ? sc : JSON.stringify(sc), mode: t.mode || (remote ? 'remote' : 'static'), response: String(t.response || '').slice(0, 6000), url: String(t.url || '').slice(0, 300), method: t.method === 'GET' ? 'GET' : 'POST', remote: !!(remote || t.remote), on: t.on !== false }; };
+const msPrompt = p => ({ name: String(p.name || 'prompt').trim().slice(0, 60), desc: String(p.description || p.desc || '').slice(0, 300), args: (p.arguments || p.args || []).map(a => typeof a === 'string' ? { name: a.replace(/\*$/, '').trim(), desc: '', req: /\*$/.test(a.trim()) } : { name: String(a && a.name || ''), desc: String(a && (a.description || a.desc) || ''), req: !!(a && (a.required || a.req)) }).filter(a => a.name), template: String(p.template || p.text || '').slice(0, 6000), remote: !!p.remote, on: p.on !== false });
+const msNorm = (o, remote) => ({ id: msId(), name: String(o.name || 'server').trim().slice(0, 40) || 'server', on: o.on !== false, url: String(o.url || '').trim().slice(0, 300), token: String(o.token || '').slice(0, 400), note: String(o.note || '').slice(0, 300),
+  resources: (o.resources || []).filter(r => r && (r.uri || r.name)).map(r => msRes(r)), tools: (o.tools || []).filter(t => t && t.name).map(t => msTool(t, remote)), prompts: (o.prompts || []).filter(p => p && p.name).map(p => msPrompt(p)) });
+
+function msImport(raw) {                      // our file, a standard MCP client config {mcpServers}, or a tools/list · resources/list · prompts/list result
+  let j; try { j = JSON.parse(String(raw || '').trim()); } catch (e) { return null; }
+  if (j && j.result && typeof j.result === 'object' && !j.servers) j = j.result;
+  const a = msGet(), n = { srv: 0, tools: 0, res: 0, pr: 0 };
+  const add = o => { const s = msNorm(o), i = a.findIndex(x => x.name === s.name); if (i >= 0) { s.id = a[i].id; a[i] = s; } else a.push(s); n.srv++; n.tools += s.tools.length; n.res += s.resources.length; n.pr += s.prompts.length; };
+  if (Array.isArray(j)) j = { servers: j };
+  if (!j || typeof j !== 'object') return null;
+  if (j.mcpServers && typeof j.mcpServers === 'object') Object.entries(j.mcpServers).forEach(([name, c]) => add({ name, url: (c && (c.url || c.serverUrl)) || '', note: c && c.url ? '' : 'stdio server (' + [c && c.command].concat((c && c.args) || []).join(' ') + ') cannot run inside a browser. Add its tools, resources and prompts by hand or paste its list output.' }));
+  else if (Array.isArray(j.servers)) j.servers.forEach(add);
+  else if (j.tools || j.resources || j.prompts) add({ name: j.name || 'imported-' + (a.length + 1), tools: j.tools, resources: j.resources, prompts: j.prompts, url: j.url });
+  else if (j.name && (j.inputSchema || j.description !== undefined || j.template || j.uri)) add({ name: 'imported-' + (a.length + 1), tools: j.inputSchema ? [j] : [], resources: j.uri ? [j] : [], prompts: j.template ? [j] : [] });
+  else return null;
+  msSet(a); return n;
+}
+const msExport = (list, fname) => saveFile(fname, JSON.stringify({ type: 'life-ledger-mcp', v: 1, servers: list.map(s => { const c = { ...s }; delete c.id; delete c.token; return c; }) }, null, 1));
+
+/* remote MCP over HTTP (JSON-RPC). The server must allow browser requests (CORS). */
+const msRpcState = {};
+async function msRpc(s, method, params, notify) {
+  const st = msRpcState[s.id] || (msRpcState[s.id] = {}), h = { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' };
+  if (st.sid) h['Mcp-Session-Id'] = st.sid; if (s.token) h['Authorization'] = 'Bearer ' + s.token;
+  const body = { jsonrpc: '2.0', method }; if (params) body.params = params; if (!notify) body.id = (st.n = (st.n || 0) + 1);
+  const r = await fetch(s.url, { method: 'POST', headers: h, body: JSON.stringify(body) }); const sid = r.headers.get('Mcp-Session-Id'); if (sid) st.sid = sid;
+  if (notify) return null; if (!r.ok) throw new Error('HTTP ' + r.status);
+  const txt = await r.text(); let j = null;
+  if ((r.headers.get('content-type') || '').includes('text/event-stream')) { for (const l of txt.split('\n')) { if (!l.startsWith('data:')) continue; try { const o = JSON.parse(l.slice(5).trim()); if (o.id === body.id || o.result || o.error) { j = o; break; } } catch (e) {} } } else { try { j = JSON.parse(txt); } catch (e) {} }
+  if (!j) throw new Error('empty or unreadable reply'); if (j.error) throw new Error(j.error.message || 'server error'); return j.result || {};
+}
+async function msInit(s) { const st = msRpcState[s.id] || (msRpcState[s.id] = {}); if (st.ready) return; await msRpc(s, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'life-ledger', version: '1' } }); try { await msRpc(s, 'notifications/initialized', null, true); } catch (e) {} st.ready = true; }
+async function msSync(s) {                    // read the server's lists; hand-made items stay, remote items are replaced (your on/off switches are kept)
+  await msInit(s); const got = {}, errs = [];
+  for (const [m, k] of [['tools/list', 'tools'], ['resources/list', 'resources'], ['prompts/list', 'prompts']]) { try { got[k] = (await msRpc(s, m, {}))[k] || []; } catch (e) { got[k] = null; errs.push(k + ': ' + String(e.message || e)); } }
+  const keep = (k, key, mk) => { if (got[k] === null) return; const old = new Map(s[k].filter(x => x.remote).map(x => [x[key], x])); s[k] = s[k].filter(x => !x.remote).concat(got[k].map(x => { const o = mk(x), p = old.get(o[key]); if (p) { o.on = p.on; if (p.text) o.text = p.text; } return o; })); };
+  keep('tools', 'name', t => msTool(t, true)); keep('resources', 'uri', r => msRes({ ...r, remote: true })); keep('prompts', 'name', p => msPrompt({ ...p, remote: true })); return errs;
+}
+async function msCall(s, t, args) {
+  args = args || {};
+  if (t.mode === 'remote') { await msInit(s); const r = await msRpc(s, 'tools/call', { name: t.name, arguments: args }); const tx = (r.content || []).map(c => c.text || (c.resource && c.resource.text) || JSON.stringify(c)).join('\n'); return (r.isError ? 'Tool error: ' : '') + (tx || JSON.stringify(r)).slice(0, 3000); }
+  if (t.mode === 'http') { const get = t.method === 'GET', u = get ? t.url + (t.url.includes('?') ? '&' : '?') + new URLSearchParams(Object.fromEntries(Object.entries(args).map(([k, v]) => [k, String(v)]))) : t.url; const r = await fetch(u, get ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) }); return (await r.text()).slice(0, 3000); }
+  return msTpl(t.response, args) || '(this tool has no response text yet)';
+}
+async function msReadRes(uri) {
+  const rs = []; msGet().filter(s => s.on).forEach(s => s.resources.filter(r => r.on).forEach(r => rs.push({ s, r })));
+  if (!uri) return rs.length ? rs.map(({ s, r }) => r.name + ' · ' + r.uri + (r.desc ? ' · ' + r.desc : '') + ' [' + s.name + ']').join('\n') : 'No MCP resources saved.';
+  const q = String(uri).toLowerCase(), hit = rs.find(({ r }) => r.uri.toLowerCase() === q) || rs.find(({ r }) => r.name.toLowerCase() === q) || rs.find(({ r }) => r.name.toLowerCase().includes(q) || r.uri.toLowerCase().includes(q));
+  if (!hit) return 'No resource "' + uri + '". Call mcp_resources with no uri to list them.';
+  const { s, r } = hit; if (!r.text && r.remote && s.url) { await msInit(s); const x = await msRpc(s, 'resources/read', { uri: r.uri }); return String(((x.contents || [])[0] || {}).text || '(empty)').slice(0, 3000); }
+  return (r.text || '(empty)').slice(0, 3000);
+}
+async function msGetPrompt(name, args) {
+  const ps = []; msGet().filter(s => s.on).forEach(s => s.prompts.filter(p => p.on).forEach(p => ps.push({ s, p })));
+  if (!name) return ps.length ? ps.map(({ s, p }) => p.name + (p.args.length ? ' (' + p.args.map(a => a.name + (a.req ? '*' : '')).join(', ') + ')' : '') + (p.desc ? ' · ' + p.desc : '') + ' [' + s.name + ']').join('\n') : 'No MCP prompts saved.';
+  const q = String(name).toLowerCase(), hit = ps.find(({ p }) => p.name.toLowerCase() === q) || ps.find(({ p }) => p.name.toLowerCase().includes(q));
+  if (!hit) return 'No prompt "' + name + '". Call mcp_prompts with no name to list them.';
+  const { s, p } = hit; if (p.remote && s.url && !p.template) { await msInit(s); const r = await msRpc(s, 'prompts/get', { name: p.name, arguments: args || {} }); return ((r.messages || []).map(m => m.content && m.content.text || '').join('\n') || '(empty)').slice(0, 3000); }
+  return msTpl(p.template, args);
+}
+function msRegister() {                       // put the switched-on server tools into the AI's tool list (the AI calls them with: CALL name {json})
+  const T = MCP.tools; Object.keys(T).forEach(k => { if (T[k].custom) delete T[k]; });
+  const srv = msGet().filter(s => s.on); let nr = 0, np = 0;
+  srv.forEach(s => { nr += s.resources.filter(r => r.on).length; np += s.prompts.filter(p => p.on).length;
+    s.tools.filter(t => t.on).forEach(t => { const nm = ((msSlug(s.name) + '_' + msSlug(t.name)) || 'mcp_tool').slice(0, 48); let sc = {}; try { sc = JSON.parse(t.schema || '{}') || {}; } catch (e) {}
+      T[nm] = { g: 'read', custom: true, ic: '🔌', d: (t.desc || t.name) + ' [MCP server: ' + s.name + ']', a: ' {' + Object.keys(sc.properties || {}).map(p => '"' + p + '":"…"').join(',') + '}', rd: 'MCP server "' + s.name + '" (' + ({ remote: 'remote server', http: 'web endpoint', static: 'saved text', template: 'saved template' }[t.mode] || t.mode) + ')', ex: 'use ' + t.name, def: {}, run: a => msCall(s, t, a) }; }); });
+  if (nr) T.mcp_resources = { g: 'read', custom: true, ic: '📚', d: 'MCP resources: file-like data. No input = list them; {"uri":"name or uri"} = read one', a: ' {"uri":"optional"}', rd: 'resources saved in your MCP servers', ex: 'list my resources', def: {}, run: a => msReadRes(a && a.uri) };
+  if (np) T.mcp_prompts = { g: 'read', custom: true, ic: '💬', d: 'MCP prompts: ready templates. No input = list them; {"name":"x","args":{}} = fill one', a: ' {"name":"optional","args":{}}', rd: 'prompt templates saved in your MCP servers', ex: 'list my prompts', def: {}, run: a => msGetPrompt(a && a.name, a && a.args) };
+  T.market_notes = { g: 'read', app: true, ic: '🌐', d: 'The user\'s own written notes: which market / sector / stock data is positive or negative, who gives it, when it comes, how to read it', a: ' {"kind":"market|sector|stock","query":"optional words"}', rd: 'Market / Sector / Stock Details notes (text you wrote)', ex: 'which data is negative for the banking sector?', def: { kind: 'sector' },
+    run: a => { const k = String(a && a.kind || '').toLowerCase().replace(/s$/, ''), q = String(a && a.query || '').toLowerCase(); let l = DB.get('mktDetails'); if (['market', 'sector', 'stock'].includes(k)) l = l.filter(x => x.kind === k); if (q) l = l.filter(x => [x.name, x.subject, x.category, x.why, x.how, x.pos, x.neg, x.notes].join(' ').toLowerCase().includes(q));
+      return l.length ? l.slice(0, 25).map(x => `[${x.kind} · ${x.impact}] ${x.subject ? x.subject + ' · ' : ''}${x.name}${x.category ? ' (' + x.category + ')' : ''}${x.when ? ' | when: ' + x.when : ''}${x.source ? ' | from: ' + x.source : ''}${x.pos ? ' | positive when: ' + x.pos : ''}${x.neg ? ' | negative when: ' + x.neg : ''}${x.why ? ' | why: ' + x.why : ''}`).join('\n').slice(0, 3000) : 'No notes found in Market / Sector / Stock Details yet.'; } };
+}
+
+/* ---------- /prompt and /res in the chat ---------- */
+async function msSlash(c, r) {
+  try {
+    if (c === 'prompt') {
+      if (!r) { say('💬 MCP prompts:\n' + await msGetPrompt(''), 'sys'); return true; }
+      const m = /^(\S+)\s*([\s\S]*)$/.exec(r), nm = m[1], rest = m[2].trim(), all = msGet().filter(s => s.on).flatMap(s => s.prompts.filter(p => p.on)), p = all.find(x => x.name.toLowerCase() === nm.toLowerCase()); if (!p) { say('No prompt "' + nm + '". Type /prompt to list them.', 'sys'); return true; }
+      const args = {}; let found = false; rest.replace(/(\w+)=("[^"]*"|\S+)/g, (x, k, v) => { args[k] = v.replace(/^"|"$/g, ''); found = true; return x; });
+      if (!found && rest && p.args.length >= 1) args[p.args[0].name] = rest;
+      const txt = await msGetPrompt(p.name, args), t = $('llAiTxt'); t.value = txt; t.focus(); const miss = p.args.filter(a => a.req && !args[a.name]).map(a => a.name);
+      say('📝 Prompt "' + p.name + '" is in the message box. Edit it and send.' + (miss.length ? ' Still empty: ' + miss.join(', ') + ' (use /prompt ' + p.name + ' ' + miss[0] + '=value).' : ''), 'sys'); return true;
+    }
+    const txt = await msReadRes(r); say('📚 ' + (r ? 'Resource ' + r : 'MCP resources') + ':\n' + txt, 'sys'); return true;
+  } catch (e) { say('MCP error: ' + String(e.message || e), 'sys'); return true; }
+}
+
+/* ---------- the "Servers" page inside the 🔧 MCP panel ---------- */
+function buildMcpServers(body, rebuild) {
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.textContent = h; return e; };
+  const btn = (t, fn, c) => { const b = el('button', c || '', t); b.type = 'button'; b.onclick = fn; return b; };
+  const fld = (ph, v, tag, rows) => { const i = document.createElement(tag || 'input'); i.placeholder = ph; if (v != null) i.value = v; if (rows) i.rows = rows; return i; };
+  const lab = (t, node) => { const w = el('div', 'msl'); w.append(el('small', '', t), node); return w; };
+  const sw = (on, fn) => { const l = el('label', 'llai-sw'), i = document.createElement('input'); i.type = 'checkbox'; i.checked = on; i.onchange = () => fn(i.checked); l.append(i, el('span')); return l; };
+  const a = msGet(), cur = a.find(s => s.id === MS.sel) || null, save = () => { msSet(a); rebuild(); };
+  body.appendChild(el('div', 'mlead', 'An MCP server can give the AI three things: 📚 Resources (file-like data to read), 🔧 Tools (functions it can call) and 💬 Prompts (ready templates). Add them by hand, import a JSON file, or connect a remote server by URL. Switched-on tools join the AI\'s tool list; resources and prompts are read with mcp_resources / mcp_prompts, or with /res and /prompt in the chat.'));
+  const top = el('div', 'mpre'); [['➕ Server', () => { MS.form = { t: 'srv', i: null }; rebuild(); }], ['🌐 Connect URL', () => { MS.form = { t: 'url' }; rebuild(); }], ['⬆️ Import', () => skPickFile(txt => { const r = msImport(txt); MS.out.top = r ? 'Imported ' + r.srv + ' server(s): ' + r.tools + ' tools, ' + r.res + ' resources, ' + r.pr + ' prompts.' : 'That file is not valid MCP JSON.'; rebuild(); })], ['📋 Paste', () => { MS.form = { t: 'paste' }; rebuild(); }], ['⬇️ Export', () => { msExport(msGet(), 'life-ledger-mcp-' + stamp() + '.json'); MS.out.top = 'Exported ' + msGet().length + ' server(s). Tokens are not exported.'; rebuild(); }]].forEach(([l, f]) => top.appendChild(btn(l, f))); body.appendChild(top);
+  if (MS.out.top) { body.appendChild(el('div', 'mnote', MS.out.top)); MS.out.top = ''; }
+  const f = MS.form;
+  if (f && f.t === 'paste') { const box = el('div', 'msf'), ta = fld('Paste: our export, a {"mcpServers":{…}} config, or a tools/list · resources/list · prompts/list result', '', 'textarea', 6); box.append(el('b', '', '📋 Paste MCP JSON'), ta, btn('Import', () => { const r = msImport(ta.value); MS.out.top = r ? 'Imported ' + r.srv + ' server(s): ' + r.tools + ' tools, ' + r.res + ' resources, ' + r.pr + ' prompts.' : 'That is not valid MCP JSON.'; if (r) MS.form = null; rebuild(); }), btn('Cancel', () => { MS.form = null; rebuild(); })); body.appendChild(box); }
+  if (f && f.t === 'url') { const box = el('div', 'msf'), n = fld('name (e.g. my-notes)'), u = fld('https://server.example.com/mcp'), tk = fld('bearer token (optional, kept on this device only)'), st = el('small');
+    box.append(el('b', '', '🌐 Connect a remote MCP server (HTTP)'), n, u, tk, st, btn('Connect & read lists', async () => { if (!/^https?:\/\//i.test(u.value.trim())) { st.textContent = 'Enter the http(s) URL of the server.'; return; } st.textContent = 'Connecting…';
+      const s = msNorm({ name: n.value || 'remote', url: u.value, token: tk.value }); try { const errs = await msSync(s); a.push(s); MS.sel = s.id; MS.form = null; MS.out.top = 'Connected "' + s.name + '": ' + s.tools.length + ' tools, ' + s.resources.length + ' resources, ' + s.prompts.length + ' prompts.' + (errs.length ? ' Not available: ' + errs.join('; ') : ''); save(); } catch (e) { st.textContent = 'Could not connect: ' + String(e.message || e) + '. The server must be reachable from a browser (CORS) and speak MCP over HTTP.'; } }), btn('Cancel', () => { MS.form = null; rebuild(); })); body.appendChild(box); }
+  if (f && f.t === 'srv') { const old = f.i != null ? a[f.i] : null, box = el('div', 'msf'), n = fld('server name', old && old.name), u = fld('remote URL (optional)', old && old.url), tk = fld('bearer token (optional)', old && old.token), no = fld('note (optional)', old && old.note);
+    box.append(el('b', '', old ? '✏️ Edit server' : '➕ New server'), n, u, tk, no, btn(old ? 'Save' : 'Create', () => { const nm = n.value.trim(); if (!nm) return; if (old) { old.name = nm.slice(0, 40); old.url = u.value.trim(); old.token = tk.value; old.note = no.value.slice(0, 300); } else { const s = msNorm({ name: nm, url: u.value, token: tk.value, note: no.value }); a.push(s); MS.sel = s.id; } MS.form = null; save(); }), btn('Cancel', () => { MS.form = null; rebuild(); })); body.appendChild(box); }
+  if (!a.length && !f) body.appendChild(el('div', 'mnote', 'No servers yet. Tap ➕ Server and add a Resource (for example your trading rules as text), a Tool or a Prompt.'));
+  a.forEach((s, si) => {
+    const open = MS.sel === s.id, card = el('div', 'mt msrv' + (s.on ? '' : ' off') + (open ? ' open' : '')), top2 = el('div', 'mtop'), info = el('div', 'mi');
+    info.append(el('b', '', '🔌 ' + s.name), el('small', '', '📚 ' + s.resources.length + ' · 🔧 ' + s.tools.length + ' · 💬 ' + s.prompts.length + (s.url ? ' · remote' : ' · saved on this device'))); info.onclick = () => { MS.sel = open ? null : s.id; MS.form = null; rebuild(); };
+    top2.append(info, sw(s.on, v => { s.on = v; save(); })); card.appendChild(top2);
+    if (open) {
+      const bar = el('div', 'mbt'); bar.append(btn('✏️ Edit', () => { MS.form = { t: 'srv', i: si }; rebuild(); }), btn('⬇️ Export', () => { msExport([s], 'mcp-' + msSlug(s.name) + '.json'); }), btn('🗑 Delete', () => { if (!confirm('Delete server "' + s.name + '" and everything in it?')) return; a.splice(si, 1); MS.sel = null; save(); }));
+      if (s.url) bar.appendChild(btn('🔄 Sync', async () => { MS.out.top = 'Syncing…'; rebuild(); try { const errs = await msSync(s); MS.out.top = 'Synced "' + s.name + '".' + (errs.length ? ' Not available: ' + errs.join('; ') : ''); } catch (e) { MS.out.top = 'Sync failed: ' + String(e.message || e); } msSet(a); rebuild(); }));
+      card.appendChild(bar); if (s.note) card.appendChild(el('div', 'mk', s.note));
+      const tabs = el('div', 'mpre mtabs2'); [['resources', '📚 Resources', s.resources.length], ['tools', '🔧 Tools', s.tools.length], ['prompts', '💬 Prompts', s.prompts.length]].forEach(([k, l, c]) => tabs.appendChild(btn(l + ' ' + c, () => { MS.sec = k; MS.form = null; rebuild(); }, MS.sec === k ? 'on' : ''))); card.appendChild(tabs);
+      const k = MS.sec, list = s[k];
+      card.appendChild(el('div', 'mk', { resources: 'Resources are data the AI can read (notes, rules, API answers). The AI reads one with mcp_resources.', tools: 'Tools are functions the AI can call. Switch a tool on and the AI sees it in its tool list.', prompts: 'Prompts are ready templates with {{arguments}}. Run one with /prompt name value.' }[k]));
+      list.forEach((it, ii) => {
+        const row = el('div', 'mt' + (it.on ? '' : ' off')), t2 = el('div', 'mtop'), inf = el('div', 'mi'), key = k + ii + s.id;
+        inf.append(el('b', '', (k === 'resources' ? '📚 ' : k === 'tools' ? '🔧 ' : '💬 ') + it.name), el('small', '', k === 'resources' ? it.uri + (it.desc ? ' · ' + it.desc : '') : k === 'tools' ? (it.desc || '') + ' · ' + it.mode : (it.desc || '') + (it.args.length ? ' · args: ' + it.args.map(x => x.name + (x.req ? '*' : '')).join(', ') : '')));
+        t2.append(inf, sw(it.on, v => { it.on = v; save(); })); row.appendChild(t2);
+        const b2 = el('div', 'mbt'), out = el('pre', 'mout'); if (MS.out[key]) { out.textContent = MS.out[key]; out.style.display = 'block'; }
+        const show = v => { MS.out[key] = String(v).slice(0, 900); out.textContent = MS.out[key]; out.style.display = 'block'; };
+        if (k === 'resources') b2.appendChild(btn('👁 Read', async () => { try { show(it.text || (it.remote ? await msReadRes(it.uri) : '(empty)')); } catch (e) { show('Error: ' + String(e.message || e)); } }));
+        if (k === 'tools') b2.appendChild(btn('▶ Try', async () => { let args = {}; const raw = prompt('Arguments as JSON (empty = none):', '{}'); if (raw === null) return; try { args = JSON.parse(raw || '{}'); } catch (e) { show('Arguments must be valid JSON.'); return; } try { show(await msCall(s, it, args)); } catch (e) { show('Error: ' + String(e.message || e)); } }));
+        if (k === 'prompts') b2.appendChild(btn('💬 Use', () => { closeMcp(); msSlash('prompt', it.name + (it.args.length ? ' ' : '')); }));
+        if (!it.remote) b2.appendChild(btn('✏️ Edit', () => { MS.form = { t: k, s: si, i: ii }; rebuild(); }));
+        b2.appendChild(btn('🗑', () => { if (!confirm('Delete "' + it.name + '"?')) return; list.splice(ii, 1); save(); })); row.append(b2, out); card.appendChild(row);
+      });
+      if (f && f.s === si && ['resources', 'tools', 'prompts'].includes(f.t) || (f && f.t === 'new' && f.s === si)) {
+        const ed = f.i != null ? list[f.i] : null, box = el('div', 'msf'), kk = f.t === 'new' ? k : f.t, nm = fld(kk === 'resources' ? 'name (e.g. trading-rules)' : kk === 'tools' ? 'tool name (e.g. position_size)' : 'prompt name (e.g. daily-review)', ed && ed.name), ds = fld('short description', ed && ed.desc);
+        box.append(el('b', '', (ed ? '✏️ Edit ' : '➕ New ') + kk.slice(0, -1)), nm, ds); let get;
+        if (kk === 'resources') { const uri = fld('uri (optional, e.g. note://rules)', ed && ed.uri), mime = fld('type (text/plain, text/markdown, application/json)', ed ? ed.mime : 'text/plain'), tx = fld('The content the AI can read…', ed && ed.text, 'textarea', 6); box.append(uri, mime, tx); get = () => msRes({ name: nm.value, description: ds.value, uri: uri.value, mimeType: mime.value, text: tx.value, on: ed ? ed.on : true }); }
+        if (kk === 'tools') { const sc = fld('Input schema (JSON)', ed ? ed.schema : '{"type":"object","properties":{"query":{"type":"string"}}}', 'textarea', 3), md = document.createElement('select'); [['static', 'Answer with fixed text'], ['template', 'Answer with a template ({{query}} is replaced)'], ['http', 'Call a web endpoint (URL)']].forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; md.appendChild(o); }); md.value = ed && ed.mode !== 'remote' ? ed.mode : 'template';
+          const rs = fld('Response text or template', ed && ed.response, 'textarea', 4), url = fld('https://… (for web endpoint)', ed && ed.url), me = document.createElement('select'); ['POST', 'GET'].forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v + (v === 'POST' ? ' (arguments as JSON)' : ' (arguments in the URL)'); me.appendChild(o); }); me.value = ed ? ed.method : 'POST';
+          box.append(sc, lab('How does it answer?', md), rs, url, me); get = () => msTool({ name: nm.value, description: ds.value, schema: sc.value, mode: md.value, response: rs.value, url: url.value, method: me.value, on: ed ? ed.on : true }); }
+        if (kk === 'prompts') { const ag = fld('arguments, comma separated; add * if required (e.g. topic*, tone)', ed && ed.args.map(x => x.name + (x.req ? '*' : '')).join(', ')), tp = fld('Template. Use {{topic}} where the argument goes…', ed && ed.template, 'textarea', 6); box.append(ag, tp); get = () => msPrompt({ name: nm.value, description: ds.value, args: ag.value.split(',').map(x => x.trim()).filter(Boolean), template: tp.value, on: ed ? ed.on : true }); }
+        const msg = el('small'); box.append(msg, btn('Save', () => { if (!nm.value.trim()) { msg.textContent = 'A name is needed.'; return; } if (kk === 'tools') { try { JSON.parse(box.querySelector('textarea').value || '{}'); } catch (e) { msg.textContent = 'The input schema must be valid JSON.'; return; } } const o = get(); if (ed) list[f.i] = o; else list.push(o); MS.form = null; save(); }), btn('Cancel', () => { MS.form = null; rebuild(); })); card.appendChild(box);
+      } else card.appendChild(btn('➕ Add ' + k.slice(0, -1), () => { MS.form = { t: 'new', s: si, i: null }; rebuild(); }, 'msadd'));
+    }
+    body.appendChild(card);
+  });
+  body.appendChild(el('div', 'mnote', '🔒 Tokens stay on this device and are not exported. Servers that only run on a computer (stdio / command) cannot be started from a browser: import their lists or add the items by hand.'));
+}
+
+
+/* ═══════════════ PHASE 2 tool names + PHASE 4 MULTI-AGENT (Master agent + sub agents you create, save, switch on / off) ═══════════════ */
+function registerPhase2() {            // friendly names on top of the checked tools; every change still needs your approval
+  const T = MCP.tools, rd = (n, a) => MCP.run(n, a);
+  const act = async s => { try { const ok = await MCP.act(s); return ok ? 'A plan card was shown to the user. Nothing is saved until the user approves it.' : 'Could not build a plan from that. Ask the user for the missing details.'; } catch (e) { return 'Tool error: ' + String(e.message || e); } };
+  const kv = f => Object.entries(f || {}).map(([k, v]) => k + ': ' + v).join(', ');
+  T.get_data = { g: 'read', app: true, ic: '🗄', d: 'Get saved records of one kind (task, money, trade, goal, strategy, diary…), newest first, with optional text filter', a: ' {"entity":"trade","query":"optional"}', rd: 'your saved records of that kind (only shared tabs)', ex: 'show my last trades', def: { entity: 'trade' }, run: a => rd('records', a) };
+  T.search_data = { g: 'read', app: true, ic: '🔍', d: 'Search all shared tabs for a word, or find notes by meaning', a: ' {"query":"stop loss"}', rd: 'matching items in shared tabs', ex: 'find anything about stop loss', def: { query: 'risk' }, run: async a => { const q = String(a && (a.query || a.q) || ''); return (await rd('search', { q })) + '\n' + (await rd('recall', { query: q })); } };
+  T.generate_report = { g: 'read', app: true, ic: '📑', d: 'Build a report: weekly, trading, money, goals, mentor or full', a: ' {"kind":"weekly|trading|money|goals|mentor|full"}', rd: 'summaries of shared tabs', ex: 'make my weekly report', def: { kind: 'weekly' },
+    run: async a => { const k = String(a && a.kind || 'weekly').toLowerCase(), parts = [];
+      const add = async (t, n, x) => { const r = String(await rd(n, x)); parts.push('## ' + t + '\n' + r.slice(0, 900)); };
+      if (/week|full|mentor/.test(k)) await add('Last 7 days vs before', 'week', {}); if (/trad|full|mentor/.test(k)) await add('Trading review', 'trading_review', {});
+      if (/money|finance|full/.test(k)) await add('Money', 'summary', { tab: 'money' }); if (/goal|full|mentor/.test(k)) await add('Goals', 'summary', { tab: 'goals' });
+      if (/mentor|full/.test(k)) { await add('Psychology', 'summary', { tab: 'psychology' }); await add('Habits', 'summary', { tab: 'habits' }); }
+      return parts.join('\n\n') || 'Choose kind: weekly, trading, money, goals, mentor or full.'; } };
+  T.create_record = { g: 'act', app: true, ic: '➕', d: 'Propose a new record (plan card, user approves)', a: ' {"entity":"trade","title":"…","fields":{}}', rd: 'form fields of that kind', ex: 'add task buy milk', def: null, run: a => act('add ' + (a.entity || '') + ' ' + (a.title || '') + ' ' + kv(a.fields)) };
+  T.update_record = { g: 'act', app: true, ic: '✏️', d: 'Propose a change to a record (plan card, user approves)', a: ' {"entity":"task","target":"name","fields":{}}', rd: 'the record you name', ex: 'change task gym time to 7 pm', def: null, run: a => act('change ' + (a.entity || '') + ' ' + (a.target || '') + ' ' + Object.entries(a.fields || {}).map(([k, v]) => k + ' to ' + v).join(' and ')) };
+  T.delete_record = { g: 'act', app: true, ic: '🗑️', d: 'Propose deleting a record (asks the user first)', a: ' {"entity":"habit","target":"name"}', rd: 'the record you name', ex: 'delete habit reading', def: null, run: a => act('delete ' + (a.entity || '') + ' ' + (a.target || '')) };
+}
+
+const AGK = 'll_ai_agents';
+const AG_DEF = [
+  { id: 'master', name: 'Master Coordinator', icon: '🧠', role: 'master', on: true, words: '', tabs: [], tools: [], prompt: 'You are the master agent. Read the specialist notes, resolve conflicts between them, and give ONE clear answer: key finding, main risk, one next step. Never invent numbers. Changes are always proposed as plan cards the user approves.' },
+  { id: 'finance', name: 'Finance Agent', icon: '💰', role: 'sub', on: true, words: 'money,spend,spent,expense,income,saving,savings,budget,salary,goal,rupee,cash', tabs: ['money', 'goals'], tools: ['summary', 'records', 'week', 'search'], prompt: 'You review money: income, spending by category, savings rate, budget and goals. Point out the biggest leak and one fix.' },
+  { id: 'trading', name: 'Trading Agent', icon: '📈', role: 'sub', on: true, words: 'trade,trades,trading,stock,entry,exit,setup,strategy,journal,nifty,profit,loss,pnl,win rate', tabs: ['journal', 'trading', 'watchlist'], tools: ['summary', 'records', 'trading_review', 'search'], prompt: 'You review trades and strategies: win rate, reward to risk, best and worst setups, rule breaks. Be specific and use only the data.' },
+  { id: 'mentor', name: 'Personal Mentor', icon: '🎓', role: 'sub', on: true, words: 'mistake,improve,discipline,habit,mentor,psychology,fomo,progress,coach,emotion,why do i', tabs: ['journal', 'psychology', 'diary', 'habits'], tools: ['week', 'trading_review', 'summary', 'recall'], prompt: 'You are a mentor: study past decisions, name repeated mistakes and emotions, track progress, and give one habit to practise this week. Kind but honest.' },
+  { id: 'risk', name: 'Risk Manager', icon: '🛡', role: 'sub', on: true, words: 'risk,stop loss,position size,drawdown,leverage,loss limit,exposure,capital', tabs: ['trading', 'journal', 'money'], tools: ['trading_review', 'summary', 'records'], prompt: 'You protect capital: check risk per trade, stop-losses, drawdown, position size and loss limits. Say what is unsafe and the exact limit to set.' }
+];
+const agGet = () => { try { const a = JSON.parse(localStorage.getItem(AGK) || 'null'); if (Array.isArray(a) && a.length) return a; } catch (e) {} return AG_DEF.map(x => ({ ...x })); };
+const agSet = a => { try { localStorage.setItem(AGK, JSON.stringify(a)); } catch (e) {} };
+const agSlug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+function agClean(o) {
+  if (!o || !o.name) return null; const nm = String(o.name).trim().slice(0, 40), csv = v => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => String(x).trim()).filter(Boolean);
+  return { id: String(o.id || agSlug(nm) || ('a' + Date.now().toString(36))), name: nm, icon: String(o.icon || '🤖').slice(0, 4), role: o.role === 'master' ? 'master' : 'sub', on: o.on !== false, words: csv(o.words).join(',').slice(0, 300), tabs: csv(o.tabs), tools: csv(o.tools), prompt: String(o.prompt || '').trim().slice(0, 600) };
+}
+const multiOn = () => !!cfg.multi && !cfg.talk;
+function setMulti(v, quiet) { cfg.multi = !!v; SS('multi', v ? '1' : '0'); paintMulti(); if (!quiet) say(v ? '🕸 Multi-agent is ON: for questions about your data the Master Coordinator picks the right specialists (Finance, Trading, Mentor, Risk… or your own), each reads its own tabs, then the Master combines them. Changes still need your approval. Manage them with /agents.' : '🕸 Multi-agent is OFF: one AI answers as before.', 'sys'); }
+function paintMulti() { document.body.classList.toggle('ll-mchat-min', !cfg.mchat); { const mb = $('llAiMChatBtn'); if (mb) { mb.textContent = cfg.mchat ? '👁 Agent chat: show' : '🙈 Agent chat: hide'; mb.classList.toggle('llq-on', !cfg.mchat); mb.title = 'Show or hide the master ↔ sub agent messages (final answer is always shown)'; mb.onclick = () => setMChat(!cfg.mchat); } }
+  const b = $('llAiMultiBtn'); if (!b) return; b.textContent = cfg.multi ? '🕸 Multi-agent: ON' : '🕸 Multi-agent: OFF'; b.classList.toggle('llq-on', !!cfg.multi); b.title = 'Tap to switch. Long press or /agents to manage master and sub agents'; b.onclick = () => setMulti(!cfg.multi); b.oncontextmenu = e => { e.preventDefault(); showAgents(); }; }
+function agPick(q, K) {                // the master chooses sub agents: @mention, trigger words, tab, name, meaning overlap (no model tokens used)
+  const ql = String(q).toLowerCase(), subs = agGet().filter(a => a.on && a.role === 'sub'), ment = [...ql.matchAll(/@([\w-]+)/g)].map(m => agSlug(m[1]));
+  const forced = subs.filter(a => ment.some(m => m && (agSlug(a.name).startsWith(m) || agSlug(a.id) === m))); if (forced.length) return { list: forced, forced: true, why: forced.map(a => a.name + ' = chosen by @mention') };
+  const qw = new Set(skWords(q)), tab = K && K.tab, mt = (typeof findTabIn === 'function' && findTabIn(q)) || null;
+  const sc = subs.map(a => { let s = 0; a.words.split(',').forEach(w => { w = w.trim().toLowerCase(); if (w && ql.includes(w)) s += 3; }); if (ql.includes(a.name.toLowerCase().replace(/ (agent|manager)$/, ''))) s += 3; if (tab && a.tabs.includes(tab)) s += 2; if (mt && a.tabs.includes(mt)) s += 3;
+    const dw = new Set(skWords(a.prompt)); let h = 0; qw.forEach(w => { if (dw.has(w)) h++; }); if (h >= 2) s += h; if (K && K.kind === 'mentor' && /mentor/i.test(a.name)) s += 3; return { a, s }; });
+  return { list: sc.filter(x => x.s >= 3).sort((x, y) => y.s - x.s).slice(0, isTiny() ? 2 : 3).map(x => x.a), forced: false, why: sc.slice().sort((x, y) => y.s - x.s).map(x => x.a.name + ' = score ' + x.s) };
+}
+function agData(a, q, wide) {                // each sub agent reads ONLY its own tabs and tools (and the 🔧 MCP sharing switches still apply)
+  const out = [], base = (a.tools && a.tools.length ? a.tools : ['summary']), tools = (wide ? [...new Set([...base, 'summary', 'records', 'search'])] : base).filter(n => MCP.tools[n] && MCP.tools[n].g === 'read' && MCP.toolOn(n)), tabs = a.tabs || [], lim = Math.round((isTiny() ? 450 : 700) * (wide ? 1.6 : 1));
+  const run = (n, x) => { try { const r = MCP.run(n, x); return Promise.resolve(r); } catch (e) { return Promise.resolve(''); } };
+  const jobs = []; tools.forEach(n => { if (n === 'summary') tabs.forEach(t => jobs.push(run(n, { tab: t }))); else if (n === 'records') tabs.forEach(t => { const e = TAB_ENT[t]; if (e) jobs.push(run(n, { entity: e })); }); else if (n === 'search') jobs.push(run(n, { q: skWords(q).slice(0, 2).join(' ') || 'a' })); else if (n === 'recall') jobs.push(run(n, { query: q })); else jobs.push(run(n, {})); });
+  return Promise.all(jobs).then(r => r.map(x => String(x || '').trim()).filter(x => x && !/^BLOCKED|^TOOL OFF/.test(x)).map(x => x.slice(0, lim)).join('\n---\n').slice(0, lim * 2));
+}
+const agTries = () => Math.max(1, Math.min(5, +LS('agtry') || 3));
+function agCheck(out, data) {          // master's rule check of a sub agent answer (0 tokens): returns a list of problems, empty = accepted
+  const o = String(out || ''), d = String(data || ''), p = [], num = x => (String(x).replace(/\d{4}-\d{2}-\d{2}/g, ' ').match(/\d[\d,]*\.?\d*/g) || []).map(n => n.replace(/,/g, '').replace(/\.$/, '')).filter(n => n.replace('.', '').length >= 2);
+  if (!d.trim()) p.push('no data was read for its tabs');
+  if (o.trim().length < 25) p.push('answer is too short');
+  if (d.trim() && /\b(no data|not available|missing|cannot|can't|unknown|not enough|don't have|do not have|unclear)\b/i.test(o)) p.push('says data is missing but data was provided');
+  const dn = num(d), on = num(o);
+  if (dn.length >= 3 && !on.length) p.push('uses no numbers from the data');
+  const dset = new Set(dn.map(n => String(parseFloat(n)))), bad = on.filter(n => !dset.has(String(parseFloat(n))) && !d.replace(/,/g, '').includes(n));
+  if (d.trim() && on.length >= 2 && bad.length / on.length > .5 && bad.length >= 2) p.push('numbers not found in data: ' + bad.slice(0, 4).join(', '));
+  return p;
+}
+/* ---- model tiers: Gemma 3 270M (tiny) = tight 3-line format + code does the thinking; Gemma 4 E2B (mid) = richer format, evidence check, model combines ---- */
+const AGF = { FINDING: 'finding', PROBLEM: 'risk', RISK: 'risk', EVIDENCE: 'evidence', NEXT: 'next', CONFIDENCE: 'conf' };
+const agNums = x => (String(x).replace(/\d{4}-\d{2}-\d{2}/g, ' ').match(/\d[\d,]*\.?\d*/g) || []).map(n => n.replace(/,/g, '').replace(/\.$/, '')).filter(n => n.replace('.', '').length >= 2);
+function agParse(out) { const o = {}; String(out || '').split('\n').forEach(l => { const m = l.replace(/\*\*/g, '').replace(/^[\s*\-•>#]+/, '').match(/^(FINDING|PROBLEM|RISK|EVIDENCE|NEXT|CONFIDENCE)\s*[:\-–]\s*(.+)$/i); if (m) { const k = AGF[m[1].toUpperCase()]; if (!o[k]) o[k] = m[2].trim().slice(0, 220); } }); return o; }
+const agText = p => [p.finding, p.evidence, p.risk, p.next].filter(Boolean).join(' ');
+function agSys(a, data, fb, tiny) {
+  const dd = '\nDATA:\n' + (data || '(no data shared or saved for your tabs)'), today = ' Today is ' + addDays(0) + '.';
+  if (tiny) return a.icon + ' You are ' + a.name + '. ' + String(a.prompt).split(/(?<=\.)\s/)[0].slice(0, 160) + '\nUse ONLY the DATA. Copy numbers exactly.\nReply with EXACTLY 3 lines and nothing else:\nFINDING: one fact with a number from DATA\nPROBLEM: one short problem\nNEXT: one action\nExample:\nFINDING: Food spend is 4200 of 9000.\nPROBLEM: Food is the biggest leak.\nNEXT: Set a food limit of 3000.' + fb + dd;
+  return a.icon + ' You are ' + a.name + '. ' + a.prompt + '\nRules: use ONLY the DATA below. Copy every number exactly as written. If DATA lacks something, write "not in data" for it. Never invent.' + today + '\nReply in exactly this format, one line each, no other text:\nFINDING: the main point in one sentence\nEVIDENCE: two facts or numbers copied exactly from DATA\nRISK: the main risk or problem\nNEXT: one concrete action\nCONFIDENCE: high, medium or low' + fb + dd;
+}
+function agProblems(out, data, tiny) {
+  const p = agParse(out), need = tiny ? ['finding', 'next'] : ['finding', 'evidence', 'next'], miss = need.filter(k => !p[k]);
+  if (miss.length) return { p, probs: ['wrong format: missing ' + miss.map(k => k.toUpperCase()).join(' and ') + '. Reply with the exact lines ' + (tiny ? 'FINDING:, PROBLEM:, NEXT:' : 'FINDING:, EVIDENCE:, RISK:, NEXT:, CONFIDENCE:')] };
+  let probs = agCheck(agText(p), data);
+  if (!probs.length && !tiny) { const d = String(data || '').replace(/,/g, ''), bad = agNums(p.evidence).filter(n => !d.includes(n)); if (bad.length) probs = ['EVIDENCE has numbers that are not in DATA: ' + bad.slice(0, 4).join(', ')]; }
+  return { p, probs };
+}
+function agFallback(data) { const l = String(data || '').split('\n').map(x => x.replace(/^[\s\-–•*]+/, '').trim()).filter(x => x.length > 6 && !/^---/.test(x)); return { finding: (l[0] || 'No saved data for this area yet.').slice(0, 160), evidence: l.slice(1, 3).join(' · ').slice(0, 200), next: l.length ? 'Open the tab and check these numbers.' : 'Add data to its tabs, or share them in 🔧 MCP.', conf: 'low', fallback: true }; }
+function agRender(a, p, low) { return a.icon + ' **' + a.name + '**' + (low ? ' ⚠️ low confidence' : '') + '\n- **Finding:** ' + (p.finding || '-') + (p.evidence ? '\n- **Evidence:** ' + p.evidence : '') + (p.risk ? '\n- **Risk:** ' + p.risk : '') + '\n- **Next:** ' + (p.next || '-'); }
+async function multiRun(q, mode, K) {
+  if (!multiOn()) return false; const all = agGet(), master = all.find(a => a.on && a.role === 'master') || AG_DEF[0], pk = agPick(q, K); if (!pk.list.length) return false;
+  const tiny = isTiny(), cq = redact(q.replace(/@[\w-]+/g, '')).trim().slice(0, 500) || redact(q).slice(0, 500), M = MODES[mode] || MODES.normal, res = [], t0 = Date.now(), many = pk.list.length > 1;
+  const card = agentCard('🕸 Multi-agent · ' + master.name + ' ↔ sub agents'); card.el.classList.add('llai-mchat');
+  const ms = (label, kind) => { const st = card.step(label), row = card.el.lastElementChild; if (row) { row.classList.remove('k-sys', 'k-ai', 'k-mcp'); row.classList.add(kind || 'k-agent'); } return st; };
+  ms('👤 You → ' + master.icon + ' ' + master.name).ok(cq);
+  ms(master.icon + ' ' + master.name + ' · choosing specialists').ok((pk.forced ? 'You chose by @mention.\n' : 'Matched by trigger words, tabs and names:\n') + pk.why.join('\n') + '\n→ ' + pk.list.map(a => a.name).join(', '));
+  ms(master.icon + ' ' + master.name + ' · model tier', 'k-sys').ok(tiny ? 'SMALL model (Gemma 3 270M class)\n• sub agents: short prompt + 1 example, 3 lines (FINDING / PROBLEM / NEXT), ~90 tokens\n• master checks format and numbers with code\n• if the model cannot answer, code builds the answer from the data\n• master combines with code (no extra model call), max 2 agents' : 'MEDIUM model (Gemma 4 E2B class)\n• sub agents: full instructions, 5 lines (FINDING / EVIDENCE / RISK / NEXT / CONFIDENCE)\n• master verifies every EVIDENCE number against the data\n• master combines with the model and verifies its numbers, max 3 agents');
+  const tries = agTries();
+  for (const a of pk.list) {
+    ms(master.icon + ' ' + master.name + ' → ' + a.icon + ' ' + a.name).ok('Task: ' + cq + '\nInstructions: ' + (tiny ? String(a.prompt).split(/(?<=\.)\s/)[0] : a.prompt) + '\nTabs it may read: ' + (a.tabs.join(', ') || 'none') + '\nTools: ' + ((a.tools && a.tools.length ? a.tools : ['summary']).join(', ')) + '\nMaster re-asks up to ' + tries + ' time(s) if the answer is wrong or incomplete.');
+    let r = null, ck = { p: {}, probs: [] }, fb = '', data = '';
+    for (let t = 1; t <= tries; t++) {
+      if (t > 1) ms(master.icon + ' ' + master.name + ' → ' + a.icon + ' ' + a.name + ' · retry ' + t + '/' + tries).ok('Your last answer was not good enough:\n- ' + ck.probs.join('\n- ') + '\nRead your tabs again (wider this time) and fix it.');
+      data = await agData(a, cq, t > 1); card.step('Reading ' + a.name + ' data' + (t > 1 ? ' (wider, try ' + t + ')' : '')).ok(data || '(no data shared or saved for its tabs)');
+      fb = t > 1 ? '\nMASTER FEEDBACK, fix this: ' + ck.probs.join('; ') : '';
+      r = await streamAI(() => [{ role: 'system', content: agSys(a, data, fb, tiny) }, { role: 'user', content: cq }], { tokens: tiny ? 90 + (t > 1 ? 20 : 0) : Math.min(M.tokens, 320), temp: tiny ? .2 : .3, label: a.icon + ' ' + a.name + (t > 1 ? ' · try ' + t : '') });
+      if (!r || r.error || !r.out) { card.finish('Stopped'); return true; }
+      ck = agProblems(r.out, data, tiny); try { r.d.remove(); } catch (e) {}
+      if (!ck.probs.length) break;
+      if (t < tries) ms(a.icon + ' ' + a.name + ' → ' + master.icon + ' ' + master.name + ' (rejected)', 'k-chk').fail(r.out + '\n\n❌ Master check:\n- ' + ck.probs.join('\n- '));
+      else ms(master.icon + ' ' + master.name + ' · check after ' + tries + ' tries', 'k-chk').fail('Still weak:\n- ' + ck.probs.join('\n- ') + '\n' + (ck.p.finding ? 'Using it, marked low confidence.' : 'No usable lines: the code builds the answer from the data.'));
+    }
+    let p = ck.p, low = ck.probs.length > 0;
+    if (!p.finding) { p = agFallback(data); low = true; }
+    if (/low/i.test(p.conf || '')) low = true;
+    const txt = agRender(a, p, low); res.push({ a, p, low, txt });
+    ms(a.icon + ' ' + a.name + ' → ' + master.icon + ' ' + master.name + (low ? ' (low confidence)' : ' (accepted ✓)')).ok(txt.replace(/\*\*/g, ''));
+  }
+  let final = '';
+  if (!many) final = res[0].txt;
+  else if (tiny) { const f = res.find(x => x.p.next); final = '🧠 **' + master.name + ' · summary**\n\n' + res.map(x => x.txt).join('\n\n') + (f ? '\n\n**First step:** ' + f.p.next : ''); ms(master.icon + ' ' + master.name + ' · combined by code (small model: no extra AI call)', 'k-chk').ok(final.replace(/\*\*/g, '')); }
+  else {
+    const notes = res.map(x => '[' + x.a.name + (x.low ? ' · LOW CONFIDENCE' : '') + '] ' + agText(x.p).replace(/\s+/g, ' ').slice(0, 600)); ms(master.icon + ' ' + master.name + ' · combining ' + notes.length + ' notes').ok(notes.join('\n'));
+    let fb2 = '';
+    for (let t = 1; t <= 2 && !final; t++) {
+      const r = await streamAI(() => [{ role: 'system', content: master.icon + ' ' + master.prompt + '\nSPECIALIST NOTES:\n' + notes.join('\n') + '\nUse ONLY facts and numbers from the notes. If specialists disagree, say which one you trust and why in one clause. Mention LOW CONFIDENCE notes as uncertain.\nReply in exactly 3 lines:\n**Key finding:** …\n**Main risk:** …\n**Next step:** …' + fb2 + ' Today is ' + addDays(0) + '.' }, { role: 'user', content: 'Question: ' + cq + '\nGive the final combined answer.' }], { tokens: Math.min(M.tokens, 360), temp: .25, label: master.icon + ' ' + master.name + ' · final' });
+      if (!r || r.error || !r.out) { card.finish('Stopped'); return true; }
+      const pr = agCheck(r.out, notes.join('\n')).filter(x => !/too short/.test(x));
+      if (!pr.length) { final = r.out; try { r.d.remove(); } catch (e) {} }
+      else { try { r.d.remove(); } catch (e) {} if (t < 2) { ms(master.icon + ' ' + master.name + ' · own answer rejected', 'k-chk').fail(r.out + '\n\n❌ ' + pr.join('\n- ')); fb2 = '\nFIX: ' + pr.join('; ') + '.'; } else { ms(master.icon + ' ' + master.name + ' · combined by code', 'k-chk').fail('Its answer still had problems:\n- ' + pr.join('\n- ') + '\nThe code combines the specialist notes instead.'); } }
+    }
+    if (!final) { const f = res.find(x => x.p.next); final = '🧠 **' + master.name + ' · summary**\n\n' + res.map(x => x.txt).join('\n\n') + (f ? '\n\n**First step:** ' + f.p.next : ''); }
+    else final = '🧠 ' + final;
+  }
+  const d = say(final, 'ai'); pushChat(cq, final); if (final.length > 200) { try { attachActions(d, final, { q, mode, src: 'ai' }); } catch (e) {} }
+  card.finish('Multi-agent · ' + pk.list.length + ' agent' + (many ? 's' : '') + ' · ' + (tiny ? 'small model' : 'medium model') + ' · ' + Math.round((Date.now() - t0) / 1000) + 's'); return true;
+}
+function setMChat(v, quiet) { cfg.mchat = !!v; SS('mchat', v ? '1' : '0'); document.body.classList.toggle('ll-mchat-min', !v); try { paintMulti(); } catch (e) {} if (!quiet) say(v ? '👁 Agent communication is SHOWN: you see the master and sub agents talking (tasks, data read, replies).' : '🙈 Agent communication is HIDDEN: you only see the final answer.', 'sys'); }
+function showAgents() {
+  const d = bubble('', 'ai', 'sys'); d.classList.add('llai-plan'); const root = document.createElement('div'); root.className = 'llai-sk'; d.body.appendChild(root);
+  const el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; };
+  let editing = null, note = '';
+  const mkb = (bt, t, fn) => { const m = /^(\S+)\s*([\s\S]*)$/.exec(t), b = el('button', '', '<span>' + esc(m[1]) + '</span><span class="l">' + esc(m[2]) + '</span>'); b.type = 'button'; b.title = t; b.onclick = fn; bt.appendChild(b); return b; };
+  const render = () => { root.innerHTML = ''; const a = agGet(), hasM = a.some(x => x.on && x.role === 'master');
+    root.appendChild(el('div', '', '<b>🕸 Multi-agent</b> <small>' + (cfg.multi ? 'ON' : 'OFF') + ' · ' + a.filter(x => x.role === 'sub').length + ' sub agents · the master picks the specialists for data questions, they read only their own tabs, the master combines. Tip: write @finance or @risk in a question to choose one yourself.</small>'));
+    const top = el('div', 'bt'); mkb(top, cfg.multi ? '⏸ Turn off' : '▶ Turn on', () => { setMulti(!cfg.multi, true); render(); }); mkb(top, cfg.mchat ? '👁 Chat: shown' : '🙈 Chat: hidden', () => { setMChat(!cfg.mchat, true); render(); }); root.appendChild(top);
+    if (!hasM) root.appendChild(el('div', 'row', '<small>⚠️ No master agent is on, so the default master is used.</small>')); if (note) root.appendChild(el('div', 'row', '<small>' + esc(note) + '</small>'));
+    a.forEach((x, i) => { const r = el('div', 'row' + (x.on ? '' : ' off'), '<b>' + esc(x.icon) + ' ' + esc(x.name) + '</b> <small>' + (x.role === 'master' ? '👑 master' : 'sub agent') + (x.role === 'sub' ? ' · tabs: ' + esc(x.tabs.join(', ') || 'none') : '') + '</small><small>' + esc(x.prompt.slice(0, 110)) + '</small>'), bt = el('div', 'bt');
+      mkb(bt, '✏️ Edit', () => { editing = i; render(); root.querySelector('.sk-form')?.scrollIntoView({ block: 'nearest' }); }); mkb(bt, x.on ? '⏸ Off' : '▶ On', () => { a[i].on = !a[i].on; agSet(a); render(); });
+      mkb(bt, x.role === 'master' ? '👑 Master' : '👑 Make master', () => { a.forEach(z => { if (z.role === 'master') z.role = 'sub'; }); a[i].role = 'master'; agSet(a); render(); }).classList.toggle('on', x.role === 'master');
+      mkb(bt, '⬆️ Export', () => saveFile('agent-' + agSlug(x.name) + '.json', JSON.stringify({ type: 'life-ledger-agents', v: 1, agents: [x] }, null, 1))); mkb(bt, '🗑', () => { if (!confirm('Delete agent "' + x.name + '"?')) return; a.splice(i, 1); agSet(a); render(); }); r.appendChild(bt); root.appendChild(r); });
+    const cur = editing != null ? a[editing] : null, f = el('div', 'row sk-form', '<b>' + (cur ? '✏️ Edit agent' : '➕ New agent') + '</b>'), inp = (ph, v) => { const i = el('input'); i.placeholder = ph; i.value = v || ''; return i; };
+    const n = inp('name (e.g. Tax Agent)', cur && cur.name), ic = inp('icon (emoji)', cur ? cur.icon : '🤖'), wd = inp('trigger words, comma separated', cur && cur.words), pr = el('textarea'); pr.rows = 4; pr.placeholder = 'What this agent does and how it must answer (max 600 characters)'; pr.value = cur ? cur.prompt : '';
+    const rl = el('select'); [['sub', 'Sub agent (specialist)'], ['master', '👑 Master agent (combines the answers)']].forEach(([v, l]) => { const o = el('option', '', l); o.value = v; rl.appendChild(o); }); rl.value = cur ? cur.role : 'sub';
+    const tabs = Object.keys(TABS).filter(k => !['settings', 'log', 'dashboard', 'calendar', 'analytics', 'market'].includes(k)), tb = el('div', 'agtabs'); tabs.forEach(k => { const l = el('label', '', '<input type="checkbox" value="' + k + '"> ' + esc(cap1(tabLabel(k)))); l.firstChild.checked = !!(cur && cur.tabs.includes(k)); tb.appendChild(l); });
+    const rt = MCP.meta().filter(m => m.g === 'read' && !m.custom).map(m => m.n), tl = el('div', 'agtabs'); rt.forEach(k => { const l = el('label', '', '<input type="checkbox" value="' + k + '"> ' + esc(k)); l.firstChild.checked = !!(cur && cur.tools.includes(k)); tl.appendChild(l); });
+    const sv = el('button', '', cur ? 'Save changes' : 'Save agent'); sv.type = 'button';
+    sv.onclick = () => { const o = agClean({ id: cur && cur.id, name: n.value, icon: ic.value, role: rl.value, words: wd.value, prompt: pr.value, tabs: [...tb.querySelectorAll('input:checked')].map(x => x.value), tools: [...tl.querySelectorAll('input:checked')].map(x => x.value) }); if (!o || !o.prompt) { note = 'An agent needs a name and instructions.'; render(); return; }
+      const b = agGet(); if (o.role === 'master') b.forEach(z => { if (z.role === 'master' && z.id !== o.id) z.role = 'sub'; }); const k = b.findIndex(z => z.id === o.id); if (k >= 0) b[k] = o; else b.push(o); agSet(b); note = (cur ? 'Updated ' : 'Saved ') + o.name + '.'; editing = null; render(); };
+    f.append(n, ic, rl, wd, pr, el('small', '', 'Tabs it may read (your 🔧 MCP sharing switches still apply):'), tb, el('small', '', 'Tools it may use (read only; changes always go through plan cards):'), tl, sv); if (cur) { const cb = el('button', '', 'Cancel'); cb.type = 'button'; cb.onclick = () => { editing = null; render(); }; f.appendChild(cb); } root.appendChild(f);
+    const bar = el('div', 'bt'); mkb(bar, '⬇️ Export all', () => saveFile('life-ledger-agents-' + stamp() + '.json', JSON.stringify({ type: 'life-ledger-agents', v: 1, agents: agGet() }, null, 1)));
+    mkb(bar, '⬆️ Import', () => skPickFile(txt => { try { const j = JSON.parse(txt), arr = (Array.isArray(j) ? j : j.agents || [j]).map(agClean).filter(Boolean), b = agGet(); arr.forEach(o => { const k = b.findIndex(z => z.id === o.id); if (k >= 0) b[k] = o; else b.push(o); }); agSet(b); note = 'Imported ' + arr.length + ' agent(s).'; } catch (e) { note = 'That file is not valid agents JSON.'; } render(); }));
+    mkb(bar, '↺ Defaults', () => { if (!confirm('Replace all agents with the 5 defaults (Master, Finance, Trading, Mentor, Risk)?')) return; agSet(AG_DEF.map(z => ({ ...z }))); note = 'Reset to defaults.'; render(); }); root.appendChild(bar); };
+  render();
+}
+try { registerPhase2(); } catch (e) { console.warn('phase2', e); }
+SLASH.push({ n: 'agents', a: ['multi'], d: '🕸 multi-agent: master + sub agents' });
+
+try { msRegister(); } catch (e) { console.warn('MCP servers', e); }
+SLASH.push({ n: 'role', a: ['persona', 'roles'], d: '🎭 AI role: auto, chatbot, assistant, agent, mentor' }, { n: 'talk', a: ['just'], d: '🗣 just talk: you and the model only' }, { n: 'prompt', a: ['prompts'], d: '💬 run an MCP prompt template' }, { n: 'res', a: ['resource', 'resources'], d: '📚 read an MCP resource' });
+
+
+/* ---------- 🎭 Roles: Chatbot · Assistant · Agent · Mentor (Auto picks one per message, or choose by hand) ---------- */
+const ROLES = {
+  chatbot: ['💬', 'AI Chatbot', 'Answers your questions. General knowledge only, no app data, cannot change anything.'],
+  assistant: ['🧭', 'AI Assistant', 'Understands your personal data and gives guidance. Reads, never changes.'],
+  agent: ['🛠', 'AI Agent', 'Plans tasks and does actions: create, edit, delete. You approve every change.'],
+  mentor: ['🎓', 'AI Mentor', 'Studies your past decisions, finds mistakes and helps you improve your money and trading skills.']
+};
+const KIND_ROLE = { general: 'chatbot', read: 'assistant', analysis: 'assistant', action: 'agent', mentor: 'mentor' };
+let roleSeen = '';
+const roleNow = () => ROLES[cfg.persona] ? cfg.persona : 'auto';
+function paintRole() { const b = $('llAiRoleBtn'); if (!b) return; const r = roleNow(), s = r === 'auto' ? '🎭 Role: Auto' + (roleSeen ? ' · ' + ROLES[roleSeen][1].replace('AI ', '') : '') : ROLES[r][0] + ' ' + ROLES[r][1]; b.textContent = s; b.classList.toggle('llq-on', r !== 'auto'); b.title = 'Choose how the AI behaves: Auto, Chatbot, Assistant, Agent or Mentor'; b.onclick = showRoles; }
+function setRole(r, quiet) { cfg.persona = ROLES[r] ? r : 'auto'; SS('persona', cfg.persona); roleSeen = ''; paintRole(); if (!quiet) say((ROLES[r] ? ROLES[r][0] + ' ' + ROLES[r][1] + ': ' + ROLES[r][2] : '🎭 Auto: I pick the right role for each message (question → Chatbot, your data → Assistant, create / edit / delete → Agent, mistakes and improvement → Mentor).'), 'sys'); }
+function showRoles() {
+  const d = bubble('', 'ai', 'sys'); d.classList.add('llai-plan'); const root = document.createElement('div'); root.className = 'llai-sk'; d.body.appendChild(root);
+  const cur = roleNow(), opts = [['auto', '🎭', 'Auto', 'Picks the right role for each message'], ...Object.entries(ROLES).map(([k, v]) => [k, v[0], v[1], v[2]])];
+  const h = document.createElement('div'); h.innerHTML = '<b>🎭 AI role</b>' + (cfg.talk ? ' <small>(Just talk is ON, so roles are paused)</small>' : ''); root.appendChild(h);
+  opts.forEach(([k, ic, nm, ds]) => { const r = document.createElement('div'); r.className = 'row' + (k === cur ? ' sel' : ''); r.innerHTML = '<b>' + ic + ' ' + esc(nm) + (k === cur ? ' ✓' : '') + '</b><small>' + esc(ds) + '</small>'; r.style.cursor = 'pointer'; r.onclick = () => { setRole(k); }; root.appendChild(r); });
+}
+function roleApply(K, q) {                    // returns the classification to use for this message
+  const r = roleNow(); if (r === 'auto') { roleSeen = KIND_ROLE[K.kind] || 'chatbot'; paintRole(); return { K, q }; }
+  const tab = K.tab || (K.data ? activeTab() : null);
+  if (r === 'chatbot') return { K: { kind: 'general', data: false, ek: null, tab: null }, q };
+  if (r === 'assistant') return { K: { kind: K.kind === 'analysis' ? 'analysis' : 'read', data: true, ek: K.ek, tab: K.tab || activeTab() }, q };
+  if (r === 'agent') return { K: { kind: 'action', data: true, ek: K.ek || TAB_ENT[activeTab()] || null, tab: K.tab || activeTab() }, q };
+  const hint = /\b(trade|trades|trading|money|spend|spent|expense|journal|habit|task)\b/i.test(q) ? '' : ' (look at my recent trades, journal and spending decisions)';
+  return { K: { kind: 'mentor', data: true, ek: K.ek, tab: K.tab || null }, q: q + hint };
+}
+function roleBlocks(text, l) {                // read-only roles never change data
+  const r = roleNow(); if (r === 'auto' || r === 'agent' || cfg.talk || /^\//.test(text) || YES.test(l) || NO.test(l)) return false;
+  if (mcpClassify(text).kind !== 'action') return false;
+  say('🛡 ' + ROLES[r][1] + ' cannot create, edit or delete. Switch the role to 🛠 Agent (or Auto) to do that.', 'sys'); return true;
+}
+
 /* ---------- slash dispatcher for the new commands ---------- */
 function extraSlash(text) {
-  const m = text.match(/^\/(tasks?|skills?|auto|steps?|agent|notify|alerts?|history|hist|memory|mem|good|bad|aionly|system|battery)\b\s*([\s\S]*)$/i); if (!m) return false;
+  { const mm = text.match(/^\/(res|resources?|prompts?)\b\s*([\s\S]*)$/i); if (mm) return msSlash(mm[1].toLowerCase().startsWith('p') ? 'prompt' : 'res', mm[2].trim()); }
+  const m = text.match(/^\/(tasks?|skills?|auto|steps?|agent|notify|alerts?|history|hist|memory|mem|good|bad|aionly|system|battery|talk|just|role|roles|persona|agents|multi)\b\s*([\s\S]*)$/i); if (!m) return false;
   const c = m[1].toLowerCase().replace(/s$/, ''), r = m[2].trim(), lw = r.toLowerCase();
   if (c === 'aionly') { setSysOff(/^(off|0|no)$/.test(lw) ? false : /^(on|1|yes)$/.test(lw) ? true : !cfg.sysoff); return true; }
   if (c === 'system') { if (/^(on|off)$/.test(lw)) setSysOff(lw === 'off'); else say('Use /system off (AI only, rules off) or /system on (AI + system). Now: ' + (cfg.sysoff ? 'AI only' : 'AI + system'), 'sys'); return true; }
+  if (m[1].toLowerCase() === 'agents' || c === 'multi') { const rm = lw.match(/^retry\s+(\d)$/); if (rm) { SS('agtry', String(Math.max(1, Math.min(5, +rm[1])))); say('🔁 Master will ask a sub agent up to ' + agTries() + ' time(s) until the answer is correct.', 'sys'); return true; } if (/^chat\s+(hide|off|0)$/.test(lw)) setMChat(false); else if (/^chat\s+(show|on|1)$/.test(lw) || lw === 'chat') setMChat(/^chat\s+/.test(lw) ? true : !cfg.mchat); else if (/^(on|1)$/.test(lw)) setMulti(true); else if (/^(off|0)$/.test(lw)) setMulti(false); else showAgents(); return true; }
+  if (c === 'role' || c === 'persona') { const w = lw.replace(/^ai\s+/, ''); if (!w) showRoles(); else setRole(ROLES[w] ? w : 'auto'); return true; }
+  if (c === 'talk' || c === 'just') { setTalk(/^(off|0|no)$/.test(lw) ? false : /^(on|1|yes)$/.test(lw) ? true : !cfg.talk); return true; }
   if (c === 'battery') { if (/^\d+$/.test(lw)) { cfg.batsec = String(Math.max(5, Math.min(600, +lw))); SS('batsec', cfg.batsec); cfg.bat = true; SS('bat', '1'); } else if (/^(on|off)$/.test(lw)) { cfg.bat = lw === 'on'; SS('bat', cfg.bat ? '1' : '0'); } paintQ(); say('🔋 Battery saver is ' + (cfg.bat ? 'ON: the model unloads ' + cfg.batsec + ' s after you leave the app' : 'OFF') + '. Use /battery 30 (seconds), /battery on, /battery off.', 'sys'); return true; }
   if (c === 'history' || c === 'hist') { showHistory(); return true; }
   if (c === 'good' || c === 'bad') { const a = lastAnswer(); if (a) memAns(c === 'good', curQ === text ? lastReq : curQ, a); else say('No answer to rate yet.', 'sys'); return true; }
-  if (c === 'memory' || c === 'mem') { if (/^(off|on)$/.test(lw)) { cfg.mem = lw === 'on'; SS('memon', cfg.mem ? '1' : '0'); paintQ(); say('🧠 Agent memory is ' + (cfg.mem ? 'ON' : 'OFF') + '.', 'sys'); } else if (lw === 'clear') { memSet([]); say('🧠 Agent memory cleared.', 'sys'); } else showMemory(); return true; }
+  if (c === 'memory' || c === 'mem') { if (/^(off|on)$/.test(lw)) { cfg.mem = lw === 'on'; SS('memon', cfg.mem ? '1' : '0'); paintQ(); say('🧠 Agent memory is ' + (cfg.mem ? 'ON' : 'OFF') + '.', 'sys'); } else if (lw === 'clear') { memSet([]); say('🧠 Agent memory cleared.', 'sys'); } else if (/^(add|note|teach)\s+/i.test(r)) { memAddNote(r.replace(/^(add|note|teach)\s+/i, '')); say('🧠 Noted. The model sees it when a question matches.', 'sys'); } else showMemory(); return true; }
   if (c === 'task') { if (!r || !batchTasks(r, true)) say(TASK_HELP, 'sys'); return true; }
   if (c === 'skill') return skillCmd(r);
   if (c === 'auto') { setSteps(/^(off|0|no)$/.test(lw) ? true : /^(on|1|yes)$/.test(lw) ? false : !cfg.steps); return true; }
@@ -17041,16 +17712,18 @@ function memNote(out, i) {
   if (!q || /^\/(history|hist|memory|mem|good|bad|skills?|notify|alerts?|agent|auto|steps?)\b/i.test(q) || /^(yes|no|ok|okay|undo|stop)$/i.test(q)) return;
   const type = i.type || taskType(q), key = type + '|' + String(i.act || '') + '|' + q.toLowerCase().slice(0, 60); if (memLast.k === key && memLast.o === out && Date.now() - memLast.t < 2500) return; memLast = { k: key, o: out, t: Date.now() };
   const a = memGet(); let e = a.find(x => x.k === key); if (!e) { e = { k: key, q, type, act: String(i.act || '').slice(0, 40), ex: '', ok: 0, cancel: 0, fail: 0, t: 0, first: Date.now() }; a.unshift(e); }
-  e[out] = (e[out] || 0) + 1; e.t = Date.now(); if (out === 'ok' && i.ex) e.ex = redact(String(i.ex)).replace(/\s+/g, ' ').trim().slice(0, 160); memSet(a);
+  e[out] = (e[out] || 0) + 1; e.t = Date.now(); if (out === 'ok' && i.ex) e.ex = redact(String(i.ex)).replace(/\s+/g, ' ').trim().slice(0, 260); memSet(a);
 }
 function memChoice(text, opts, i) { if (!opts || opts.length < 2 || !/^✅/.test(opts[0].label)) return; const t = String(text || '').split('\n'); memNote(i === 0 ? 'ok' : 'cancel', { act: t[0].replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' '), ex: t.slice(0, 3).join(' · ').replace(/^[⚠️📋\s]+/, '') }); }
-function memAns(good, q, text) { memNote(good ? 'ok' : 'cancel', { q, type: taskType(q), act: 'answer', ex: good ? String(text || '').replace(/\s+/g, ' ').slice(0, 150) : '' }); try { showToast(good ? 'Saved to agent memory' : 'Noted, will avoid this style', good ? 'success' : 'info'); } catch (e) {} }
-function memBest(q, type, n) { const qw = wset(q); if (!qw.size) return []; return memGet().map(e => { const ew = wset(e.q); let inter = 0; qw.forEach(w => { if (ew.has(w)) inter++; }); return { e, inter, s: inter / Math.max(1, qw.size + ew.size - inter) + (e.type === type ? .15 : 0) + Math.min(e.ok, 5) * .03 }; })
+function memAns(good, q, text) { memNote(good ? 'ok' : 'cancel', { q, type: taskType(q), act: 'answer', ex: good ? String(text || '').replace(/\s+/g, ' ').slice(0, 260) : '' }); try { showToast(good ? 'Saved to agent memory' : 'Noted, will avoid this style', good ? 'success' : 'info'); } catch (e) {} }
+function memBest(q, type, n) { const qw = wset(q); if (!qw.size) return []; return memGet().filter(e => e.type !== 'note').map(e => { const ew = wset(e.q); let inter = 0; qw.forEach(w => { if (ew.has(w)) inter++; }); return { e, inter, s: inter / Math.max(1, qw.size + ew.size - inter) + (e.type === type ? .15 : 0) + Math.min(e.ok, 5) * .03 }; })
   .filter(x => memScore(x.e) > 0 && x.e.ex && x.inter >= 1 && x.s >= .3).sort((a, b) => b.s - a.s).slice(0, n).map(x => x.e); }
 function typeStat(t) { const a = memGet().filter(e => e.type === t), ok = a.reduce((n, e) => n + e.ok, 0), bad = a.reduce((n, e) => n + e.cancel + e.fail, 0); return { ok, bad, n: ok + bad }; }
 function instrBlock(t) { if (!cfg.instr) return ''; const d = new Date(), st = typeStat(t), hint = st.n >= 4 && st.bad / st.n >= .5 ? ' Users often rejected this kind of answer before: be precise and check details.' : '';
   return '\nNOW: ' + ymd(d) + ' ' + d.toTimeString().slice(0, 5) + '\nTASK TYPE: ' + t + '\nTASK INSTRUCTION: ' + (TI[t] || TI.general) + hint; }
-function memBlock(q, t, n) { if (!cfg.mem) return ''; const b = memBest(q, t, n); return b.length ? '\nPAST SUCCESS (similar requests that worked; copy the style, not the values):\n' + b.map(e => 'User: "' + e.q.slice(0, 90) + '" → ' + e.ex.slice(0, 110)).join('\n') : ''; }
+function memBlock(q, t, n) { if (!cfg.mem) return ''; const big = /explain|guide|how|help|app|code/.test(String(t)), b = memBest(q, t, big ? Math.max(n, 3) : n), qw = wset(q);
+  const notes = memGet().filter(e => e.type === 'note' && e.ex).map(e => { const ew = wset(e.q); let h = 0; qw.forEach(w => { if (ew.has(w)) h++; }); return { e, h }; }).filter(x => x.h >= 1).sort((x, y) => y.h - x.h).slice(0, 3).map(x => x.e);
+  return (notes.length ? '\nTAUGHT FACTS (about this app / code; trust these):\n' + notes.map(e => '• ' + e.ex.slice(0, 260)).join('\n') : '') + (b.length ? '\nPAST SUCCESS (similar requests that worked; copy the style, not the values):\n' + b.map(e => 'User: "' + e.q.slice(0, 90) + '" → ' + e.ex.slice(0, big ? 220 : 110)).join('\n') : ''); }
 const isTiny = () => !(/e2b|e4b|srv|gemma-?4/.test(String((window.LLAI && window.LLAI.activeId) || cfg.eng2 || '').toLowerCase()) || ((window.LLAI && window.LLAI.ctx) || 0) >= 4096);   // small (270M-class) models get a shorter prompt
 function scopeBlock(q, tiny) {
   q = String(q || ''); if (!q) return '';
@@ -17067,9 +17740,10 @@ function scopeBlock(q, tiny) {
   return '\n' + sc + (role && !tiny ? '\n' + role : '') + (tiny && role ? '\n' + role.split('.')[0] + '.' : '');
 }
 function withSkills(messages, o) {
+  if (cfg.talk) return messages;
   if (o && (o.json || (o.tokens && o.tokens < 150))) return messages;
   const users = messages.filter(m => m.role === 'user'), q = curQ || (users.length ? String(users[users.length - 1].content || '').slice(-400) : ''); let blk = '';
-  try { const t = taskType(q), tiny = isTiny(); blk = instrBlock(t) + scopeBlock(q, tiny) + memBlock(q, t, tiny ? 1 : 2) + skillsBlock(q); } catch (e) {}
+  try { const t = taskType(q), tiny = isTiny(); blk = instrBlock(t) + scopeBlock(q, tiny) + memBlock(q, t, tiny ? 1 : 2) + skillsBlock(q); markSkills(); } catch (e) {}
   if (!blk) return messages; const i = messages.findIndex(m => m.role === 'system'); if (i >= 0 && /\nNOW: |SKILLS \(follow/.test(String(messages[i].content))) return messages;
   if (i < 0) return [{ role: 'system', content: blk.trim() }, ...messages]; return messages.map((m, k) => k === i ? { ...m, content: String(m.content) + blk } : m);
 }
@@ -17082,10 +17756,10 @@ function showMemory() {
     const st = Object.entries(types).sort((x, y) => (y[1].ok + y[1].bad) - (x[1].ok + x[1].bad)); if (st.length) root.appendChild(el('div', 'row', '<b>Score by task type</b>' + st.map(([k, s]) => '<small>' + esc(k) + ': ' + s.ok + ' ✅ · ' + s.bad + ' ❌ · ' + Math.round(s.ok / Math.max(1, s.ok + s.bad) * 100) + '%</small>').join('')));
     a.filter(e => memScore(e) > 0).slice(0, 8).forEach(e => { const r = el('div', 'row', '<b>' + (e.ok >= 3 ? '⭐ ' : '') + esc(e.q.slice(0, 70)) + '</b><small>' + esc(e.type) + (e.act ? ' · ' + esc(e.act) : '') + ' · ✅' + e.ok + (e.cancel || e.fail ? ' ❌' + (e.cancel + e.fail) : '') + ' · ' + esc(fmtT(e.t)) + '</small><small>' + esc(e.ex.slice(0, 120)) + '</small>'), bt = el('div', 'bt'), b = el('button', '', '🗑'); b.type = 'button'; b.onclick = () => { memSet(memGet().filter(x => x.k !== e.k)); render(); }; bt.appendChild(b); r.appendChild(bt); root.appendChild(r); });
     const bar = el('div', 'bt'); const mk = (t, fn) => { const b = el('button', '', t); b.type = 'button'; b.onclick = fn; bar.appendChild(b); };
-    mk(cfg.mem ? '⏸ Turn off' : '▶ Turn on', () => { cfg.mem = !cfg.mem; SS('memon', cfg.mem ? '1' : '0'); paintQ(); render(); }); mk('⬇️ Export', () => saveFile('life-ledger-ai-memory-' + stamp() + '.json', JSON.stringify(memGet(), null, 1))); mk('🗑 Clear all', () => { if (memGet().length && confirm('Delete all agent memory?')) { memSet([]); render(); } }); root.appendChild(bar); };
+    mk(cfg.mem ? '⏸ Turn off' : '▶ Turn on', () => { cfg.mem = !cfg.mem; SS('memon', cfg.mem ? '1' : '0'); paintQ(); render(); }); mk('📝 Add note', () => { if (memAddNote()) render(); }); mk('⬇️ Export', () => saveFile('life-ledger-ai-memory-' + stamp() + '.json', JSON.stringify(memGet(), null, 1))); mk('🗑 Clear all', () => { if (memGet().length && confirm('Delete all agent memory?')) { memSet([]); render(); } }); root.appendChild(bar); };
   render(); $('llAiLog').scrollTop = 1e9;
 }
-window.LLAIX = { withSkills, taskType, memBest, memNote, instrBlock, memBlock, skillsBlock, isTiny };   // handy for testing in the browser console
+window.LLAIX = { agPick, withSkills, taskType, memBest, memNote, instrBlock, memBlock, skillsBlock, isTiny };   // handy for testing in the browser console
 function lastAnswer() { const a = Array.from($('llAiLog').querySelectorAll('.llai-m.ai')).filter(n => !n.classList.contains('llai-plan') && !n.querySelector('.llai-sk')); const n = a[a.length - 1]; return n ? String((n.body || n).innerText || '').trim() : ''; }
 
 /* ===================== v4 ADD-ONS: AI only (rule-based system OFF) · battery saver ===================== */
@@ -17123,7 +17797,7 @@ function paintX() {
   const b = $('llAiSysBtn'); if (b) { b.textContent = cfg.sysoff ? '🧠 AI only: ON' : '🧠 AI only: OFF'; b.classList.toggle('llq-on', !!cfg.sysoff); b.title = 'ON = rule-based system off: the AI does everything and only asks the final approval'; }
   const c = $('llAiSysOff'); if (c) c.checked = !!cfg.sysoff; const a = $('llAiBat'); if (a) a.checked = !!cfg.bat; const s = $('llAiBatSec'); if (s) s.value = String(cfg.batsec); const l = $('llAiBatLow'); if (l) l.checked = !!cfg.batlow;
   const t = $('llAiBatSt'); if (t) { const bt = window._llBat; t.textContent = bt ? 'Battery ' + Math.round(bt.level * 100) + '%' + (bt.charging ? ' ⚡' : '') + (battLow && cfg.batlow ? ' · strict ' + Math.round(batDelay() / 1000) + ' s' : '') : ''; }
-  document.body.classList.toggle('ll-sysoff', !!cfg.sysoff);
+  document.body.classList.toggle('ll-sysoff', !!cfg.sysoff); document.body.classList.toggle('ll-talk', !!cfg.talk); try { paintRole(); paintMulti(); } catch (e) {} { const tb = $('llAiTalkBtn'); if (tb) { tb.textContent = cfg.talk ? '🗣 Just talk: ON' : '🗣 Just talk: OFF'; tb.classList.toggle('llq-on', !!cfg.talk); tb.title = 'ON = only you and the model: no agents, no system, no router, no tools, no skills'; tb.onclick = () => setTalk(!cfg.talk); } }
 }
 (function w3() { let n = 0; const iv = setInterval(() => { if ($('llAiSysBtn') || ++n > 60) { clearInterval(iv); if ($('llAiSysBtn')) $('llAiSysBtn').onclick = () => setSysOff(!cfg.sysoff); paintQ(); } }, 300); })();
 
@@ -19313,5 +19987,33 @@ window.mdEnhance=function(host,X){
 })();
 </script>
 
+
+<script>
+/* AI chat toolbar: logical order (input tools · ask · reports · AI modes · library). Runs after the other add-ons create their buttons. */
+(function () {
+  const ORDER = ['llAiAtt', 'llAiRec', '|', 'q:tell me about this page', 'q:what is pending today?', 'q:/deep how am I doing overall?', 'q:/gemma give me one productivity tip', '|',
+    'llAiBriefBtn', 'llAiWeekBtn', 'llAiMonBtn', 'llAiCmpBtn', 'llAiSchedBtn', 'llAiSumBtn', 'llAiAnaBtn', '|',
+    'llAiThink', 'llAiMtpBtn', 'llAiSysBtn', 'llAiStepBtn', 'llAiViewBtn', '|', 'llAiSkBtn', 'llAiHistBtn', 'llAiMemBtn', 'llAiSavedBtn', 'llAiUndoBtn'];
+  let obs = null, tm = 0, tries = 0;
+  const run = () => {
+    const dock = document.querySelector('#llAi .llai-dock'); if (!dock) return;
+    const known = new Set(), want = []; let lastDiv = true;
+    ORDER.forEach(k => { if (k === '|') { if (!lastDiv) { want.push('|'); lastDiv = true; } return; }
+      const e = k.startsWith('q:') ? Array.from(dock.querySelectorAll('button[data-q]')).find(b => b.dataset.q === k.slice(2)) : document.getElementById(k);
+      if (e && dock.contains(e)) { want.push(e); known.add(e); lastDiv = false; } });
+    Array.from(dock.children).forEach(c => { if (c.tagName === 'BUTTON' && !known.has(c)) { want.push(c); known.add(c); } });
+    while (want.length && want[want.length - 1] === '|') want.pop();
+    const cur = Array.from(dock.children).map(c => c.classList.contains('dv') ? '|' : c);
+    if (cur.length === want.length && cur.every((c, i) => c === want[i])) return;
+    if (obs) obs.disconnect();
+    dock.querySelectorAll('i.dv').forEach(x => x.remove());
+    want.forEach(w => { if (w === '|') { const i = document.createElement('i'); i.className = 'dv'; dock.appendChild(i); } else dock.appendChild(w); });
+    if (obs) obs.observe(dock, { childList: true });
+  };
+  const start = () => { const dock = document.querySelector('#llAi .llai-dock'); if (!dock) { if (++tries < 80) setTimeout(start, 500); return; }
+    obs = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(run, 200); }); obs.observe(dock, { childList: true }); run(); setTimeout(run, 2500); setTimeout(run, 6000); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
 </body>
 </html>
