@@ -2989,8 +2989,13 @@ html body #set-notify .nt-grid .nt-duo{border-top:0}
 @media (max-width:520px){.llai-sk .row .bt button .l{display:none}.llai-sk .row .bt button{padding:5px 11px;font-size:14px}}
 .llai-skused{font-size:10.5px;color:var(--text3);margin-top:4px}
 /* 👍 / 👎 always visible */
-.llai-fb{display:flex!important;align-items:center;gap:6px;margin-top:6px}.llai-fb small{font-size:10.5px;color:var(--text3)}
+.llai-fb{display:none!important}.llai-fb small{font-size:10.5px;color:var(--text3)}
 .llai-fb button{padding:2px 10px!important;font-size:14px!important}.llai-fb button.chosen{border-color:var(--accent);background:var(--bg2);opacity:1!important}
+/* 👍/👎 appear only in the long-press menu of an answer; a small badge remembers what you chose */
+#llAi .llai-m[data-rated]{position:relative}#llAi .llai-m[data-rated]::after{content:attr(data-rated);position:absolute;right:8px;bottom:3px;font-size:13px;opacity:.9;pointer-events:none}
+.llai-menu .lp-rate{display:flex;gap:10px;padding:2px 0 10px;margin-bottom:6px;border-bottom:1px solid var(--border)}
+.llai-pop.llai-menu .lp-rate button{flex:1;justify-content:center;height:46px;padding:0 8px;gap:8px;border-radius:14px;background:var(--bg2);font-size:14px}
+.llai-pop.llai-menu .lp-rate button i{font-style:normal;font-size:20px}
 body.ll-talk #llAiMcpBtn{opacity:.4}
 /* MCP servers panel */
 .llai-mcp .mtabs2 button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
@@ -4386,7 +4391,7 @@ body.ll-kb #llAi .llai-in{padding:6px 10px 8px}
     <div class="settings-title">👤 Profile</div>
     <div class="profile-row">
       <div class="form-group pf-name"><label class="form-label">Your Name</label><input class="form-input" id="set-name" placeholder="e.g. Arjun"></div>
-      <div class="form-group pf-cur"><label class="form-label">Currency Symbol</label><input class="form-input" id="set-currency" placeholder="₹"></div>
+      <div class="form-group pf-cur"><label class="form-label" title="Currency Symbol">Currency</label><input class="form-input" id="set-currency" placeholder="₹"></div>
       <div class="form-group pf-btn"><label class="form-label">&nbsp;</label><button class="btn btn-primary pf-save" onclick="saveProfile()">💾 Save Profile</button></div>
     </div>
   </div>
@@ -10352,26 +10357,46 @@ const STICKY_COLORS = [
 ];
 
 function getStickyNotes() {
-  return JSON.parse(localStorage.getItem('lifeos_stickynotes') || '[]');
+  let raw = null, a = [];
+  try { raw = localStorage.getItem('lifeos_stickynotes'); a = JSON.parse(raw || '[]'); }
+  catch (e) { a = []; try { if (raw) localStorage.setItem('lifeos_stickynotes_bad', raw); } catch (x) {} }   // unreadable data is kept aside, never blocks new notes
+  if (!Array.isArray(a)) a = (a && typeof a === 'object') ? Object.values(a) : [];
+  return a.filter(n => n && typeof n === 'object').map((n, i) => {
+    if (!n.id) n.id = 'sn_fix_' + i;
+    if (typeof n.title !== 'string') n.title = '';
+    if (typeof n.body !== 'string') n.body = '';
+    return n;
+  });
 }
 function saveStickyNotes(notes) {
   localStorage.setItem('lifeos_stickynotes', JSON.stringify(notes)); if(window.logNote) logNote(notes); if(window.syncMarkDirty) syncMarkDirty();
 }
 
 function addStickyNote() {
-  const notes = getStickyNotes();
-  const rotations = [-2, -1, 0, 1, 2, -1.5, 1.5];
-  const note = {
-    id: 'sn_' + Date.now(),
-    title: '',
-    body: '',
-    color: STICKY_COLORS[notes.length % STICKY_COLORS.length].bg,
-    created: new Date().toLocaleDateString('en-IN'),
-    rot: rotations[notes.length % rotations.length]
-  };
-  notes.unshift(note);                       // newest note on top, older ones move down
-  saveStickyNotes(notes);
-  renderStickyNotes();
+  try {
+    const notes = getStickyNotes();
+    const note = {
+      id: 'sn_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      title: '',
+      body: '',
+      color: STICKY_COLORS[notes.length % STICKY_COLORS.length].bg,
+      created: new Date().toLocaleDateString('en-IN'),
+      rot: Math.round((Math.random() * 5 - 2.5) * 10) / 10       // a fresh small tilt (-2.5 to 2.5 degrees); "Tilt: Off" still straightens it
+    };
+    notes.unshift(note);                       // newest note on top, older ones move down
+    saveStickyNotes(notes);
+    if (typeof applyStickyTilt === 'function') applyStickyTilt();
+    renderStickyNotes();
+    const el = document.querySelector('#stickyBoard .sticky-note[data-id="' + note.id + '"]');
+    if (el) {
+      try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+      const t = el.querySelector('.sticky-note-title');
+      if (t) setTimeout(() => { try { t.focus({ preventScroll: true }); } catch (e) {} }, 80);
+    }
+  } catch (err) {
+    console.error('addStickyNote failed', err);
+    if (typeof showToast === 'function') showToast('Could not create the note: ' + (err && err.message || err), 'error');
+  }
 }
 
 function deleteStickyNote(id) {
@@ -17716,6 +17741,7 @@ function memNote(out, i) {
 }
 function memChoice(text, opts, i) { if (!opts || opts.length < 2 || !/^✅/.test(opts[0].label)) return; const t = String(text || '').split('\n'); memNote(i === 0 ? 'ok' : 'cancel', { act: t[0].replace(/[^\w\s]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' '), ex: t.slice(0, 3).join(' · ').replace(/^[⚠️📋\s]+/, '') }); }
 function memAns(good, q, text) { memNote(good ? 'ok' : 'cancel', { q, type: taskType(q), act: 'answer', ex: good ? String(text || '').replace(/\s+/g, ' ').slice(0, 260) : '' }); try { showToast(good ? 'Saved to agent memory' : 'Noted, will avoid this style', good ? 'success' : 'info'); } catch (e) {} }
+window.__llaiRate = function (good, q, text) { if (!cfg.mem) { try { showToast('Agent memory is OFF. Type /memory on so your 👍/👎 can teach the agent.', 'info'); } catch (e) {} return false; } memAns(good, q, text); return true; };
 function memBest(q, type, n) { const qw = wset(q); if (!qw.size) return []; return memGet().filter(e => e.type !== 'note').map(e => { const ew = wset(e.q); let inter = 0; qw.forEach(w => { if (ew.has(w)) inter++; }); return { e, inter, s: inter / Math.max(1, qw.size + ew.size - inter) + (e.type === type ? .15 : 0) + Math.min(e.ok, 5) * .03 }; })
   .filter(x => memScore(x.e) > 0 && x.e.ex && x.inter >= 1 && x.s >= .3).sort((a, b) => b.s - a.s).slice(0, n).map(x => x.e); }
 function typeStat(t) { const a = memGet().filter(e => e.type === t), ok = a.reduce((n, e) => n + e.ok, 0), bad = a.reduce((n, e) => n + e.cancel + e.fail, 0); return { ok, bad, n: ok + bad }; }
@@ -18271,6 +18297,9 @@ function toggleStickySettings() { const pg = document.getElementById('page-stick
     function showMenu(m,x,y){
       const sel=selIn(m);menu.textContent='';
       const hd=document.createElement('div');hd.className='lp-time';hd.textContent=m.dataset.ts||nowT();menu.appendChild(hd);
+      if(!m.classList.contains('me')&&window.__llaiRate&&!m.querySelector('.llai-tag.sys')){const rr=document.createElement('div');rr.className='lp-rate';
+        [['👍','Helpful',true],['👎','Not helpful',false]].forEach(([ic,lb,g])=>{const b=document.createElement('button');b.type='button';b.innerHTML='<i>'+ic+'</i><span></span>';b.lastChild.textContent=lb;b.addEventListener('pointerdown',e=>e.preventDefault());
+          b.onclick=e=>{e.stopPropagation();if(m.dataset.rated){toast('Already rated '+m.dataset.rated,true);hideMenu();return;}let p=m.previousElementSibling;while(p&&!p.classList.contains('me'))p=p.previousElementSibling;const rt=n=>String((n.body||n).innerText||(n.body||n).textContent||'').trim();if(window.__llaiRate(g,p?rt(p):'',rt(m)))m.dataset.rated=ic;hideMenu();};rr.appendChild(b);});menu.appendChild(rr);}
       if(sel){mrow('Copy selection',ICO.copy,()=>done(sel,'Selection'));mrow('Copy message',ICO.copy,()=>done(textOf(m),'Message'));mrow('Select all',ICO.sel,()=>{hideMenu();selectAll(m);setTimeout(onSel,60);});}
       else{mrow('Copy message',ICO.copy,()=>done(textOf(m),'Message'));mrow('Select text',ICO.sel,()=>{hideMenu();selectAll(m);setTimeout(onSel,60);});}
       if(m.classList.contains('me'))mrow('Edit & resend',ICO.edit,()=>{hideMenu();window.__llaiEdit&&window.__llaiEdit(textOf(m),m);});
@@ -20013,6 +20042,693 @@ window.mdEnhance=function(host,X){
   const start = () => { const dock = document.querySelector('#llAi .llai-dock'); if (!dock) { if (++tries < 80) setTimeout(start, 500); return; }
     obs = new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(run, 200); }); obs.observe(dock, { childList: true }); run(); setTimeout(run, 2500); setTimeout(run, 6000); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- ===== 🐾 Tiny Pet: cat / dog / dino / lion / tiger (self-contained) ===== -->
+<style id="llpet-css">
+#llpet{position:fixed;left:0;top:0;width:var(--w,84px);height:var(--s,60px);z-index:9000;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab;will-change:transform;line-height:1;--wd:var(--wd0,.7s);--la:var(--la0,24deg)}
+#llpet.hid{width:calc(var(--w,84px)*.4);height:calc(var(--s,60px)*.5)}
+#llpet.drag{cursor:grabbing}
+#llpet .pp-flip{width:100%;height:100%}
+#llpet .pp-body{width:100%;height:100%;display:block;pointer-events:none}
+#llpet .pp-body svg{width:100%;height:100%;display:block;overflow:visible}
+#llpet .pp-eyes{display:flex;width:100%;height:100%;align-items:center;justify-content:center;font-size:calc(var(--s,60px)*.42);animation:ppblink 3.2s infinite}
+#llpet .pp-sh{position:absolute;left:8%;width:84%;bottom:-1px;height:5px;border-radius:50%;background:rgba(0,0,0,.28);pointer-events:none}
+#llpet.hid .pp-sh{display:none}
+#llpet .pp-z{display:none;position:absolute;right:0;top:-6px;font-size:calc(var(--s,60px)*.3);animation:ppz 2s infinite;pointer-events:none}
+#llpet[data-st=sleep] .pp-z{display:block}
+#llpet .pp-bub{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);margin-bottom:8px;background:#fff;color:#1b1b28;border-radius:12px;padding:6px 10px;font:600 12.5px/1.35 system-ui,sans-serif;max-width:210px;width:max-content;box-shadow:0 2px 12px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:2;text-align:center}
+#llpet .pp-bub.on{opacity:1}
+#llpet .pp-bub.down{bottom:auto;top:100%;margin:8px 0 0}
+/* gait per animal: step time and leg swing */
+#llpet[data-an=cat]{--wd0:.7s;--la0:24deg}#llpet[data-an=dog]{--wd0:.5s;--la0:30deg}#llpet[data-an=dino]{--wd0:1.1s;--la0:20deg}#llpet[data-an=lion]{--wd0:.9s;--la0:22deg}#llpet[data-an=tiger]{--wd0:.8s;--la0:24deg}
+#llpet[data-st=run]{--wd:calc(var(--wd0)*.45);--la:calc(var(--la0)*1.55)}
+#llpet[data-st=play]{--wd:calc(var(--wd0)*.55);--la:calc(var(--la0)*1.3)}
+@keyframes lA{0%,100%{transform:rotate(var(--la))}50%{transform:rotate(calc(var(--la)*-1))}}
+@keyframes lB{0%,100%{transform:rotate(calc(var(--la)*-1))}50%{transform:rotate(var(--la))}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.3px)}}
+@keyframes tailsw{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(8deg)}}
+@keyframes tailwag{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(22deg)}}
+@keyframes look{0%,100%{transform:rotate(0)}30%{transform:rotate(-4deg)}65%{transform:rotate(3deg)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes armsw{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+#llpet .tail{animation:tailsw 2.6s ease-in-out infinite}
+#llpet .head{animation:look 6s ease-in-out infinite}
+#llpet .eye{animation:blink 4.5s infinite;transform-box:fill-box;transform-origin:center}
+#llpet:is([data-st=walk],[data-st=run],[data-st=follow],[data-st=play]) :is(.fn,.bf){animation:lA var(--wd) linear infinite}
+#llpet:is([data-st=walk],[data-st=run],[data-st=follow],[data-st=play]) :is(.ff,.bn){animation:lB var(--wd) linear infinite}
+#llpet:is([data-st=walk],[data-st=run],[data-st=follow],[data-st=play]) .arm{animation:armsw var(--wd) ease-in-out infinite}
+#llpet:is([data-st=walk],[data-st=run],[data-st=follow]) :is(.bodyg,.head){animation:bob calc(var(--wd)/2) ease-in-out infinite}
+#llpet:is([data-st=walk],[data-st=run],[data-st=follow]) .tail{animation-duration:calc(var(--wd)*2)}
+#llpet[data-an=dog] .tail,#llpet[data-st=play] .tail{animation:tailwag .3s ease-in-out infinite}
+/* behaviours */
+@keyframes groomH{0%,100%{transform:rotate(26deg) translate(0,4px)}50%{transform:rotate(34deg) translate(0,6px)}}
+@keyframes sniffH{0%,100%{transform:rotate(34deg)}50%{transform:rotate(44deg)}}
+@keyframes roarH{0%,100%{transform:rotate(0)}20%,80%{transform:rotate(-18deg)}}
+@keyframes jawO{from{transform:rotate(0)}to{transform:rotate(24deg)}}
+@keyframes shake{0%,100%{transform:translateX(-.6px)}50%{transform:translateX(.6px)}}
+#llpet[data-st=groom] .head{animation:groomH .9s ease-in-out infinite}
+#llpet[data-st=groom] .fn{animation:none;transform:rotate(-100deg)}
+#llpet[data-st=sniff] .head{animation:sniffH .7s ease-in-out infinite}
+#llpet[data-st=roar] .head{animation:roarH 1.6s ease-in-out infinite}
+#llpet[data-st=roar] .mouth{opacity:1}
+#llpet[data-st=roar] .jaw{animation:jawO .35s ease-in-out infinite alternate}
+#llpet[data-st=roar] .bodyg{animation:shake .12s linear infinite}
+@keyframes playbow{0%,100%{transform:rotate(0)}25%{transform:rotate(8deg) translateY(2%)}55%{transform:translateY(-28%) rotate(-5deg)}80%{transform:translateY(0) rotate(0)}}
+@keyframes pounce{0%{transform:scale(1,1)}30%{transform:scale(1.06,.82) translateY(4%)}60%{transform:translateY(-32%) scale(.96,1.08)}100%{transform:none}}
+@keyframes hang{0%,100%{transform:rotate(-36deg)}50%{transform:rotate(-26deg)}}
+@keyframes dangle{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.06)}}
+#llpet[data-st=play] .pp-body svg{animation:playbow 1s ease-in-out infinite;transform-origin:50% 100%}
+#llpet[data-st=pounce] .pp-body svg{animation:pounce .6s ease-out 1;transform-origin:50% 100%}
+#llpet[data-st=drag] .pp-body svg{animation:hang .9s ease-in-out infinite;transform-origin:80% 15%}
+#llpet[data-st=drag] .leg{animation:dangle .55s ease-in-out infinite alternate}
+#llpet[data-st=drag] :is(.ff,.bn){animation-delay:-.27s}
+#llpet .zb{animation:breathe 3s ease-in-out infinite}
+@keyframes ppz{0%{opacity:0;transform:translateY(6px)}50%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes ppblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+#llpetToy{position:fixed;left:0;top:0;z-index:8990;font-size:26px;display:none;pointer-events:none;line-height:1;transition:transform .35s ease-out}
+#llpetToy.hit{animation:toyhit .4s 1}
+@keyframes toyhit{50%{scale:1.5;rotate:20deg}}
+.llpet-paw{position:fixed;z-index:8980;font-size:12px;pointer-events:none;opacity:.55;animation:ppfade 3s forwards}
+@keyframes ppfade{to{opacity:0}}
+#llpetCv{position:fixed;inset:0;width:100%;height:100%;z-index:8985;pointer-events:none;display:none}
+/* ---- 🐾 button (draggable) + options panel + Settings card ---- */
+#llpetBtn{position:fixed;left:0;top:0;z-index:8999;width:40px;height:40px;border-radius:50%;border:1px solid var(--border,#444);background:var(--bg2,#1d2030);color:var(--text,#fff);font-size:18px;cursor:grab;opacity:.88;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 10px rgba(0,0,0,.35);will-change:transform}
+#llpetBtn.dragging{cursor:grabbing;opacity:1;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#llpetBtn.gone{display:none}
+#llpetBtn.off{opacity:.5;filter:grayscale(1)}#llpetBtn.off::after{content:'';position:absolute;left:8px;right:8px;top:50%;height:2px;background:#f55;transform:rotate(-40deg);border-radius:2px}
+#llpetPanel{position:fixed;left:0;top:0;z-index:9001;width:344px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:var(--bg2,#1d2030);color:var(--text,#eee);border:1px solid var(--border,#444);border-radius:16px;padding:0 14px 14px;font:13px/1.4 system-ui,sans-serif;display:none;box-shadow:0 12px 36px rgba(0,0,0,.5)}
+#llpetPanel.show{display:block}
+#llpetPanel *{box-sizing:border-box}
+#llpetPanel .lp-h{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;margin:0 -14px 8px;padding:10px 14px;background:var(--bg2,#1d2030);border-bottom:1px solid var(--border,#444);font-size:14px}
+#llpetPanel button,#llpetPanel select,#llpetPanel input[type=text]{font:inherit;font-size:13px;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--border,#444);background:var(--bg3,#272b3d);color:var(--text,#eee);min-width:0}
+#llpetPanel button{cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#llpetPanel .lp-h button{height:30px;width:30px;padding:0}
+#llpetPanel .lp-sw{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:0 12px;min-height:44px;border:1px solid var(--border,#444);border-radius:12px;background:var(--bg3,#272b3d);font-weight:700;cursor:pointer}
+#llpetPanel .lp-sw>span{flex:1;min-width:0}
+#llpetPanel .lp-sw input{position:absolute;opacity:0;pointer-events:none}
+#llpetPanel .lp-sw i,.pp-tog i{position:relative;display:block;width:44px;height:24px;border-radius:12px;background:#666;transition:background .2s;flex:none}
+#llpetPanel .lp-sw i::after,.pp-tog i::after{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .2s}
+#llpetPanel .lp-sw input:checked+i,.pp-tog input:checked+i{background:var(--accent,#7c5cff)}
+#llpetPanel .lp-sw input:checked+i::after,.pp-tog input:checked+i::after{left:23px}
+#llpetPanel .lp-sw b{font-size:11.5px;width:28px;text-align:right}
+#llpetPanel.pet-off .lp-body{opacity:.45}
+#llpetPanel .lp-sec{margin:12px 0 6px;font-size:10.5px;font-weight:700;letter-spacing:.7px;text-transform:uppercase;color:var(--text3,#999)}
+#llpetPanel .lp-an{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#llpetPanel .lp-an button{height:44px;padding:0;font-size:22px;text-overflow:clip}
+#llpetPanel .lp-an button.on{border-color:var(--accent,#7c5cff);box-shadow:0 0 0 2px rgba(124,92,255,.35)}
+#llpetPanel .lp-field{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:10px;margin:8px 0}
+#llpetPanel .lp-field>span{color:var(--text2,#bbb);font-size:12.5px}
+#llpetPanel .lp-field select,#llpetPanel .lp-field input{width:100%}
+#llpetPanel .lp-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#llpetPanel .lp-checks label{display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 10px;border:1px solid var(--border,#444);border-radius:10px;background:var(--bg3,#272b3d);font-size:12.5px;cursor:pointer}
+#llpetPanel .lp-checks input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--accent,#7c5cff)}
+#llpetPanel .lp-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#llpetPanel .lp-say{display:grid;grid-template-columns:minmax(0,1fr) 40px 40px;gap:6px}
+#llpetPanel .lp-say button{padding:0}
+#llpetPanel .lp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border,#444);font-size:12px;color:var(--text2,#bbb)}
+#llpetPanel .lp-foot button{height:32px;font-size:12px}
+#llpetPanel small.lp-help{display:block;margin-top:8px;color:var(--text3,#999);font-size:11.5px;line-height:1.45}
+@media (max-width:560px){
+  #llpetPanel{left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;width:auto;max-width:none;max-height:80vh;max-height:80dvh;border-radius:18px}
+  #llpetPanel button,#llpetPanel select,#llpetPanel input[type=text]{height:42px;font-size:15px}
+  #llpetPanel input[type=text],#llpetPanel select{font-size:16px}
+  #llpetPanel .lp-h button{height:34px;width:34px}
+  #llpetPanel .lp-acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #llpetPanel .lp-acts button:last-child:nth-child(odd){grid-column:1/-1}
+  #llpetPanel .lp-say{grid-template-columns:minmax(0,1fr) 46px 46px}
+  #llpetPanel .lp-checks label{min-height:42px}
+  #llpetPanel .lp-an button{height:48px}
+}
+#set-pet .pp-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--border);cursor:pointer}
+#set-pet .pp-row:first-of-type{border-top:0;padding-top:2px}
+#set-pet .pp-row>span:first-child{flex:1;min-width:0}
+#set-pet .pp-row b{display:block;font-size:13px;color:var(--text)}
+#set-pet .pp-row small{display:block;margin-top:2px;font-size:11.5px;line-height:1.4;color:var(--text3)}
+.pp-tog{position:relative;flex:none;width:46px;height:26px}
+.pp-tog input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.pp-tog i{width:46px;height:26px;border-radius:13px}
+.pp-tog i::after{width:20px;height:20px}
+.pp-tog input:checked+i::after{left:23px}
+#set-pet .pp-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+#set-pet .pp-btns .btn{width:100%;justify-content:center;white-space:normal}
+@media (max-width:480px){#set-pet .pp-btns{grid-template-columns:1fr}}
+
+
+/* ===== Pet: Settings card + popup alignment patch ===== */
+/* Settings card: tidy rows, even buttons (all sizes) */
+#set-pet{min-width:0}
+#set-pet .pp-row{padding:9px 0;gap:12px}
+#set-pet .pp-row small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#set-pet .pp-btns{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:auto;padding-top:10px}
+#set-pet .pp-btns .btn{min-height:36px;padding:6px 10px;font-size:12.5px;line-height:1.2;text-align:center}
+/* Desktop wide: Pet card gets its own slot beside Profile/Backup; Profile shrinks to free space */
+@media (min-width:1280px){
+  #page-settings #set-appearance{grid-column:1/3;grid-row:2}
+  #page-settings #set-profile{grid-column:3/6;grid-row:2}
+  #page-settings #set-backup{grid-column:6/10;grid-row:2}
+  #page-settings #set-pet{grid-column:10/13;grid-row:2}
+  #page-settings #set-profile .profile-row{grid-template-columns:minmax(0,1fr) 76px;gap:8px;align-items:end}
+  #page-settings #set-profile .profile-row .pf-btn{grid-column:1/-1}
+  #page-settings #set-profile .profile-row .pf-save{width:100%}
+  #page-settings #set-backup .bk-row{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px!important}
+  #page-settings #set-backup .bk-row>.btn{width:100%;white-space:normal;justify-content:center;text-align:center}
+}
+/* Mid desktop / tablet: Pet card spans like its neighbours */
+@media (min-width:1000px) and (max-width:1279px){#page-settings #set-pet{grid-column:auto}}
+/* Phones: comfortable tap targets, two even buttons */
+@media (max-width:999px){
+  #set-pet .pp-row{min-height:48px}
+  #set-pet .pp-btns{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #set-pet .pp-btns .btn{min-height:44px}
+}
+@media (max-width:339px){#set-pet .pp-btns{grid-template-columns:1fr}}
+/* Popup: even 2-column buttons, no cut-off labels, lone last item spans full width */
+#llpetPanel .lp-sec{margin:10px 0 5px}
+#llpetPanel .lp-acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+#llpetPanel .lp-acts button:last-child:nth-child(odd){grid-column:1/-1}
+#llpetPanel .lp-checks label:last-child:nth-child(odd){grid-column:1/-1}
+#llpetPanel .lp-field{grid-template-columns:76px minmax(0,1fr);margin:6px 0}
+#llpetPanel .lp-sw{margin-bottom:6px}
+#llpetPanel .lp-foot{flex-wrap:wrap}
+
+/* ===== Pet popup: compact two-column (desktop) / short sheet (mobile) ===== */
+#llpetPanel .lp-sws{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 4px}
+#llpetPanel .lp-sws .lp-sw{margin:0;min-height:38px;padding:0 10px;gap:8px;font-size:12.5px}
+#llpetPanel .lp-cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+#llpetPanel .lp-c{min-width:0}
+#llpetPanel .lp-c>.lp-sec:first-child{margin-top:8px}
+@media (min-width:561px){
+  #llpetPanel{width:540px;max-width:calc(100vw - 16px);padding:0 12px 10px}
+  #llpetPanel .lp-h{margin:0 -12px 8px;padding:8px 12px}
+  #llpetPanel button,#llpetPanel select,#llpetPanel input[type=text]{height:32px;font-size:12.5px}
+  #llpetPanel .lp-h button{height:28px;width:28px}
+  #llpetPanel .lp-cols{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+  #llpetPanel .lp-an button{height:38px;font-size:20px}
+  #llpetPanel .lp-field{grid-template-columns:70px minmax(0,1fr);margin:5px 0;gap:8px}
+  #llpetPanel .lp-checks label{min-height:32px;padding:2px 8px}
+  #llpetPanel .lp-sec{margin:8px 0 4px}
+  #llpetPanel .lp-foot{margin-top:8px;padding-top:8px}
+  #llpetPanel small.lp-help{margin-top:6px;font-size:11px}
+}
+@media (max-width:560px){
+  #llpetPanel{max-height:72vh;max-height:72dvh;padding:0 12px 12px}
+  #llpetPanel .lp-h{margin:0 -12px 8px;padding:8px 12px}
+  #llpetPanel button,#llpetPanel select,#llpetPanel input[type=text]{height:38px;font-size:14px}
+  #llpetPanel input[type=text],#llpetPanel select{font-size:16px}
+  #llpetPanel .lp-an button{height:42px}
+  #llpetPanel .lp-checks label{min-height:38px}
+  #llpetPanel .lp-field{margin:5px 0}
+  #llpetPanel .lp-sec{margin:8px 0 4px}
+}
+/* Profile: currency label no longer clipped */
+#page-settings #set-profile .form-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:1280px){#page-settings #set-profile .profile-row{grid-template-columns:minmax(0,1fr) 96px}}
+
+/* ===== Pet v3: balanced popup columns, no wrapped toggles, compact Settings row ===== */
+#llpetPanel .lp-sws .lp-sw>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#llpetPanel .lp-checks label{white-space:nowrap;font-size:12px;gap:6px;padding:2px 8px}
+#llpetPanel .lp-c>.lp-sec:first-child{margin-top:6px}
+@media (max-width:560px){
+  #llpetPanel .lp-sws .lp-sw b{display:none}
+  #llpetPanel .lp-sws .lp-sw{padding:0 10px}
+  #llpetPanel .lp-checks label{font-size:12.5px}
+}
+@media (min-width:1280px){
+  /* Pet card: two toggles side by side, buttons below -> same height as neighbours, no dead space */
+  #page-settings #set-pet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
+  #page-settings #set-pet .settings-title,#page-settings #set-pet .pp-btns{grid-column:1/-1}
+  #page-settings #set-pet .pp-row{margin:0;padding:8px 10px;min-height:44px;border:1px solid var(--border);border-radius:10px;background:var(--bg3,transparent)}
+  #page-settings #set-pet .pp-row:first-of-type{padding-top:8px}
+  #page-settings #set-pet .pp-row small{display:none}
+  #page-settings #set-pet .pp-row b{font-size:12.5px;white-space:nowrap}
+  #page-settings #set-pet .pp-btns{margin-top:0;padding-top:0}
+  #page-settings #set-pet .pp-btns .btn{white-space:nowrap}
+  /* Appearance / Profile / Backup: content starts under the title instead of floating at the bottom */
+  #page-settings #set-appearance .form-group,#page-settings #set-profile .profile-row,#page-settings #set-backup .bk-row{margin-top:0!important}
+  #page-settings #set-backup>p{margin-bottom:10px!important}
+}
+
+/* ===== Settings desktop FINAL (>=1280px): 4 top cards, ONE fixed size set everywhere (no height-scaling) ===== */
+@media (min-width:1280px){
+  :root{--sf-h:32px;--sf-f:12.5px;--sf-row:36px}
+  #page-settings #set-appearance{grid-column:1/3;grid-row:2}
+  #page-settings #set-profile{grid-column:3/6;grid-row:2}
+  #page-settings #set-pet{grid-column:6/9;grid-row:2}
+  #page-settings #set-backup{grid-column:9/13;grid-row:2}
+  #page-settings #set-appearance,#page-settings #set-profile,#page-settings #set-pet,#page-settings #set-backup{align-self:stretch}
+  /* controls of all 4 cards sit on one bottom line */
+  #page-settings #set-appearance .form-group,#page-settings #set-profile .profile-row,#page-settings #set-backup .bk-row{margin-top:auto!important}
+  #page-settings #set-profile .profile-row{display:grid;grid-template-columns:minmax(0,1fr) 72px auto;gap:8px;align-items:end}
+  #page-settings #set-profile .profile-row .pf-btn{grid-column:auto}
+  #page-settings #set-profile .profile-row .pf-btn .form-label{display:none}
+  #page-settings #set-profile .profile-row .pf-save{width:auto;white-space:nowrap;padding:0 12px}
+  #page-settings #set-profile .profile-row .form-group{margin-bottom:0}
+  #page-settings #set-backup .bk-row{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px!important}
+  #page-settings #set-backup .bk-row>.btn{width:100%;justify-content:center;text-align:center;white-space:normal;line-height:1.15}
+  #page-settings #set-backup>p{margin-bottom:8px!important}
+  /* Pet card */
+  #page-settings #set-pet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto 1fr;gap:8px}
+  #page-settings #set-pet .settings-title,#page-settings #set-pet .pp-btns{grid-column:1/-1}
+  #page-settings #set-pet .pp-row{margin:0;padding:0 8px;min-height:var(--sf-h);gap:8px;border:1px solid var(--border);border-radius:10px;background:var(--bg3,transparent)}
+  #page-settings #set-pet .pp-row small{display:none}
+  #page-settings #set-pet .pp-row b{font-size:var(--sf-f);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #page-settings #set-pet .pp-tog,#page-settings #set-pet .pp-tog i{width:38px;height:22px;border-radius:11px}
+  #page-settings #set-pet .pp-tog i::after{width:16px;height:16px;top:3px}
+  #page-settings #set-pet .pp-tog input:checked+i::after{left:19px}
+  #page-settings #set-pet .pp-btns{margin:0;padding:0;align-self:end}
+  /* one height + one font for every control in the 4 cards */
+  #page-settings #set-appearance .btn,#page-settings #set-profile .btn,#page-settings #set-profile .form-input,
+  #page-settings #set-pet .pp-btns .btn,#page-settings #set-backup .bk-row>.btn{height:var(--sf-h)!important;min-height:var(--sf-h)!important;font-size:var(--sf-f)!important;padding-top:0!important;padding-bottom:0!important}
+  #page-settings #set-pet .pp-btns .btn{white-space:nowrap}
+  #page-settings .form-label{font-size:10.5px}
+  /* rest of page: same rhythm */
+  .to-chip{height:34px}
+  html body #set-notify .ln{min-height:var(--sf-row);padding:2px}
+  #page-settings #set-sync .btn:not(.btn-sm),#page-settings #set-sync .form-input{height:30px;min-height:30px;font-size:12px}
+}
+/* Pet popup: no open animation / tap flash */
+#llpetPanel.noanim,#llpetPanel.noanim *,#llpetPanel.noanim *::after,#llpetPanel.noanim *::before{transition:none!important;animation:none!important}
+#llpetPanel,#llpetPanel *{-webkit-tap-highlight-color:transparent}
+#llpetPanel label,#llpetPanel button{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#llpetPanel:focus,#llpetPanel :focus:not(:focus-visible){outline:none}
+
+/* top row width balance (>=1600px): Profile + Pet a little narrower, Backup a little wider. Uses width/translate only (no margins) */
+@media (min-width:1600px){
+  #page-settings{--wd:34px}
+  #page-settings #set-profile{justify-self:start;width:calc(100% - var(--wd))!important}
+  #page-settings #set-pet{justify-self:start;width:calc(100% - var(--wd))!important;translate:calc(var(--wd)*-1) 0}
+  #page-settings #set-backup{justify-self:end;width:calc(100% + var(--wd)*2)!important;max-width:none!important}
+}
+
+/* 🐾 button hover: button itself never moves (no flicker); only the paw inside animates */
+#llpetBtn .llpw{display:inline-block;pointer-events:none;transform-origin:50% 60%}
+@keyframes llpetWig{0%{transform:rotate(0) scale(1)}25%{transform:rotate(-14deg) scale(1.15)}55%{transform:rotate(11deg) scale(1.15)}80%{transform:rotate(-5deg) scale(1.1)}100%{transform:rotate(0) scale(1.1)}}
+@media (hover:hover) and (pointer:fine){
+  #llpetBtn{transition:opacity .2s,box-shadow .25s,border-color .25s}
+  #llpetBtn:hover:not(.dragging){opacity:1;border-color:var(--accent,#7c5cff);box-shadow:0 0 0 4px rgba(124,92,255,.22),0 6px 18px rgba(0,0,0,.45)}
+  #llpetBtn:hover:not(.dragging) .llpw{animation:llpetWig .6s ease-in-out forwards}
+}
+@media (prefers-reduced-motion:reduce){#llpetBtn:hover .llpw{animation:none!important}}
+
+/* 🐾 button on touch screens: soft idle bounce + press feedback (only the paw inside moves, never the button) */
+@keyframes llpetIdle{0%,82%,100%{transform:translateY(0) rotate(0)}88%{transform:translateY(-3px) rotate(-10deg)}94%{transform:translateY(0) rotate(8deg)}97%{transform:translateY(-1px) rotate(-3deg)}}
+@keyframes llpetTap{0%{box-shadow:0 0 0 0 rgba(124,92,255,.45)}100%{box-shadow:0 0 0 14px rgba(124,92,255,0)}}
+@media (hover:none),(pointer:coarse){
+  #llpetBtn:not(.dragging):not(.off) .llpw{animation:llpetIdle 5s ease-in-out infinite}
+  #llpetBtn{transition:box-shadow .25s,opacity .2s}
+  #llpetBtn:active:not(.dragging){opacity:1;border-color:var(--accent,#7c5cff);animation:llpetTap .45s ease-out}
+  #llpetBtn:active:not(.dragging) .llpw{animation:llpetWig .45s ease-in-out forwards}
+}
+@media (prefers-reduced-motion:reduce){#llpetBtn .llpw,#llpetBtn{animation:none!important}}
+</style>
+<script id="llpet-js">
+(function () {
+'use strict';
+if (window.__llpet) return; window.__llpet = 1;
+const K = 'llpet_cfg', $ = id => document.getElementById(id), R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)], now = () => performance.now();
+const AN = {
+  cat:   { e: '🐱', n: 'cat',   snd: ['Meow!', 'Mew mew~', 'Purrr…'], pitch: 1.8, toy: '🧶', spd: 80,  facts: ['Cats sleep 12 to 16 hours a day.', 'A cat has about 32 muscles in each ear.', 'A group of cats is called a clowder.', 'Cats cannot taste sweetness.'] },
+  dog:   { e: '🐶', n: 'dog',   snd: ['Woof woof!', 'Arf!', 'Bark bark!'], pitch: 1.3, toy: '🦴', spd: 100, facts: ['A dog’s nose print is unique, like a fingerprint.', 'Dogs can learn 150 or more words.', 'A dog’s sense of smell is thousands of times stronger than ours.', 'Puppies are born deaf.'] },
+  dino:  { e: '🦖', n: 'dinosaur', snd: ['RAWR!', 'Roooar!', 'Stomp stomp!'], pitch: .5, toy: '🍖', spd: 60, facts: ['Birds are living dinosaurs.', 'Some dinosaurs had feathers.', 'Dinosaurs lived on every continent, even Antarctica.', 'T. rex had one of the strongest bites of any land animal.'] },
+  lion:  { e: '🦁', n: 'lion',  snd: ['ROAR!', 'Grrr…', 'Rrroar!'], pitch: .6, toy: '⚽', spd: 80, facts: ['Lions live in groups called prides.', 'Lions can sleep up to 20 hours a day.', 'A lion’s roar can be heard from several kilometres away.', 'Female lions do most of the hunting.'] },
+  tiger: { e: '🐯', n: 'tiger', snd: ['Grrrr!', 'Chuff!', 'ROAR!'], pitch: .7, toy: '🏀', spd: 90, facts: ['No two tigers have the same stripes.', 'Tigers love water and are strong swimmers.', 'The tiger is the largest wild cat.', 'Tigers hunt mostly alone, at night.'] }
+};
+const TIPS = ['Tip: long-press me (touch) or click and drag me to move me.', 'Tip: double-tap me for my options.', 'Tip: try Hide & seek in my options.', 'Tip: choose “Follow me” and I track your touch or mouse path.', 'Tip: tap anywhere and I will pounce there!'];
+const JOKES = ['Why did the cat sit on the computer? To keep an eye on the mouse! 🐭', 'What do you call a sleeping dinosaur? A dino-snore! 🦖', 'Why are dogs bad dancers? Two left paws! 🐾'];
+/* ---------- full-body animals (SVG, side view facing right) ---------- */
+const PAL = {
+  cat:   { b: '#e89a45', d: '#c47a2c', l: '#fde7c8', e: '#7ccf5b', n: '#e58f8f', st: '#a85a14' },
+  dog:   { b: '#c99a62', d: '#9c6d3c', l: '#f3dfbb', e: '#2c1d12', n: '#2a2020', ear: '#7a4e26' },
+  lion:  { b: '#dcab52', d: '#bb8a35', l: '#f5e1a8', e: '#4a2e0e', n: '#7a4a3a', m: '#8c4f1e', m2: '#6d3a14' },
+  tiger: { b: '#ee8d2e', d: '#c76d17', l: '#fff3e0', e: '#f2c230', n: '#d98080', s: '#2b1b12' },
+  dino:  { b: '#62a35c', d: '#417d45', l: '#d3e8a9', e: '#f5d33b', s: '#2f5f33' }
+};
+const SVGH = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 72">';
+const eyeC = (cx, cy) => '<path d="M' + (cx - 2.6) + ',' + cy + ' Q' + cx + ',' + (cy + 2.4) + ' ' + (cx + 2.6) + ',' + cy + '" stroke="#2a1a10" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+const eyeO = (cx, cy, rx, ry, col, pu) => '<g class="eye"><ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + col + '"/><ellipse cx="' + (cx + .4) + '" cy="' + cy + '" rx="' + pu[0] + '" ry="' + pu[1] + '" fill="#111"/><circle cx="' + (cx + 1) + '" cy="' + (cy - 1) + '" r=".7" fill="#fff"/></g>';
+const MOUTH = '<g class="mouth" opacity="0"><path d="M89,31.5 Q95,31 97,33.5 Q94,41 88,37Z" fill="#7a1f2b"/><ellipse cx="92.5" cy="37" rx="3" ry="1.6" fill="#e56a7a"/></g>';
+const NOSE = (c) => '<path d="M91.4,28.5 L95.2,28.5 L93.3,30.8Z" fill="' + c + '"/><path d="M93.3,30.8 Q93.3,33.4 90.6,33.6 M93.3,30.8 Q93.5,33.4 96,33.2" stroke="#6b3a2a" stroke-width=".8" fill="none"/>';
+function headQ(k, cl) {
+  const p = PAL[k]; let h = '';
+  if (k === 'cat') {
+    h += '<path d="M73,23 L74,10 L82,19Z" fill="' + p.d + '"/><ellipse cx="82" cy="27" rx="10.5" ry="9.5" fill="' + p.b + '"/><path d="M78,22 L85,8.5 L92,22Z" fill="' + p.b + '"/><path d="M81,20.5 L85,12 L89,20.5Z" fill="' + p.n + '"/>';
+    h += '<path d="M79,19 l1,4 M83,18.5 l0,4 M87,19 l-1,4" stroke="' + p.st + '" stroke-width="1.3" stroke-linecap="round"/>';
+    h += '<ellipse cx="88.5" cy="31" rx="6.2" ry="4.6" fill="' + p.l + '"/>' + NOSE(p.n) + (cl ? eyeC(86, 25) : eyeO(86, 25, 2.5, 2.9, p.e, [.9, 2.3]));
+    h += '<path d="M94,30 L101,28.5 M94,31.5 L101,32.5" stroke="#fff" stroke-width=".6" opacity=".85"/>';
+  } else if (k === 'dog') {
+    h += '<ellipse cx="82" cy="27" rx="10" ry="9" fill="' + p.b + '"/><ellipse cx="90.5" cy="31" rx="8.5" ry="4.8" fill="' + p.l + '"/><circle cx="98" cy="29.4" r="2.4" fill="' + p.n + '"/><path d="M90,34 Q95,36 98,33" stroke="#4a3020" stroke-width=".9" fill="none"/>';
+    h += '<path d="M77,19 Q69,22 70,35 Q78,35 81,24Z" fill="' + p.ear + '"/>';
+    h += cl ? eyeC(86, 24.5) : '<g class="eye"><circle cx="86" cy="24.5" r="2.1" fill="' + p.e + '"/><circle cx="86.7" cy="23.7" r=".7" fill="#fff"/></g>';
+  } else if (k === 'lion') {
+    h += '<circle cx="79" cy="29" r="17" fill="' + p.m2 + '"/>';
+    for (let a = 0; a < 360; a += 40) h += '<circle cx="' + (79 + 16.5 * Math.cos(a * Math.PI / 180)).toFixed(1) + '" cy="' + (29 + 16.5 * Math.sin(a * Math.PI / 180)).toFixed(1) + '" r="4.2" fill="' + p.m2 + '"/>';
+    h += '<circle cx="79" cy="29" r="14.5" fill="' + p.m + '"/><circle cx="76" cy="14.5" r="3.4" fill="' + p.b + '"/><circle cx="76" cy="14.5" r="1.7" fill="' + p.n + '"/><ellipse cx="83" cy="28" rx="9.5" ry="9" fill="' + p.b + '"/><ellipse cx="89" cy="32" rx="6" ry="4.3" fill="' + p.l + '"/>' + NOSE(p.n);
+    h += cl ? eyeC(86.5, 25.5) : '<g class="eye"><ellipse cx="86.5" cy="25.5" rx="2" ry="2.3" fill="#d9a23a"/><circle cx="87" cy="25.5" r="1.2" fill="#111"/><circle cx="87.5" cy="24.8" r=".5" fill="#fff"/></g>';
+    h += '<path d="M83.5,22.5 Q86.5,21 89.5,23" stroke="' + p.m2 + '" stroke-width="1.1" fill="none" stroke-linecap="round"/>';
+  } else {
+    h += '<circle cx="76" cy="17.5" r="4.2" fill="' + p.d + '"/><ellipse cx="82" cy="27" rx="10.5" ry="9.5" fill="' + p.b + '"/><circle cx="87.5" cy="17" r="4.4" fill="' + p.b + '"/><circle cx="87.5" cy="17.4" r="2.2" fill="' + p.n + '"/>';
+    h += '<path d="M79,18.5 l.6,4.5 M82.5,18 l0,4.5 M86,18.5 l-.6,4 M75.5,26 Q79.5,27 82,25 M75.5,30 Q80.5,31 83,29" stroke="' + p.s + '" stroke-width="1.5" stroke-linecap="round" fill="none"/>';
+    h += '<ellipse cx="88.5" cy="31" rx="6.2" ry="4.6" fill="' + p.l + '"/>' + NOSE(p.n);
+    h += cl ? eyeC(86, 25) : '<g class="eye"><ellipse cx="86" cy="25" rx="2.4" ry="2.6" fill="' + p.e + '"/><circle cx="86.4" cy="25" r="1.2" fill="#111"/><circle cx="87" cy="24.2" r=".5" fill="#fff"/></g>';
+    h += '<path d="M94,30 L101,28.5 M94,31.5 L101,32.5" stroke="#fff" stroke-width=".6" opacity=".85"/>';
+  }
+  return h + MOUTH;
+}
+const leg4 = (cls, c, fill, paw) => '<g class="leg ' + cls + '" style="transform-origin:' + c + 'px 42px"><path d="M' + (c - 5) + ',41 Q' + (c - 6.5) + ',52 ' + (c - 3) + ',58 L' + (c - 3) + ',64 Q' + (c - 3) + ',67.5 ' + (c - 6) + ',68 L' + (c + 4) + ',68 Q' + (c + 3) + ',66 ' + (c + 3) + ',64 L' + (c + 3) + ',58 Q' + (c + 6.5) + ',52 ' + (c + 5) + ',41Z" fill="' + fill + '"/><ellipse cx="' + (c - 1) + '" cy="67.4" rx="5.2" ry="2" fill="' + paw + '"/></g>';
+const TAIL = {
+  cat: p => '<path d="M25,37 Q6,38 8,20 Q9,10 17,12" stroke="' + p.b + '" stroke-width="5" fill="none" stroke-linecap="round"/>',
+  dog: p => '<path d="M25,35 Q12,32 11,19" stroke="' + p.b + '" stroke-width="5.5" fill="none" stroke-linecap="round"/><path d="M11.4,22 L11,19" stroke="' + p.l + '" stroke-width="5.5" stroke-linecap="round"/>',
+  lion: p => '<path d="M25,37 Q9,42 8,56" stroke="' + p.b + '" stroke-width="3.2" fill="none" stroke-linecap="round"/><ellipse cx="8" cy="58" rx="3.8" ry="5.2" fill="' + p.m + '"/>',
+  tiger: p => '<path d="M25,37 Q6,40 8,22 Q9,13 17,15" stroke="' + p.b + '" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M25,37 Q6,40 8,22 Q9,13 17,15" stroke="' + p.s + '" stroke-width="5" fill="none" stroke-dasharray="2.2 5"/>'
+};
+function marks(k, p) {
+  if (k === 'tiger') return '<path d="M30,24 Q33,32 30,41 M38,23 Q41,32 38,43 M46,23 Q49,33 46,44 M54,23 Q57,32 54,43 M62,25 Q64,32 62,41" stroke="' + p.s + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  if (k === 'cat') return '<path d="M32,25 Q34,31 32,38 M40,24 Q42,31 40,40 M48,24 Q50,32 48,41" stroke="' + p.st + '" stroke-width="2" opacity=".55" fill="none" stroke-linecap="round"/>';
+  if (k === 'dog') return '<ellipse cx="40" cy="28" rx="13" ry="7" fill="' + p.d + '" opacity=".85"/>';
+  return '';
+}
+const RY = { cat: 11, dog: 12, lion: 13.5, tiger: 12.5 };
+function quad(k) {
+  const p = PAL[k], ry = RY[k];
+  return SVGH + '<defs><clipPath id="llpc"><ellipse cx="48" cy="37" rx="26" ry="' + ry + '"/></clipPath></defs>' +
+    '<g class="tail" style="transform-origin:25px 36px">' + TAIL[k](p) + '</g>' + leg4('bf', 36, p.d, p.d) + leg4('ff', 64, p.d, p.d) +
+    '<g class="bodyg"><ellipse cx="48" cy="37" rx="26" ry="' + ry + '" fill="' + p.b + '"/><g clip-path="url(#llpc)">' + marks(k, p) + '<ellipse cx="50" cy="47" rx="22" ry="5.5" fill="' + p.l + '" opacity=".85"/></g></g>' +
+    leg4('bn', 28, p.b, p.l) + leg4('fn', 70, p.b, p.l) +
+    '<g class="head" style="transform-origin:72px 32px"><ellipse cx="72" cy="32" rx="9" ry="8" fill="' + p.b + '"/>' + headQ(k, false) + '</g></svg>';
+}
+function quadSleep(k) {
+  const p = PAL[k], dy = k === 'lion' ? 26 : 29;
+  return SVGH + '<defs><clipPath id="llpc"><ellipse cx="48" cy="56" rx="31" ry="14"/></clipPath></defs>' +
+    '<path d="M20,58 Q4,60 8,46 Q11,38 24,42" stroke="' + p.b + '" stroke-width="5" fill="none" stroke-linecap="round"/>' + (k === 'tiger' ? '<path d="M20,58 Q4,60 8,46 Q11,38 24,42" stroke="' + p.s + '" stroke-width="5" fill="none" stroke-dasharray="2.2 5"/>' : '') +
+    '<g class="zb" style="transform-origin:50px 68px"><ellipse cx="48" cy="56" rx="31" ry="14" fill="' + p.b + '"/><g clip-path="url(#llpc)">' + (k === 'tiger' ? '<path d="M28,44 Q31,52 28,62 M37,43 Q40,52 37,63 M46,43 Q49,53 46,64 M55,43 Q58,52 55,63" stroke="' + p.s + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : k === 'dog' ? '<ellipse cx="40" cy="48" rx="14" ry="6" fill="' + p.d + '" opacity=".85"/>' : k === 'cat' ? '<path d="M30,45 Q32,52 30,60 M38,44 Q40,52 38,61" stroke="' + p.st + '" stroke-width="2" opacity=".55" fill="none" stroke-linecap="round"/>' : '') + '</g><ellipse cx="30" cy="61" rx="13" ry="8" fill="' + p.d + '" opacity=".35"/><ellipse cx="40" cy="67.5" rx="9" ry="3" fill="' + p.l + '"/></g>' +
+    '<ellipse cx="80" cy="67" rx="9" ry="3.2" fill="' + p.l + '"/><ellipse cx="70" cy="67.5" rx="7" ry="2.8" fill="' + p.l + '"/>' +
+    '<g transform="translate(-4,' + dy + ')">' + '<ellipse cx="72" cy="32" rx="9" ry="8" fill="' + p.b + '"/>' + headQ(k, true) + '</g></svg>';
+}
+const dleg = (cls, c, fill, paw) => '<g class="leg ' + cls + '" style="transform-origin:' + c + 'px 42px"><path d="M' + (c - 8) + ',38 Q' + (c - 12) + ',50 ' + (c - 5) + ',56 L' + (c - 4) + ',63 L' + (c - 9) + ',66.5 Q' + (c - 9) + ',68 ' + (c - 6) + ',68 L' + (c + 8) + ',68 Q' + (c + 9) + ',66 ' + (c + 4) + ',64 L' + (c + 3) + ',56 Q' + (c + 10) + ',48 ' + (c + 7) + ',38Z" fill="' + fill + '"/><ellipse cx="' + (c + 1) + '" cy="67.5" rx="7" ry="1.8" fill="' + paw + '"/></g>';
+function dinoHead(cl) {
+  const p = PAL.dino;
+  return '<path d="M62,22 Q64,10 74,8 Q88,5 97,13 Q99,19 93,21 L68,26Z" fill="' + p.b + '"/><g class="jaw" style="transform-origin:70px 24px"><path d="M69,23 L93,21.5 Q97,22.5 95,26 Q88,30 72,29Z" fill="' + p.d + '"/></g>' +
+    '<path d="M80,21.8 l1.6,3.2 l1.6,-3.4 M87,21.5 l1.5,3 l1.5,-3.2 M93,21 l1.2,2.4 l1.2,-2.6" fill="#fff"/>' +
+    (cl ? eyeC(80, 14) : '<g class="eye"><circle cx="80" cy="14" r="2.6" fill="' + p.e + '"/><ellipse cx="80.4" cy="14" rx=".9" ry="2.2" fill="#111"/></g>') +
+    '<path d="M76,11.5 Q80,9.5 84,12" stroke="' + p.s + '" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="94.5" cy="13.2" rx="1" ry=".7" fill="' + p.s + '"/>';
+}
+function dino() {
+  const p = PAL.dino;
+  return SVGH + '<g class="tail" style="transform-origin:32px 36px"><path d="M34,26 Q12,30 1,54 Q18,46 36,46Z" fill="' + p.b + '"/></g>' + dleg('bf', 42, p.d, p.d) +
+    '<g class="bodyg"><path d="M52,26 Q56,12 68,10 L74,26 Q64,34 52,36Z" fill="' + p.b + '"/><ellipse cx="50" cy="34" rx="22" ry="15" transform="rotate(-8 50 34)" fill="' + p.b + '"/><ellipse cx="54" cy="42" rx="15" ry="6.5" fill="' + p.l + '"/><circle cx="40" cy="26" r="2.2" fill="' + p.s + '" opacity=".7"/><circle cx="50" cy="23" r="2.4" fill="' + p.s + '" opacity=".7"/><circle cx="60" cy="25" r="2" fill="' + p.s + '" opacity=".7"/></g>' +
+    '<g class="arm" style="transform-origin:66px 34px"><path d="M66,33 Q72,36 73,41" stroke="' + p.b + '" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M73,41 l2,2 M73,41 l-.5,2.6" stroke="#fff" stroke-width=".9" stroke-linecap="round"/></g>' +
+    dleg('bn', 52, p.b, p.l) + '<g class="head" style="transform-origin:70px 24px">' + dinoHead(false) + '</g></svg>';
+}
+function dinoSleep() {
+  const p = PAL.dino;
+  return SVGH + '<path d="M32,54 Q14,58 2,64 Q14,70 36,68Z" fill="' + p.b + '"/><g class="zb" style="transform-origin:52px 68px"><ellipse cx="52" cy="56" rx="28" ry="12.5" fill="' + p.b + '"/><ellipse cx="54" cy="62" rx="18" ry="5" fill="' + p.l + '"/><circle cx="42" cy="48" r="2.2" fill="' + p.s + '" opacity=".7"/><circle cx="52" cy="46" r="2.4" fill="' + p.s + '" opacity=".7"/></g>' +
+    '<ellipse cx="46" cy="64" rx="11" ry="5.5" fill="' + p.d + '"/><ellipse cx="56" cy="67" rx="8" ry="2.4" fill="' + p.b + '"/><path d="M70,52 Q82,50 88,60 L82,66 Q74,60 66,62Z" fill="' + p.b + '"/>' +
+    '<g transform="translate(12,45) scale(.85)">' + dinoHead(true) + '</g></svg>';
+}
+const ART = (k, sleep) => k === 'dino' ? (sleep ? dinoSleep() : dino()) : (sleep ? quadSleep(k) : quad(k));
+const D = { a: 'cat', mode: 'auto', size: 60, name: 'Tiny', talk: 1, voice: 0, trail: 1, path: 0, chatty: 1, show: 1, btn: 1, bx: null, by: null, found: 0 };
+let C = Object.assign({}, D); try { Object.assign(C, JSON.parse(localStorage.getItem(K) || '{}')); } catch (e) {}
+if (!AN[C.a]) C.a = 'cat'; if (![44, 60, 84, 120].includes(+C.size)) C.size = 60; C.size = +C.size;
+const save = () => { try { localStorage.setItem(K, JSON.stringify(C)); } catch (e) {} };
+
+const root = document.createElement('div'); root.id = 'llpet';
+root.innerHTML = '<div class="pp-bub"></div><div class="pp-sh"></div><div class="pp-flip"><div class="pp-body"></div></div><div class="pp-z">💤</div>';
+document.body.appendChild(root);
+const bub = root.querySelector('.pp-bub'), body = root.querySelector('.pp-body'), flip = root.querySelector('.pp-flip');
+const toy = document.createElement('div'); toy.id = 'llpetToy'; document.body.appendChild(toy);
+const cv = document.createElement('canvas'); cv.id = 'llpetCv'; document.body.appendChild(cv); const cx = cv.getContext('2d');
+const btn = document.createElement('button'); btn.id = 'llpetBtn'; btn.type = 'button'; btn.innerHTML = '<span class="llpw">🐾</span>'; btn.title = 'Pet options (drag me anywhere)'; btn.setAttribute('aria-label', 'Pet options'); document.body.appendChild(btn);
+const panel = document.createElement('div'); panel.id = 'llpetPanel'; document.body.appendChild(panel);
+
+const P = { x: 0, y: 0, tx: 0, ty: 0, st: 'idle', until: 0, dir: 1, drag: false, hidden: false, cb: null, taps: 0, nextChat: now() + 30000, lp: { x: 0, y: 0 }, toyX: 0, toyY: 0, toyWait: 0, playEnd: 0, followEnd: 0 };
+const S = () => C.size, SW = () => Math.round(C.size * 1.4), W = () => innerWidth, H = () => innerHeight;
+const cX = x => Math.max(0, Math.min(W() - SW(), x)), cY = y => Math.max(0, Math.min(H() - S(), y));
+const place = () => { root.style.transform = 'translate3d(' + P.x + 'px,' + P.y + 'px,0)'; };
+const setSt = (st, ms) => { P.st = st; P.until = ms ? now() + ms : 0; root.dataset.st = st; render(); };
+let poseKey = '';
+function render() {
+  const pose = P.hidden ? 'hid' : (P.st === 'sleep' ? 'sleep' : 'stand'), key = C.a + pose;
+  if (key !== poseKey) { poseKey = key; body.innerHTML = pose === 'hid' ? '<span class="pp-eyes">👀</span>' : ART(C.a, pose === 'sleep'); }
+  root.classList.toggle('hid', P.hidden);
+}
+
+/* ---------- speech bubble (+ optional voice) ---------- */
+let bt = 0;
+function say(t, ms, force, quiet) {
+  if (!C.show || (!C.talk && !force)) return;
+  bub.textContent = t; bub.classList.toggle('down', P.y < 90); bub.style.marginLeft = '0px'; bub.classList.add('on');
+  const r = bub.getBoundingClientRect(); let sh = 0; if (r.left < 6) sh = 6 - r.left; else if (r.right > W() - 6) sh = W() - 6 - r.right; bub.style.marginLeft = sh + 'px';
+  clearTimeout(bt); bt = setTimeout(() => bub.classList.remove('on'), ms || 3800);
+  if (C.voice && !quiet && 'speechSynthesis' in window) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[^\p{L}\p{N}\s.,!?'’-]/gu, '')); u.pitch = AN[C.a].pitch; u.rate = 1.05; speechSynthesis.speak(u); } catch (e) {} }
+}
+const fact = () => '💡 ' + pick(Math.random() < .2 ? TIPS : AN[C.a].facts);
+
+/* ---------- pointer / touch tracking ---------- */
+const ptr = { x: W() / 2, y: H() / 2, t: 0, has: false, trail: [] };
+let lpx = null;
+function drawPath(e) { if (!C.path) { lpx = null; return; } if (lpx) { cx.strokeStyle = 'rgba(99,102,241,.9)'; cx.lineWidth = 3; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(lpx.x, lpx.y); cx.lineTo(e.clientX, e.clientY); cx.stroke(); } lpx = { x: e.clientX, y: e.clientY }; }
+let ht = 0;
+function hint() { if (P.st !== 'hidden' || !C.talk) return; const t = now(); if (t - ht < 1600) return; ht = t; const d = Math.hypot(ptr.x - (P.x + SW() / 4), ptr.y - (P.y + S() / 4)); say(d < 110 ? '🔥 Hot!' : d < 260 ? '😏 Warm' : '🥶 Cold', 1200, false, true); }
+addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = now(); ptr.has = true; ptr.trail.push({ x: e.clientX, y: e.clientY, t: ptr.t }); if (ptr.trail.length > 60) ptr.trail.shift(); drawPath(e); hint(); }, { passive: true });
+addEventListener('pointerup', () => { lpx = null; }, { passive: true });
+const trailTarget = () => { const tr = ptr.trail, tt = now() - 280; let p = tr[tr.length - 1] || ptr; for (let i = tr.length - 1; i >= 0; i--) { if (tr[i].t <= tt) { p = tr[i]; break; } } return p; };
+
+/* ---------- behaviours ---------- */
+function stepTo(dt, spd) { const dx = P.tx - P.x, dy = P.ty - P.y, d = Math.hypot(dx, dy); if (d < 6) return true; const m = Math.min(d, spd * (C.size / 60) * dt); P.x += dx / d * m; P.y += dy / d * m; if (Math.abs(dx) > 3) P.dir = dx > 0 ? 1 : -1; return false; }
+function runTo(x, y, cb) { P.tx = cX(x - SW() / 2); P.ty = cY(y - S() / 2); P.cb = cb || null; setSt('run'); }
+function startWalk() { P.tx = cX(R(0, W())); P.ty = cY(R(0, H())); setSt('walk'); }
+function startSleep(ms) { setSt('sleep', ms); say(pick(['Zzz…', '😴 nap time', '*curls up*']), 2200); }
+function moveToy() { P.toyX = R(40, W() - 60); P.toyY = R(60, H() - 60); toy.style.transform = 'translate3d(' + P.toyX + 'px,' + P.toyY + 'px,0)'; }
+function startPlay(ms) { toy.textContent = AN[C.a].toy; toy.style.display = 'block'; moveToy(); P.playEnd = now() + ms; P.toyWait = 0; setSt('play'); say(pick(['Let’s play! 🎾', 'Catch the toy!', 'Wheee!']), 2200); }
+function playTick(dt, t) {
+  if (t > P.playEnd) { toy.style.display = 'none'; setSt('idle', 1500); say('That was fun! 🎉', 2500); return; }
+  if (P.toyWait && t < P.toyWait) return;
+  P.tx = cX(P.toyX - SW() / 2); P.ty = cY(P.toyY - S() / 2);
+  if (stepTo(dt, AN[C.a].spd * 2.2)) { P.toyWait = t + 900; toy.classList.add('hit'); setTimeout(() => { toy.classList.remove('hit'); moveToy(); }, 700); if (Math.random() < .4) say(pick(AN[C.a].snd), 1500); }
+}
+function startFollow(ms, msg) { P.followEnd = ms ? now() + ms : 0; setSt('follow'); if (msg) say(msg, 2200); }
+function followTick(dt, t) {
+  if (P.followEnd && t > P.followEnd) { setSt('idle', 1000); return; }
+  const pt = trailTarget(); P.tx = cX(pt.x - SW() / 2); P.ty = cY(pt.y - S() / 2 + S() * .35);
+  const d = Math.hypot(P.tx - P.x, P.ty - P.y); root.dataset.st = d < SW() * .7 ? 'play' : 'follow';
+  if (d >= 6) stepTo(dt, Math.min(300, 90 + d * 1.4)); if (Math.random() < .002) say(pick(['I’m following you! 🐾', 'Where are we going?', 'Wait for me!']), 1800);
+}
+function startHide() { say(pick(['Hide & seek! Find me! 🙈', 'Ready or not, I’m hiding!']), 2500); runTo(R(20, W() - 40), R(20, H() - 40), () => { P.hidden = true; render(); setSt('hidden'); ht = 0; }); }
+function found() { P.hidden = false; render(); C.found++; save(); upd(); say('You found me! 🎉 (' + C.found + ' wins)', 3000); startPlay(3500); }
+function quirk() {          // real animal habits: cats groom, dogs sniff, lions and tigers roar, dinos roar and stomp
+  const o = { cat: ['groom', 'groom', 'idle'], dog: ['sniff', 'sniff', 'idle'], dino: ['roar', 'idle'], lion: ['roar', 'groom', 'idle'], tiger: ['groom', 'roar', 'idle'] }[C.a], q = pick(o);
+  if (q === 'idle') return setSt('idle', R(1500, 4000));
+  setSt(q, R(2600, 4500)); if (q === 'roar') say(pick(AN[C.a].snd), 1800); else if (q === 'groom') say('*licks paw* 😺', 1800); else say('*sniff sniff*', 1800);
+}
+function next() {
+  const m = C.mode;
+  if (m === 'follow') return startFollow(0, 'I will follow you! 🐾');
+  if (m === 'play') return startPlay(R(9000, 15000));
+  if (m === 'sleep') return startSleep(R(15000, 30000));
+  if (m === 'hide') return startHide();
+  if (ptr.has && now() - ptr.t < 2500 && Math.hypot(ptr.x - (P.x + SW() / 2), ptr.y - (P.y + S() / 2)) < 320 && Math.random() < .45) return startFollow(R(5000, 9000), 'Wait for me! 🏃');
+  const r = Math.random();
+  if (r < .38) return startWalk();
+  if (r < .52) return startSleep(R(7000, 15000));
+  if (r < .78) return startPlay(R(7000, 13000));
+  if (r < .92) return quirk();
+  return startHide();
+}
+function run(dt, t) {
+  switch (P.st) {
+    case 'idle': if (t > P.until) next(); break;
+    case 'walk': if (stepTo(dt, AN[C.a].spd)) setSt('idle', R(1200, 3500)); break;
+    case 'run': if (stepTo(dt, AN[C.a].spd * 2.3)) { const cb = P.cb; P.cb = null; if (cb) cb(); else setSt('idle', R(800, 2000)); } break;
+    case 'sleep': if (t > P.until) { say(pick(['*yawn* Good nap! 😺', 'Huh? I woke up!']), 2500); setSt('idle', 1500); } break;
+    case 'play': playTick(dt, t); break;
+    case 'follow': followTick(dt, t); break;
+    case 'pounce': if (t > P.until) setSt('idle', 1000); break;
+    case 'groom': case 'sniff': case 'roar': if (t > P.until) setSt('idle', 800); break;
+  }
+  if (C.trail && (P.st === 'walk' || P.st === 'run' || P.st === 'follow') && Math.hypot(P.x - P.lp.x, P.y - P.lp.y) > SW() * 1.1) { P.lp = { x: P.x, y: P.y }; const p = document.createElement('div'); p.className = 'llpet-paw'; p.textContent = '🐾'; p.style.left = (P.x + SW() / 2) + 'px'; p.style.top = (P.y + S() * .9) + 'px'; document.body.appendChild(p); setTimeout(() => p.remove(), 3100); }
+  if (C.chatty && C.talk && t > P.nextChat && !panel.classList.contains('show') && (P.st === 'idle' || P.st === 'walk')) { P.nextChat = t + R(30000, 60000); say(Math.random() < .5 ? pick(AN[C.a].snd) + ' ' + pick(['❤️', '😺', '✨']) : fact(), 4200); }
+}
+let last = now(), fl = 1;
+function tick() {
+  const t = now(), dt = Math.min(.05, (t - last) / 1000); last = t;
+  if (!document.hidden) {
+    if (C.show && !P.drag) run(dt, t);
+    if (C.path) { cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = 'rgba(0,0,0,.08)'; cx.fillRect(0, 0, cv.width, hv()); cx.globalCompositeOperation = 'source-over'; }
+    if (P.dir !== fl) { fl = P.dir; flip.style.transform = 'scaleX(' + fl + ')'; }
+    place();
+  }
+  requestAnimationFrame(tick);
+}
+const hv = () => cv.height;
+
+/* ---------- tap, long-press / click drag & drop ---------- */
+let dg = null, lastTap = 0;
+function startDrag() { dg.on = true; P.drag = true; root.classList.add('drag'); toy.style.display = 'none'; if (P.hidden) { P.hidden = false; render(); } setSt('drag'); say(pick(['Wheee! 🎈', 'Put me down gently!', 'Where are we going?']), 1500); }
+root.addEventListener('contextmenu', e => e.preventDefault());
+root.addEventListener('pointerdown', e => {
+  if (e.button > 0) return; e.preventDefault(); e.stopPropagation();
+  dg = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - P.x, oy: e.clientY - P.y, moved: false, on: false, touch: e.pointerType !== 'mouse' };
+  try { root.setPointerCapture(e.pointerId); } catch (_) {}
+  if (dg.touch) dg.t = setTimeout(() => { if (dg && !dg.moved && !dg.on) { startDrag(); if (navigator.vibrate) navigator.vibrate(15); } }, 380);
+});
+root.addEventListener('pointermove', e => {
+  if (!dg || e.pointerId !== dg.id) return;
+  if (!dg.on) { const mv = Math.hypot(e.clientX - dg.sx, e.clientY - dg.sy); if (mv > (dg.touch ? 12 : 4)) { if (dg.touch) { clearTimeout(dg.t); dg.moved = true; } else { dg.moved = true; startDrag(); } } }
+  if (dg.on) { const nx = cX(e.clientX - dg.ox); if (Math.abs(nx - P.x) > 2) P.dir = nx > P.x ? 1 : -1; P.x = nx; P.y = cY(e.clientY - dg.oy); place(); }
+});
+function endPtr(e) {
+  if (!dg || (e.pointerId !== undefined && e.pointerId !== dg.id)) return; clearTimeout(dg.t);
+  if (dg.on) { P.drag = false; root.classList.remove('drag'); setSt('idle', 1500); say(pick(['Thanks! 🥰', 'New spot, I like it!', 'Soft landing 😺']), 2000); }
+  else if (!dg.moved && e.type === 'pointerup') onTap();
+  dg = null;
+}
+root.addEventListener('pointerup', endPtr); root.addEventListener('pointercancel', endPtr);
+function onTap() {
+  const t = now(); if (t - lastTap < 320) { lastTap = 0; togglePanel(); return; } lastTap = t;
+  if (P.hidden) return found();
+  if (P.st === 'sleep') { say('Zzz… huh? 😳 You woke me!', 2200); setSt('idle', 1200); return; }
+  P.taps++; setSt('pounce', 600);
+  say(P.taps % 7 === 0 ? 'I like you a lot! ❤️' : Math.random() < .5 ? pick(AN[C.a].snd) + ' ' + pick(['❤️', '😺', '✨']) : fact(), 3800);
+}
+/* tap anywhere else: pet runs there and pounces; in play mode the toy moves to your tap */
+document.addEventListener('pointerdown', e => {
+  if (!C.show || root.contains(e.target) || panel.contains(e.target) || e.target === btn || P.drag) return;
+  if (panel.classList.contains('show')) return;
+  if (P.st === 'play') { P.toyX = e.clientX - 12; P.toyY = e.clientY - 12; toy.style.transform = 'translate3d(' + P.toyX + 'px,' + P.toyY + 'px,0)'; P.toyWait = 0; return; }
+  if (C.mode !== 'auto' || !C.show || P.st === 'hidden' || P.st === 'follow') return;
+  runTo(e.clientX, e.clientY, () => { setSt('pounce', 700); say(pick(['Got it! 😼', 'Boop!', 'Caught it!']), 1500); });
+}, true);
+
+/* ---------- talking to the pet ---------- */
+function reply(raw) {
+  const t = String(raw).toLowerCase().trim(), A = AN[C.a];
+  if (/kaise|kya haal|namaste|namaskar/.test(t)) return 'Main mast hoon! 😺 Aap kaise ho?';
+  if (/\b(hi|hello|hey|hola)\b/.test(t)) return pick(['Hi! 👋 I am ' + C.name + '!', 'Hello friend! ' + pick(A.snd)]);
+  if (/your name|who are you|name/.test(t)) return 'I am ' + C.name + ' the ' + A.n + ' ' + A.e;
+  if (/hide|seek/.test(t)) { setTimeout(startHide, 400); return 'Okay! Count to five! 🙈'; }
+  if (/play|game|fun|ball/.test(t)) { setTimeout(() => startPlay(10000), 400); return 'Yay, let’s play! 🎾'; }
+  if (/sleep|tired|night|nap/.test(t)) { setTimeout(() => startSleep(12000), 600); return 'Okay… *yawn* 😴'; }
+  if (/come|here|follow/.test(t)) { setTimeout(() => startFollow(10000), 300); return 'Coming! 🏃'; }
+  if (/joke|funny/.test(t)) return pick(JOKES);
+  if (/fact|info|tell|know|learn|about/.test(t)) return fact();
+  if (/hungry|food|eat|treat/.test(t)) return 'Yum! Treats please 🍖';
+  if (/love|good|cute|nice|best/.test(t)) return pick(['❤️ Aww, thank you!', 'I love you too! 🥰']);
+  if (/time/.test(t)) return '🕒 It is ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (/help|what can|do you do/.test(t)) return 'I walk, sleep, play and hide. Drag me, tap me, say “play”, “hide”, “fact”, “joke” or “come”. 🐾';
+  return pick(A.snd) + ' ' + (Math.random() < .5 ? fact() : 'Try “play”, “hide” or “fact”!');
+}
+
+/* ---------- options panel ---------- */
+panel.innerHTML = '<div class="lp-h"><b>🐾 My Pet</b><button type="button" data-a="close" aria-label="Close">✕</button></div>' +
+ '<div class="lp-sws"><label class="lp-sw" title="Turn the pet on or off"><span>🐾 Pet</span><input type="checkbox" id="lpOn"><i></i><b id="lpOnT">ON</b></label>' +
+ '<label class="lp-sw" title="Show or hide the round 🐾 button (drag it anywhere)"><span>🔘 Pet button</span><input type="checkbox" id="lpBtn"><i></i><b id="lpBtnT">ON</b></label></div><div class="lp-body"><div class="lp-cols"><div class="lp-c">' +
+ '<div class="lp-sec">Animal</div><div class="lp-an">' + Object.keys(AN).map(k => '<button type="button" data-an="' + k + '" title="' + AN[k].n + '">' + AN[k].e + '</button>').join('') + '</div>' +
+ '<div class="lp-sec">Settings</div>' +
+ '<label class="lp-field"><span>Name</span><input type="text" id="lpName" maxlength="14"></label>' +
+ '<label class="lp-field"><span>Behaviour</span><select id="lpMode"><option value="auto">🎲 Random (auto)</option><option value="follow">🏃 Follow me</option><option value="play">🎾 Play</option><option value="sleep">😴 Sleep</option><option value="hide">🙈 Hide &amp; seek</option></select></label>' +
+ '<label class="lp-field"><span>Size</span><select id="lpSize"><option value="44">Tiny</option><option value="60">Small</option><option value="84">Medium</option><option value="120">Big</option></select></label>' +
+ '<div class="lp-sec">Talk to your pet</div><div class="lp-say"><input type="text" id="lpSay" placeholder="Say something…"><button type="button" data-a="send" aria-label="Send">➤</button><button type="button" data-a="mic" id="lpMic" aria-label="Speak">🎤</button></div>' +
+ '</div><div class="lp-c"><div class="lp-sec">Options</div><div class="lp-checks"><label><input type="checkbox" id="lpTalk"> Talk bubbles</label><label><input type="checkbox" id="lpVoice"> Voice</label><label><input type="checkbox" id="lpTrail"> Paw prints</label><label><input type="checkbox" id="lpPath"> Show path</label><label><input type="checkbox" id="lpChat"> Chatty</label></div>' +
+ '<div class="lp-sec">Play</div><div class="lp-acts"><button type="button" data-a="fact">💡 Fun fact</button><button type="button" data-a="play">🎾 Play now</button><button type="button" data-a="hide">🙈 Hide &amp; seek</button><button type="button" data-a="sleep">😴 Sleep</button><button type="button" data-a="come">📍 Come here</button></div>' +
+ '</div></div>' +
+ '<div class="lp-foot"><span id="lpScore"></span><button type="button" data-a="resetbtn">↺ Reset button spot</button></div>' +
+ '<small class="lp-help">Drag the 🐾 button or pet to move it (touch: long-press the pet first). Button hidden? Double-tap the pet or use Settings → 🐾 Pet.</small></div>';
+function upd() {
+  root.style.setProperty('--s', S() + 'px'); root.style.setProperty('--w', SW() + 'px'); root.dataset.an = C.a; poseKey = ''; render(); root.style.display = C.show ? '' : 'none';
+  panel.querySelectorAll('[data-an]').forEach(b => b.classList.toggle('on', b.dataset.an === C.a));
+  $('lpName').value = C.name; $('lpMode').value = C.mode; $('lpSize').value = String(C.size);
+  [['lpTalk', 'talk'], ['lpVoice', 'voice'], ['lpTrail', 'trail'], ['lpPath', 'path'], ['lpChat', 'chatty']].forEach(([id, k]) => { $(id).checked = !!C[k]; });
+  $('lpOn').checked = !!C.show; $('lpOnT').textContent = C.show ? 'ON' : 'OFF'; $('lpBtn').checked = !!C.btn; $('lpBtnT').textContent = C.btn ? 'ON' : 'OFF'; btn.classList.toggle('gone', !C.btn); { const a = $('setPetOn'), b = $('setPetBtn'); if (a) a.checked = !!C.show; if (b) b.checked = !!C.btn; } placeBtn(); if (panel.classList.contains('show')) placePanel(); panel.classList.toggle('pet-off', !C.show); btn.classList.toggle('off', !C.show); btn.title = C.show ? 'Pet options' : 'Pet is OFF: tap to open options and switch it on'; if (!C.show) toy.style.display = 'none';
+  cv.style.display = C.path ? 'block' : 'none'; $('lpScore').textContent = '🏆 Hide & seek found: ' + C.found;
+}
+let panelLock = 0;   // ghost-click guard: the click that follows the opening tap must not hit the popup's toggles
+['click', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(t => panel.addEventListener(t, e => { if (now() < panelLock) { e.preventDefault(); e.stopPropagation(); } }, true));
+function togglePanel(v) { const was = panel.classList.contains('show'), on = v === undefined ? !was : v; if (on && !was) { panelLock = now() + 500; try { document.activeElement && document.activeElement.blur(); } catch (_) {} }
+  if (on) { panel.classList.add('noanim'); upd(); }          // set every toggle/checkbox BEFORE showing, with transitions off, so nothing animates or looks selected on open
+  panel.classList.toggle('show', on); if (on) { placePanel(); clearTimeout(panel._na); panel._na = setTimeout(() => panel.classList.remove('noanim'), 400); } }
+function placeBtn() {
+  const bw = btn.offsetWidth || 40, bh = btn.offsetHeight || 40; let x, y;
+  if (C.bx == null || C.by == null) { x = 8; y = H() - bh - 86; } else { x = C.bx * W(); y = C.by * H(); }
+  x = Math.max(4, Math.min(W() - bw - 4, x)); y = Math.max(4, Math.min(H() - bh - 4, y));
+  btn.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)'; btn._x = x; btn._y = y;
+}
+function placePanel() {              // desktop: next to the button (above or below, kept on screen). Phone: bottom sheet via CSS.
+  if (W() <= 560) { panel.style.left = ''; panel.style.top = ''; return; }
+  const pw = panel.offsetWidth, ph = panel.offsetHeight, bw = btn.offsetWidth || 40, bh = btn.offsetHeight || 40, bx = btn._x || 8, by = btn._y || 0;
+  const l = Math.min(Math.max(8, bx), W() - pw - 8); let t = (by + bh / 2 > H() / 2) ? by - ph - 8 : by + bh + 8; t = Math.min(Math.max(8, t), H() - ph - 8);
+  panel.style.left = l + 'px'; panel.style.top = t + 'px';
+}
+let bd = null;
+btn.addEventListener('pointerdown', e => { if (e.button > 0) return; bd = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: e.clientX - (btn._x || 0), oy: e.clientY - (btn._y || 0), moved: false }; try { btn.setPointerCapture(e.pointerId); } catch (_) {} });
+btn.addEventListener('pointermove', e => {
+  if (!bd || e.pointerId !== bd.id) return;
+  if (!bd.moved && Math.hypot(e.clientX - bd.sx, e.clientY - bd.sy) > 6) { bd.moved = true; btn.classList.add('dragging'); }
+  if (bd.moved) { const bw = btn.offsetWidth || 40, bh = btn.offsetHeight || 40; btn._x = Math.max(4, Math.min(W() - bw - 4, e.clientX - bd.ox)); btn._y = Math.max(4, Math.min(H() - bh - 4, e.clientY - bd.oy)); btn.style.transform = 'translate3d(' + btn._x + 'px,' + btn._y + 'px,0)'; if (panel.classList.contains('show')) placePanel(); }
+});
+function endBtn(e) { if (!bd) return; const d = bd; bd = null; btn.classList.remove('dragging'); if (d.moved) { C.bx = btn._x / W(); C.by = btn._y / H(); save(); } else if (e.type === 'pointerup') togglePanel(); }
+btn.addEventListener('pointerup', endBtn); btn.addEventListener('pointercancel', endBtn);
+btn.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePanel(); } });
+document.addEventListener('pointerdown', e => { if (!panel.classList.contains('show')) return; if (panel.contains(e.target) || btn.contains(e.target) || root.contains(e.target) || (e.target.closest && e.target.closest('[data-llpet]'))) return; togglePanel(false); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('show')) togglePanel(false); });
+function resetBtn() { C.bx = null; C.by = null; save(); placeBtn(); if (panel.classList.contains('show')) placePanel(); }
+function setBtnShow(v) {
+  C.btn = v ? 1 : 0; save(); if (!C.btn) togglePanel(false); upd();
+  if (!C.btn && C.show) say('🐾 button hidden. Double-tap me, or open Settings → 🐾 Pet.', 4200, true, true);
+}
+
+function setMode(m) { P.hidden = false; render(); toy.style.display = 'none'; C.mode = m; save(); next(); }
+function setShow(v) {
+  C.show = v ? 1 : 0; save();
+  if (!C.show) { toy.style.display = 'none'; bub.classList.remove('on'); clearTimeout(bt); if (dg) { clearTimeout(dg.t); dg = null; } P.drag = false; root.classList.remove('drag'); try { speechSynthesis.cancel(); } catch (e) {} }
+  upd();
+  if (C.show) { P.x = cX(P.x); P.y = cY(P.y); setSt('idle', 800); say('I’m back! 🐾', 2200); }
+}
+function send() { const i = $('lpSay'), v = i.value.trim(); if (!v) return; i.value = ''; say(reply(v), 4500, true); }
+panel.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.an) { C.a = b.dataset.an; save(); upd(); say(pick(AN[C.a].snd) + ' ' + AN[C.a].e, 2200, true); return; }
+  const a = b.dataset.a;
+  if (a === 'close') togglePanel(false);
+  else if (a === 'fact') say(fact(), 4500, true);
+  else if (a === 'play') { P.hidden = false; render(); C.mode = 'auto'; save(); upd(); startPlay(12000); }
+  else if (a === 'hide') { C.mode = 'auto'; save(); upd(); togglePanel(false); startHide(); }
+  else if (a === 'sleep') { P.hidden = false; render(); C.mode = 'auto'; save(); upd(); startSleep(15000); }
+  else if (a === 'come') { P.hidden = false; render(); toy.style.display = 'none'; runTo(W() / 2, H() / 2, () => { setSt('pounce', 700); say('I’m here! 😺', 1800); }); }
+  else if (a === 'send') send();
+  else if (a === 'resetbtn') resetBtn();
+  else if (a === 'mic') { const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) { say('Voice input is not supported in this browser.', 2500, true); return; } try { const r = new SR(); r.lang = 'en-IN'; r.onresult = ev => { $('lpSay').value = ev.results[0][0].transcript; send(); }; r.start(); } catch (_) {} }
+});
+$('lpOn').addEventListener('change', e => setShow(e.target.checked));
+$('lpBtn').addEventListener('change', e => setBtnShow(e.target.checked));
+$('lpSay').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+$('lpName').addEventListener('input', e => { C.name = e.target.value.trim().slice(0, 14) || 'Tiny'; save(); });
+$('lpMode').addEventListener('change', e => setMode(e.target.value));
+$('lpSize').addEventListener('change', e => { C.size = +e.target.value; save(); upd(); P.x = cX(P.x); P.y = cY(P.y); });
+[['lpTalk', 'talk'], ['lpVoice', 'voice'], ['lpTrail', 'trail'], ['lpPath', 'path'], ['lpChat', 'chatty']].forEach(([id, k]) => $(id).addEventListener('change', e => { C[k] = e.target.checked ? 1 : 0; save(); upd(); if (k === 'path' && !C.path) cx.clearRect(0, 0, cv.width, cv.height); }));
+const rs = () => { cv.width = innerWidth; cv.height = innerHeight; P.x = cX(P.x); P.y = cY(P.y); placeBtn(); if (panel.classList.contains('show')) placePanel(); };
+addEventListener('resize', rs); rs();
+
+/* ---------- Settings tab: 🐾 Pet card + small API ---------- */
+(function mountSettings() {
+  const col = document.getElementById('setColA') || document.querySelector('#page-settings .set-col'); if (!col || document.getElementById('set-pet')) return;
+  const sec = document.createElement('div'); sec.className = 'settings-section'; sec.id = 'set-pet';
+  sec.innerHTML = '<div class="settings-title">🐾 Pet</div>' +
+    '<label class="pp-row" title="A tiny animal that walks, sleeps and plays on your screen."><span><b>Show pet</b><small>A tiny animal that walks, sleeps and plays on your screen.</small></span><span class="pp-tog"><input type="checkbox" id="setPetOn"><i></i></span></label>' +
+    '<label class="pp-row" title="The round button for pet options. You can drag it anywhere."><span><b>Show 🐾 button</b><small>The round button for pet options. You can drag it anywhere.</small></span><span class="pp-tog"><input type="checkbox" id="setPetBtn"><i></i></span></label>' +
+    '<div class="pp-btns"><button type="button" class="btn btn-primary" data-llpet="open">🐾 Pet options</button><button type="button" class="btn btn-ghost" data-llpet="reset">↺ Reset button position</button></div>';
+  const ref = document.getElementById('set-appearance'); if (ref && ref.parentNode === col) ref.after(sec); else col.prepend(sec);
+  sec.querySelector('#setPetOn').addEventListener('change', e => setShow(e.target.checked));
+  sec.querySelector('#setPetBtn').addEventListener('change', e => setBtnShow(e.target.checked));
+  sec.addEventListener('click', e => { const b = e.target.closest('[data-llpet]'); if (!b) return; if (b.dataset.llpet === 'open') togglePanel(true); else resetBtn(); });
+})();
+window.llPet = { open: () => togglePanel(true), close: () => togglePanel(false), setShow, setButton: setBtnShow, resetButton: resetBtn };
+
+/* ---------- go ---------- */
+P.x = cX(W() * .65); P.y = cY(H() - S() - 100); P.tx = P.x; P.ty = P.y; upd(); placeBtn(); place(); setSt('idle', 1500);
+try { if (!localStorage.getItem('llpet_seen')) { localStorage.setItem('llpet_seen', '1'); setTimeout(() => say('Hi! I am ' + C.name + '! Tap me, drag me, or double-tap for options 🐾', 5200), 800); } } catch (e) {}
+requestAnimationFrame(tick);
 })();
 </script>
 </body>
