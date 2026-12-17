@@ -17,6 +17,12 @@ const MODELS = {
          url: 'https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8-web.task' },
   lrt: { engine: 'litertlm', label: 'Gemma 3 270M · LiteRT-LM (experimental)', file: 'll-model-270m.litertlm', ext: 'litertlm', mb: 304,
          url: 'https://huggingface.co/litert-community/gemma-3-270m-it/resolve/main/gemma3-270m-it-q8.litertlm' },   // gated: needs token or file import
+  qwn: { engine: 'mediapipe', label: 'Qwen2.5 0.5B · WebGPU (.task)', file: 'll-model-qwen.task', ext: 'task', mb: 547, tpl: 'chatml', maxctx: 1280,   // not gated; 1280 = the context baked into this file (ekv1280)
+         url: 'https://huggingface.co/litert-community/Qwen2.5-0.5B-Instruct/resolve/main/Qwen2.5-0.5B-Instruct_multi-prefill-seq_q8_ekv1280.task' },
+  q3: { engine: 'litertlm', label: 'Qwen3-0.6B · WebGPU (LiteRT-LM)', file: 'll-model-qwen3.litertlm', ext: 'litertlm', mb: 343, strip: true, ctx: 2048, soft: ' /no_think',   // strip = hide <think> blocks; soft = Qwen3 switch that turns thinking off
+         url: 'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm' },
+  q35: { engine: 'litertlm', label: 'Qwen3.5-0.8B · WebGPU (LiteRT-LM, loops if it thinks)', file: 'll-model-qwen35.litertlm', ext: 'litertlm', mb: 487, strip: true, ctx: 2048,
+         url: 'https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/main/Qwen3.5-0.8B_mixed48_h1024.litertlm' },
   e2bg: { engine: 'wllama3', label: 'Gemma 4 E2B · CPU (GGUF)', file: 'll-model-e2b.gguf', ext: 'gguf', mb: 3200, rich: true, url: '' },   // import a Gemma 4 E2B .gguf (Q4_K_M ~3.2 GB); wllama 3.x knows the gemma4 architecture
   srv: { engine: 'server', label: 'Gemma 4 E2B · Phone server', file: '', ext: null, mb: 0, rich: true, noFile: true },   // no file in the browser: talks to llama-server running natively on the phone (Termux)
   e2b: { engine: 'litertlm', label: 'Gemma 4 E2B · WebGPU', file: 'll-model.litertlm', ext: 'litertlm', mb: 2500, full: true,   // full = thinking, image, audio, video, MTP
@@ -112,6 +118,8 @@ function fit(messages, ctxTokens, reserve = 220) {
   return msgs;
 }
 const toGemma = msgs => msgs.map(m => `<start_of_turn>${m.role === 'assistant' ? 'model' : 'user'}\n${m.content}<end_of_turn>\n`).join('') + '<start_of_turn>model\n';
+const toChatML = msgs => msgs.map(m => `<|im_start|>${m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user'}\n${m.content}<|im_end|>\n`).join('') + '<|im_start|>assistant\n';
+const noThink = s => { s = String(s).replace(/<think>[\s\S]*?<\/think>\s*/g, ''); const i = s.indexOf('<think>'); if (i >= 0) s = s.slice(0, i); return s.replace(/<\/think>/g, '').replace(/^\s+/, ''); };   // Qwen3 / 3.5: never show or keep the thinking block
 const sane = t => { t = String(t || '').trim(); if (!t) return false; const a = (t.match(/[A-Za-z]/g) || []).length; return a / t.length >= 0.4 && !/[\u3000-\u9fff]/.test(t); };
 
 /* Gemma 4 E2B has a real system role and a big context: keep much more history instead of the tiny 270M budget. */
@@ -156,15 +164,19 @@ const ADAPT = {
     let llm = null, ctx = 0, err = null;
     const phoneGpu = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);      // phone GPUs often overflow in half precision (f16) with Gemma 3 270M -> empty / garbage output, so phones compute in float32
     const known = +ls.get('mpctx') || 0;                                 // remember the biggest window this device accepted, so later loads skip failed tries
-    for (const mt of (known ? [known, 1024, 512] : [2048, 1280, 1024, 512])) {
+    for (const mt of (known ? [known, 1024, 512] : [2048, 1280, 1024, 512]).filter(x => !m.maxctx || x <= m.maxctx)) {
       try { llm = await mod.LlmInference.createFromOptions(fs, { baseOptions: { modelAssetBuffer: src.stream().getReader() }, maxTokens: mt, temperature: 0.3, topK: 30, ...(phoneGpu ? { forceF32: true } : {}) }); ctx = mt; ls.set('mpctx', mt); break; }
       catch (e) { err = e; ls.del('mpctx'); }
     }
     if (!llm) throw err;
     return { ctx, feat: {}, close() { try { llm.close(); } catch {} },
-      gen: (msgs, o) => new Promise((res, rej) => { let out = '';
-        try { const p = llm.generateResponse(toGemma(msgs), (part, done) => { out += part; o.onToken && o.onToken(out); if (done) res(out); });
-              if (p && typeof p.then === 'function') p.then(() => res(out), rej); } catch (e) { rej(e); } }) };
+      gen: (msgs, o) => new Promise((res, rej) => { let out = '', timer = 0;
+        const stop = () => { try { llm.cancelProcessing(); } catch (e) {} timer = setTimeout(() => res(out), 3000); };      // Stop button: keep what was written
+        const end = (f, v) => { clearTimeout(timer); o.signal && o.signal.removeEventListener('abort', stop); f(v); };
+        try { try { llm.clearCancelSignals(); } catch (e) {}
+              o.signal && o.signal.addEventListener('abort', stop, { once: true });
+              const p = llm.generateResponse(m.tpl === 'chatml' ? toChatML(msgs) : toGemma(msgs), (part, done) => { out += part; const v = m.tpl === 'chatml' ? out.replace(/<\|im_end\|>[\s\S]*$/, '') : out; o.onToken && o.onToken(v); if (done) end(res, v); });
+              if (p && typeof p.then === 'function') p.then(() => end(res, m.tpl === 'chatml' ? out.replace(/<\|im_end\|>[\s\S]*$/, '') : out), e => end(rej, e)); } catch (e) { end(rej, e); } }) };
   },
   async wllama(src, m, opt) {
     const base = CDN + '@wllama/wllama' + VER.wllama + '/esm/';
@@ -269,7 +281,7 @@ const ADAPT = {
     const want = phone ? { v: full && opt.vision === true && opt.phoneFull === true, a: full && opt.audio === true && opt.phoneFull === true, m: full && opt.mtp === true && opt.phoneFull === true }
                        : { v: full && opt.vision !== false, a: full && opt.audio !== false, m: full && opt.mtp !== false };
     const B = LM.Backend || { CPU: 2, GPU: 3 }, SDM = LM.SpeculativeDecodingMode || { ON: 1, ADAPTIVE: 2 };
-    const media = want.v || want.a, ctx = opt.ctx || (phone && full ? (media ? 3072 : 2048) : (full ? (media ? 6144 : 4096) : 4096));
+    const media = want.v || want.a, ctx = opt.ctx || m.ctx || (phone && full ? (media ? 3072 : 2048) : (full ? (media ? 6144 : 4096) : 4096));
     const build = (v, a, mt, plain) => {
       const o = { model: src, mainExecutorSettings: { maxNumTokens: ctx } };
       if (phone && !full && LM.ActivationDataType && LM.ActivationDataType.FLOAT32 !== undefined) o.activationDataType = LM.ActivationDataType.FLOAT32;   // same f16-overflow fix as MediaPipe, applied to every attempt incl. the plain one
@@ -309,11 +321,11 @@ const ADAPT = {
         if (imgs.length && !feat.vision) throw new Error('The image encoder is not loaded (' + (dropped.find(x => /^Image/.test(x)) || 'turn it on in Settings and reload the model') + ')');
         if (aud && !feat.audio) throw new Error('The audio encoder is not loaded (' + (dropped.find(x => /^Audio/.test(x)) || 'turn it on in Settings and reload the model') + ')');
         const think = !!(o.think && feat.think);
-        const text = last.content + (think ? THINK_INSTR : '');
+        const text = last.content + (think ? THINK_INSTR : '') + (m.soft || '');
         const preface = [...sys, ...body.slice(0, -1)].map(x => ({ role: x.role, content: x.content }));
-        const temp = think ? Math.max(o.temp == null ? 0.3 : o.temp, 0.5) : (o.temp == null ? 0.3 : o.temp);
+        const temp = m.strip ? Math.max(o.temp == null ? 0.6 : o.temp, 0.6) : think ? Math.max(o.temp == null ? 0.3 : o.temp, 0.5) : (o.temp == null ? 0.3 : o.temp);   // Qwen needs temp >= 0.6, low or greedy makes it loop
         const sc = { maxOutputTokens: o.maxTokens || 512 };
-        if (ST) sc.samplerParams = temp <= 0 ? { type: ST.GREEDY } : { type: ST.TOP_P, k: 40, p: 0.9, temperature: temp };
+        if (ST) sc.samplerParams = temp <= 0 ? { type: ST.GREEDY } : { type: ST.TOP_P, k: m.strip ? 20 : 40, p: m.strip ? 0.95 : 0.9, temperature: temp };
         let conv; try { conv = await eng.createConversation({ preface: { messages: preface }, sessionConfig: sc }); }
         catch (e) { conv = await eng.createConversation({ preface: { messages: preface } }); }     // sampler knobs are a bonus: never block chatting
         let payload = text;
@@ -324,7 +336,7 @@ const ADAPT = {
         }
         let raw = '';
         const emit = () => {
-          if (!think) { o.onToken && o.onToken(raw); return; }
+          if (!think) { o.onToken && o.onToken(m.strip ? noThink(raw) : raw); return; }
           const sp = splitThink(raw); S.thought = sp.thought;
           if (sp.thought && o.onThought) o.onThought(sp.thought, sp.thinking);
           if (sp.answer) o.onToken && o.onToken(sp.answer);
@@ -335,10 +347,11 @@ const ADAPT = {
             if (o.signal && o.signal.aborted) { try { conv.cancel(); } catch {} break; }
             if (ch && ch.executor_stats) S.stats = ch.executor_stats;
             const t = chunkText(ch); if (t) { raw += t; emit(); }
+            if (m.strip && raw.length > 1500 && raw.includes('<think>') && !raw.includes('</think>')) { try { conv.cancel(); } catch {} break; }      // thinking loop guard: stop instead of running to the token limit
           }
         } catch (e) { if (!(o.signal && o.signal.aborted)) throw e; }
         finally { try { conv.delete && conv.delete(); } catch {} }
-        if (!think) return raw;
+        if (!think) return m.strip ? (noThink(raw) || (raw ? 'The model kept thinking and gave no answer. Ask again, or switch to Qwen2.5 0.5B.' : '')) : raw;
         const sp = splitThink(raw); S.thought = sp.thought;
         return sp.answer || (sp.thinking ? '' : raw.replace(/<\/?(?:thinking|answer)>/g, '').trim());       // never lose a reply just because the tags were skipped
       } };
@@ -417,7 +430,8 @@ async function importFile(file) {
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   if (/embed/i.test(file.name)) throw new Error('"' + file.name + '" is an EmbeddingGemma (embedding / decision) model. It scores options but cannot chat, so it cannot be the assistant model. Pick a Gemma 3 270M chat file instead (.gguf works on every device; a Gemma 4 E2B .gguf is accepted too).');
   let id = Object.keys(MODELS).find(k => MODELS[k].ext === ext);
-  if (ext === 'litertlm') id = /270m/i.test(file.name) ? 'lrt' : 'e2b';
+  if (ext === 'task' && /qwen/i.test(file.name)) id = 'qwn';
+  if (ext === 'litertlm') id = /270m/i.test(file.name) ? 'lrt' : /qwen3[._ -]?5/i.test(file.name) ? 'q35' : /qwen3/i.test(file.name) ? 'q3' : 'e2b';
   if (ext === 'gguf' && (/e2b|e4b|gemma[-_ .]?4/i.test(file.name) || file.size > 1.2e9)) id = 'e2bg';      // Gemma 4 E2B .gguf -> wllama 3 adapter (270M .gguf keeps the old one)
   if (!id) throw new Error('Unsupported file type .' + ext + ' (use .gguf, .task or .litertlm)');
   const m = MODELS[id]; delete DIRECT[m.file];
